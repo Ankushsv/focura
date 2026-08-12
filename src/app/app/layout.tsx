@@ -119,12 +119,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           }
         } else {
           setUser(null);
-          router.push("/login");
+          setOnboardingStep("done");
         }
       } catch (err) {
         console.warn("Failed to load user profile:", err);
         setUser(null);
-        router.push("/login");
+        setOnboardingStep("done");
       } finally {
         setSyncing(false);
       }
@@ -292,7 +292,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <div className="flex items-center gap-3 border-b border-warm-border pb-3">
                         <span className="text-2xl shrink-0">{avatar}</span>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-warm-cream truncate">{name}</p>
+                          <p className="text-sm font-bold text-warm-cream truncate">
+                            {name} {!user && <span className="text-[10px] text-warm-amber font-mono ml-1 font-normal">(Demo)</span>}
+                          </p>
                           <div className="mt-0.5">
                             <UserTitleBadge />
                           </div>
