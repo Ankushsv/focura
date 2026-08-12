@@ -4,20 +4,20 @@
 
 :root {
   color-scheme: dark;
-  --color-void: #0e0c0a;
-  --color-surface: #1a1714;
-  --color-text: #f5efe8;
-  --color-warm-bg: #0e0c0a;
-  --color-warm-surface: #1a1714;
-  --color-warm-surface2: #141210;
-  --color-warm-border: rgba(255, 245, 235, 0.07);
-  --color-warm-text: #f5efe8;
-  --color-warm-text-muted: rgba(245, 239, 232, 0.45);
-  --color-warm-text-hint: rgba(245, 239, 232, 0.18);
-  --color-warm-purple: #a78bfa;
-  --color-warm-teal: #5eead4;
-  --color-warm-amber: #f0a868;
-  --color-warm-cream: #f5e6d3;
+  --color-void: #151210;
+  --color-surface: #221e1a;
+  --color-text: #f7f2eb;
+  --color-warm-bg: #151210;
+  --color-warm-surface: #221e1a;
+  --color-warm-surface2: #1c1916;
+  --color-warm-border: rgba(245, 220, 195, 0.09);
+  --color-warm-text: #f7f2eb;
+  --color-warm-text-muted: rgba(247, 242, 235, 0.55);
+  --color-warm-text-hint: rgba(247, 242, 235, 0.22);
+  --color-warm-purple: #d8b4fe;
+  --color-warm-teal: #73e5cb;
+  --color-warm-amber: #f4a261;
+  --color-warm-cream: #fae8d0;
 
   /* Structured Theme Tokens */
   --color-putty: #c4c3b6;
@@ -1745,9 +1745,34 @@ button:active:not(:disabled),
   animation: card-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes warm-slow-glow {
+  0%, 100% {
+    border-color: rgba(244, 162, 97, 0.14);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28), 0 0 16px rgba(244, 162, 97, 0.02);
+  }
+  50% {
+    border-color: rgba(216, 180, 254, 0.24);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.36), 0 0 28px rgba(216, 180, 254, 0.08);
+  }
+}
+
+.time-pausing-card {
+  background: linear-gradient(145deg, rgba(34, 30, 26, 0.92), rgba(28, 25, 29, 0.92));
+  border: 1px solid rgba(244, 162, 97, 0.18);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.03);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.time-pausing-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(244, 162, 97, 0.45);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(244, 162, 97, 0.08);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-painting-drift { animation: none; }
   .animate-card-rise { animation: none; opacity: 1; }
+  .time-pausing-card { animation: none; }
 }
 
 

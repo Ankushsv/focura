@@ -63,7 +63,7 @@ export default function DayNavBar({
   const isToday = selectedDate.toDateString() === new Date().toDateString();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-warm-border bg-[#0e0c0a]/90 backdrop-blur-md sticky top-0 z-30 shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-warm-border bg-warm-bg/90 backdrop-blur-md sticky top-0 z-30 shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
       {/* Left: Date navigation */}
       <div className="flex items-center gap-3">
         <button

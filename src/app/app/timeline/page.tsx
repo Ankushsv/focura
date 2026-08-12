@@ -427,10 +427,10 @@ export default function TimelinePage() {
         setGhostBlock={setGhostBlock}
         onConflictConfirm={handleConflictConfirm}
       >
-        <div className="flex flex-1 overflow-hidden relative px-4 pt-4 pb-2 gap-4 bg-[#0e0c0a]/10">
+        <div className="flex flex-1 overflow-hidden relative px-4 pt-4 pb-2 gap-4 bg-warm-bg/10">
           {/* ── Left panel: Task bank (The Armory Card) ───────────── */}
           <div
-            className="hidden md:flex flex-col border border-[#d97706]/20 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1d1612] via-[#0e0c0a] to-[#070605] rounded-2xl overflow-hidden shrink-0 shadow-xl"
+            className="hidden md:flex flex-col border border-[#d97706]/20 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-warm-surface via-warm-surface2 to-warm-bg rounded-2xl overflow-hidden shrink-0 shadow-xl"
             style={{ width: "290px", minWidth: "290px" }}
           >
             <div className="px-4 py-3.5 border-b border-[#d97706]/20 bg-white/[0.01]">
@@ -444,7 +444,7 @@ export default function TimelinePage() {
 
           {/* ── Right column: Timeline (Today's Map Card) ─────────── */}
           <div
-            className="flex-1 flex flex-col border border-warm-border/45 bg-gradient-to-b from-[#141210]/40 to-[#0e0c0a]/40 rounded-2xl overflow-hidden shadow-xl"
+            className="flex-1 flex flex-col border border-warm-border/45 bg-gradient-to-b from-warm-surface2/40 to-warm-bg/40 rounded-2xl overflow-hidden shadow-xl"
             data-scroll-container="true"
           >
             <div id="timeline-drop-zone" className="flex-1 overflow-hidden">
@@ -480,7 +480,7 @@ export default function TimelinePage() {
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  className="fixed bottom-0 left-0 right-0 z-40 rounded-t-2xl border-t border-[#d97706]/35 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1d1612] via-[#0e0c0a] to-[#070605] shadow-2xl"
+                  className="fixed bottom-0 left-0 right-0 z-40 rounded-t-2xl border-t border-[#d97706]/35 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-warm-surface via-warm-surface2 to-warm-bg shadow-2xl"
                   style={{ maxHeight: "65vh" }}
                 >
                   <div className="flex justify-center pt-3 pb-2">

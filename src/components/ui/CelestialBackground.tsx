@@ -182,8 +182,9 @@ export default function CelestialBackground() {
   return (
     <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
       {/* Ambient backgrounds */}
-      <div className="absolute top-[-15%] left-[-10%] w-[60vw] h-[60vw] rounded-full bg-warm-purple/5 blur-[140px] animate-ambient-orb-slow pointer-events-none" />
-      <div className="absolute bottom-[-15%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-warm-teal/4 blur-[150px] animate-ambient-orb-medium pointer-events-none" />
+      <div className="absolute top-[-15%] left-[-10%] w-[60vw] h-[60vw] rounded-full bg-warm-purple/9 blur-[140px] animate-ambient-orb-slow pointer-events-none" />
+      <div className="absolute bottom-[-15%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-warm-teal/7 blur-[150px] animate-ambient-orb-medium pointer-events-none" />
+      <div className="absolute top-[25%] right-[-5%] w-[45vw] h-[45vw] rounded-full bg-warm-amber/7 blur-[130px] animate-ambient-orb-slow pointer-events-none" />
 
       {/* Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />

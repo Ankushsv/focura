@@ -588,7 +588,7 @@ function DashboardInner() {
       )}
     </AnimatePresence>
 
-    <div className={`mx-auto max-w-[1400px] w-full px-4 sm:px-8 py-2 space-y-8 animate-fade-in transition-opacity duration-500 ${showRitual ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
+    <div className={`mx-auto max-w-[1400px] w-full px-4 sm:px-8 py-3 space-y-6 animate-fade-in transition-opacity duration-500 ${showRitual ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
 
       {/* ── Morning Briefing Modal ── */}
       <MorningBriefingModal
@@ -624,7 +624,7 @@ function DashboardInner() {
 
       {/* ── TOP BAR: greeting + date + level ── */}
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 animate-card-rise">
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <p className="text-xs font-medium uppercase tracking-wider text-warm-textMuted">
             {currentDate}
           </p>
@@ -634,8 +634,8 @@ function DashboardInner() {
         </div>
 
         {/* Level chip */}
-        <div className="flex items-center gap-3 bg-warm-surface/60 backdrop-blur-md border border-warm-border rounded-2xl px-4 py-3 shrink-0 shadow-lg shadow-black/20">
-          <div className="relative h-11 w-11 shrink-0 flex items-center justify-center">
+        <div className="flex items-center gap-3 bg-warm-surface/60 backdrop-blur-md border border-warm-border rounded-xl px-4 py-2.5 shrink-0 shadow-md">
+          <div className="relative h-10 w-10 shrink-0 flex items-center justify-center">
             <svg className="absolute inset-0 h-full w-full" viewBox="0 0 36 36">
               <circle cx="18" cy="18" r="16" fill="none" stroke="var(--color-warm-border)" strokeWidth="2.5" />
               <circle
@@ -652,11 +652,11 @@ function DashboardInner() {
                 style={{ transform: "rotate(-90deg)", transformOrigin: "18px 18px" }}
               />
             </svg>
-            <span className="text-sm font-mono font-bold text-warm-amber">{level}</span>
+            <span className="text-xs font-mono font-bold text-warm-amber">{level}</span>
           </div>
           <div className="leading-tight">
-            <p className="text-xs font-medium text-warm-text">Level {level}</p>
-            <p className="text-xs text-warm-textMuted mt-0.5">{pct}% · {totalXp} XP</p>
+            <p className="text-xs font-semibold text-warm-text">Level {level}</p>
+            <p className="text-[11px] text-warm-textMuted mt-0.5">{pct}% · {totalXp} XP</p>
           </div>
         </div>
       </header>
@@ -668,144 +668,61 @@ function DashboardInner() {
         <div className="col-span-12 lg:col-span-8 space-y-6">
 
           {/* Focus next — the single clear thing to do */}
-          <section className="relative overflow-hidden bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 sm:p-8 space-y-5 shadow-xl shadow-black/25 animate-card-rise" style={{ animationDelay: "0.05s" }}>
+          <section className="relative overflow-hidden time-pausing-card rounded-2xl p-5 sm:p-6 space-y-4 animate-card-rise" style={{ animationDelay: "0.05s" }}>
             <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-warm-amber/10 blur-3xl" />
-            <div className="pointer-events-none absolute -left-16 -bottom-16 h-44 w-44 rounded-full bg-warm-teal/10 blur-3xl" />
-            <p className="relative text-xs font-semibold uppercase tracking-wider text-warm-amber">
-              Focus next
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-warm-amber">
+                Focus next
+              </p>
+              {recommendedMission && (
+                <span className="text-xs font-mono text-warm-textMuted">
+                  ~{recommendedMission.calibrated_estimate ?? recommendedMission.estimated_minutes ?? 30} min
+                </span>
+              )}
+            </div>
 
             {recommendedMission ? (
-              <div className="space-y-5">
-                <div className="flex items-start gap-3">
-                  <span
-                    className="mt-2 h-2.5 w-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: priorityColor(recommendedMission.priority) }}
-                  />
-                  <h2 className="font-space text-xl sm:text-2xl font-semibold text-warm-text leading-snug">
-                    {recommendedMission.title}
-                  </h2>
-                </div>
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: priorityColor(recommendedMission.priority) }}
+                    />
+                    <h2 className="font-space text-lg sm:text-2xl font-bold text-warm-text truncate">
+                      {recommendedMission.title}
+                    </h2>
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-sm">
-                  <span className="text-warm-textMuted font-mono">
-                    ~{recommendedMission.calibrated_estimate ?? recommendedMission.estimated_minutes ?? 30} min
-                  </span>
-                  {(() => {
-                    const deadline = getDeadlineState(recommendedMission.due_date);
-                    if (!deadline) return null;
-                    const isToday = deadline.state === "today";
-                    return (
-                      <span
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border"
-                        style={{
-                          color: isToday ? "#f87171" : "var(--color-warm-amber)",
-                          borderColor: isToday ? "rgba(248,113,113,0.25)" : "rgba(240,168,104,0.25)",
-                          backgroundColor: isToday ? "rgba(248,113,113,0.08)" : "rgba(240,168,104,0.08)",
-                        }}
-                      >
-                        {deadline.label}
-                      </span>
-                    );
-                  })()}
-                </div>
-
-                {(() => {
-                  const recEstimate = recommendedMission.calibrated_estimate ?? recommendedMission.estimated_minutes ?? 30;
-                  const recFocused = recommendedMission.actual_minutes_history?.reduce((a, b: number) => a + b, 0) || 0;
-                  const recIsCurrent = timerContext.taskId === recommendedMission.id;
-                  const recIsRunning = timerContext.running && timerContext.stage === "session" && !timerContext.isBreakMode;
-                  const recLiveMins = (recIsCurrent && recIsRunning) ? (timerContext.elapsed / 60) : 0;
-                  const recCurrentFocused = recFocused + recLiveMins;
-                  
-                  const recDisplayPercent = recEstimate ? Math.round((recCurrentFocused / recEstimate) * 100) : 0;
-                  const recBarPercent = recEstimate ? Math.min(100, Math.round((recCurrentFocused / recEstimate) * 100)) : 0;
-
-                  return (
-                    <div className="w-full space-y-1 mt-1 pb-2">
-                      <div className="flex justify-between items-center text-[11px] font-mono text-warm-textMuted">
-                        <span>Focus Progress</span>
-                        <span className={recDisplayPercent >= 100 ? "text-warm-teal font-bold" : "text-warm-amber font-bold"}>
-                          {recDisplayPercent}% ({Math.round(recCurrentFocused * 10) / 10} / {recEstimate}m)
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full bg-warm-surface2 border border-warm-border rounded-full overflow-hidden relative">
-                        <motion.div
-                          className="h-full rounded-full bg-gradient-to-r from-warm-amber to-[#f87171]"
-                          initial={{ width: 0 }}
-                          animate={{ 
-                            width: `${recBarPercent}%`,
-                            boxShadow: recIsCurrent && recIsRunning 
-                              ? [
-                                  "0 0 4px rgba(240, 168, 104, 0.4)",
-                                  "0 0 12px rgba(240, 168, 104, 0.8)",
-                                  "0 0 4px rgba(240, 168, 104, 0.4)"
-                                ]
-                              : "0 0 0px rgba(0,0,0,0)"
-                          }}
-                          transition={{ 
-                            width: { type: "spring", stiffness: 80, damping: 15 },
-                            boxShadow: { duration: 1.5, repeat: Infinity, ease: "easeInOut" }
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                <motion.div
-                  animate={!timerContext.running ? {
-                    boxShadow: [
-                      '0 0 12px rgba(232,151,90,0.2)',
-                      '0 0 24px rgba(232,151,90,0.4)',
-                      '0 0 12px rgba(232,151,90,0.2)'
-                    ]
-                  } : {}}
-                  transition={{ duration: 3, repeat: Infinity }}
-                  className="rounded-xl overflow-hidden"
-                >
                   <Link
                     href={`/app/timer?task=${recommendedMission.id}`}
-                    className="group relative w-full flex items-center justify-center gap-2 overflow-hidden bg-warm-amber text-warm-bg font-quick font-bold text-base py-4 text-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
+                    className="group relative flex items-center justify-center gap-2 overflow-hidden bg-warm-amber text-warm-bg font-quick font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl text-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] shrink-0 shadow-md"
                   >
-                    {/* light sweep on hover */}
-                    <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full" />
-                    <span className="relative flex items-center gap-2">
-                      Start focus
-                      <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-                    </span>
+                    Start focus →
                   </Link>
-                </motion.div>
+                </div>
               </div>
             ) : (
-              <div className="py-6 text-center space-y-3">
-                <p className="text-warm-textMuted text-sm">
-                  Nothing queued right now. You're all caught up.
-                </p>
-                <Link
-                  href="/app/tasks"
-                  className="inline-block rounded-xl bg-primary hover:bg-primary-dim text-white font-quick font-bold text-sm px-6 py-3 transition-colors duration-200"
-                >
-                  Add a task
-                </Link>
+              <div className="py-3 text-center">
+                <p className="text-warm-textMuted text-xs sm:text-sm">Nothing queued right now. You're all caught up.</p>
               </div>
             )}
           </section>
 
           {/* Tasks list */}
-          <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 space-y-4 shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.1s" }}>
+          <section className="time-pausing-card rounded-2xl p-4 sm:p-5 space-y-3 animate-card-rise" style={{ animationDelay: "0.1s" }}>
             <div className="flex items-center justify-between">
-              <h2 className="font-space font-semibold text-lg text-warm-text">Tasks</h2>
-              <Link href="/app/tasks" className="text-sm text-warm-amber hover:underline font-medium">
+              <h2 className="font-space font-semibold text-base sm:text-lg text-warm-text">Tasks</h2>
+              <Link href="/app/tasks" className="text-xs sm:text-sm text-warm-amber hover:underline font-medium">
                 View all →
               </Link>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {activeTasks.length === 0 ? (
-                <div className="border border-dashed border-warm-border bg-warm-surface2/30 rounded-xl p-8 text-center">
-                  <p className="text-sm text-warm-textMuted">No active tasks right now.</p>
-                  <Link href="/app/tasks" className="text-sm text-warm-amber underline font-medium mt-2 inline-block">
+                <div className="border border-dashed border-warm-border bg-warm-surface2/30 rounded-xl p-6 text-center">
+                  <p className="text-xs text-warm-textMuted">No active tasks right now.</p>
+                  <Link href="/app/tasks" className="text-xs text-warm-amber underline font-medium mt-1.5 inline-block">
                     Create your first task
                   </Link>
                 </div>
@@ -815,7 +732,7 @@ function DashboardInner() {
                   return (
                     <div
                       key={task.id}
-                      className="group flex items-center justify-between gap-3 border border-warm-border/60 bg-warm-surface2/40 rounded-xl p-4 transition-all duration-200 hover:border-warm-amber/30 hover:bg-warm-surface2/70 hover:translate-x-0.5"
+                      className="group flex items-center justify-between gap-3 border border-warm-border/60 bg-warm-surface2/40 rounded-xl p-3 transition-all duration-200 hover:border-warm-amber/30 hover:bg-warm-surface2/70"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
@@ -823,45 +740,15 @@ function DashboardInner() {
                           style={{ backgroundColor: priorityColor(task.priority) }}
                         />
                         <div className="min-w-0">
-                          <h4 className="font-medium text-sm text-warm-text truncate">{task.title}</h4>
-                          <span className="text-xs text-warm-textMuted mt-0.5 block truncate">
+                          <h4 className="font-medium text-xs sm:text-sm text-warm-text truncate">{task.title}</h4>
+                          <span className="text-[11px] text-warm-textMuted block truncate mt-0.5">
                             {deadline ? deadline.label : `${task.energy} energy · +${task.xp} XP`}
                           </span>
-                          {(() => {
-                            const est = task.calibrated_estimate ?? task.estimated_minutes;
-                            if (est == null || est <= 0) return null;
-
-                            const histFocused = task.actual_minutes_history?.reduce((a, b: number) => a + b, 0) || 0;
-                            const isCur = timerContext.taskId === task.id;
-                            const isRun = timerContext.running && timerContext.stage === "session" && !timerContext.isBreakMode;
-                            const liveMins = (isCur && isRun) ? (timerContext.elapsed / 60) : 0;
-                            const totalCurFocused = histFocused + liveMins;
-                            
-                            const dispPct = Math.round((totalCurFocused / est) * 100);
-                            const barPct = Math.min(100, Math.round((totalCurFocused / est) * 100));
-
-                            return (
-                              <div className="mt-2 w-48 sm:w-64 space-y-0.5">
-                                <div className="flex justify-between items-center text-[9px] font-mono text-warm-textMuted">
-                                  <span>Focus: {dispPct}%</span>
-                                  <span>{Math.round(totalCurFocused * 10) / 10} / {est}m</span>
-                                </div>
-                                <div className="h-1 w-full bg-warm-surface border border-warm-border rounded-full overflow-hidden relative">
-                                  <motion.div
-                                    className="h-full rounded-full bg-gradient-to-r from-warm-amber to-[#f87171]"
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${barPct}%` }}
-                                    transition={{ type: "spring", stiffness: 80, damping: 15 }}
-                                  />
-                                </div>
-                              </div>
-                            );
-                          })()}
                         </div>
                       </div>
                       <Link
                         href={`/app/timer?task=${task.id}`}
-                        className="rounded-lg border border-warm-border bg-warm-surface hover:border-warm-amber/40 hover:text-warm-amber text-warm-text px-4 py-2 text-xs font-medium transition-colors duration-200 shrink-0"
+                        className="rounded-lg border border-warm-border bg-warm-surface hover:border-warm-amber/40 hover:text-warm-amber text-warm-text px-3 py-1.5 text-xs font-medium transition-colors duration-200 shrink-0"
                       >
                         Focus
                       </Link>
@@ -873,7 +760,7 @@ function DashboardInner() {
           </section>
 
           {/* Today's capacity */}
-          <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 space-y-4 shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.15s" }}>
+          <section className="time-pausing-card rounded-xl p-3 space-y-2 animate-card-rise" style={{ animationDelay: "0.15s" }}>
             <div className="flex items-center justify-between">
               <h2 className="font-space font-semibold text-lg text-warm-text">Today's capacity</h2>
               <span className="text-sm text-warm-textMuted font-mono">
@@ -901,28 +788,28 @@ function DashboardInner() {
         </div>
 
         {/* ── SIDEBAR ── */}
-        <div className="col-span-12 lg:col-span-4 space-y-6">
+        <div className="col-span-12 lg:col-span-4 space-y-4">
 
           {/* Today stats */}
-          <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 space-y-3 shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.2s" }}>
+          <section className="time-pausing-card rounded-xl p-3 space-y-2 animate-card-rise" style={{ animationDelay: "0.2s" }}>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Today</h3>
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-warm-surface2/50 border border-warm-border/60 rounded-xl p-4 transition-colors duration-200 hover:border-warm-amber/30">
-                <p className="text-xs text-warm-textMuted">Streak</p>
-                <p className="text-2xl font-mono font-semibold text-warm-amber mt-1">{streakDays}</p>
-                <p className="text-xs text-warm-textMuted mt-0.5">{streakDays === 1 ? "day" : "days"}</p>
+              <div className="bg-warm-surface2/50 border border-warm-border/60 rounded-lg p-2 transition-colors duration-200 hover:border-warm-amber/30">
+                <p className="text-[10px] text-warm-textMuted">Streak</p>
+                <p className="text-lg font-mono font-semibold text-warm-amber mt-0.5">{streakDays}</p>
+                <p className="text-[10px] text-warm-textMuted">{streakDays === 1 ? "day" : "days"}</p>
               </div>
-              <div className="bg-warm-surface2/50 border border-warm-border/60 rounded-xl p-4 transition-colors duration-200 hover:border-warm-amber/30">
-                <p className="text-xs text-warm-textMuted">Focus left</p>
-                <p className="text-2xl font-mono font-semibold text-warm-amber mt-1">{displayEnergyHours.toFixed(1)}</p>
-                <p className="text-xs text-warm-textMuted mt-0.5">hours</p>
+              <div className="bg-warm-surface2/50 border border-warm-border/60 rounded-lg p-2 transition-colors duration-200 hover:border-warm-amber/30">
+                <p className="text-[10px] text-warm-textMuted">Focus left</p>
+                <p className="text-lg font-mono font-semibold text-warm-amber mt-0.5">{displayEnergyHours.toFixed(1)}</p>
+                <p className="text-[10px] text-warm-textMuted">hours</p>
               </div>
             </div>
           </section>
 
           {/* Companion */}
-          <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 flex gap-4 items-start shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.25s" }}>
-            <span className="text-3xl shrink-0" aria-hidden>{activePet?.emoji ?? "🦉"}</span>
+          <section className="time-pausing-card rounded-xl p-2.5 flex gap-2.5 items-start animate-card-rise" style={{ animationDelay: "0.25s" }}>
+            <span className="text-xl shrink-0" aria-hidden>{activePet?.emoji ?? "🦉"}</span>
             <div className="space-y-1">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Companion</h3>
               <p className="text-sm text-warm-text leading-relaxed">{familiarMessage.text}</p>
@@ -930,7 +817,7 @@ function DashboardInner() {
           </section>
 
           {/* Active path */}
-          <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 space-y-3 shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.3s" }}>
+          <section className="time-pausing-card rounded-xl p-3 space-y-1.5 animate-card-rise" style={{ animationDelay: "0.3s" }}>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Active path</h3>
             {primaryPath ? (
               <div className="space-y-3">
@@ -1012,7 +899,7 @@ function DashboardInner() {
           )}
 
           {/* Quick shortcuts */}
-          <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 space-y-3 shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.4s" }}>
+          <section className="time-pausing-card rounded-xl p-3 space-y-1.5 animate-card-rise" style={{ animationDelay: "0.4s" }}>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Shortcuts</h3>
             <div className="grid grid-cols-2 gap-2.5">
               {[
@@ -1024,7 +911,7 @@ function DashboardInner() {
                 <Link
                   key={s.href}
                   href={s.href}
-                  className="rounded-xl bg-warm-surface2/50 border border-warm-border/60 px-3 py-3 text-sm font-medium text-warm-text hover:border-warm-amber/40 hover:text-warm-amber hover:-translate-y-0.5 transition-all duration-200 text-center"
+                  className="rounded-lg bg-warm-surface2/50 border border-warm-border/60 px-2.5 py-1.5 text-xs font-medium text-warm-text hover:border-warm-amber/40 hover:text-warm-amber hover:-translate-y-0.5 transition-all duration-200 text-center"
                 >
                   {s.label}
                 </Link>
@@ -1085,7 +972,7 @@ function MorningBriefingModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-40 bg-[#0e0c0a]/80 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-warm-bg/85 backdrop-blur-sm"
             onClick={onDismiss}
           />
 
@@ -1100,7 +987,7 @@ function MorningBriefingModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ type: "spring", stiffness: 300, damping: 28 }}
-              className="pointer-events-auto w-full max-w-[480px] rounded-2xl border border-[rgba(255,245,235,0.08)] bg-[#1a1714] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
+              className="pointer-events-auto w-full max-w-[480px] rounded-2xl border border-warm-border bg-warm-surface p-6 shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
             >
               {/* Header */}
               <div className="mb-5">
@@ -1161,7 +1048,7 @@ function MorningBriefingModal({
                 <button
                   autoFocus
                   onClick={onPlanDay}
-                  className="flex-1 rounded-xl bg-[#f0a868] py-2.5 text-sm font-quick font-bold text-[#0e0c0a] hover:shadow-[0_0_20px_rgba(240,168,104,0.2)] transition"
+                  className="flex-1 rounded-xl bg-warm-amber py-2.5 text-sm font-quick font-bold text-warm-bg hover:shadow-[0_0_20px_rgba(240,168,104,0.2)] transition"
                 >
                   Plan my day →
                 </button>

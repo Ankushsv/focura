@@ -406,11 +406,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                           >
                             <span
                               className="h-5 w-5 rounded-full border border-white/10 shrink-0 shadow-inner"
-                              style={{ background: "#0e0c0a" }}
+                              style={{ background: "#151210" }}
                             />
                             <div className="text-left">
                               <span className="block">Dark</span>
-                              <span className="text-[9px] font-normal opacity-60">Obsidian · #0e0c0a</span>
+                              <span className="text-[9px] font-normal opacity-60">Warm Cocoa · #151210</span>
                             </div>
                             {!isLight && (
                               <span className="ml-auto text-warm-amber text-sm">✓</span>

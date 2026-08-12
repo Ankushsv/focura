@@ -130,7 +130,7 @@ export default function DayVessel({ wakeHour = 8, sleepHour = 23 }: DayVesselPro
           className="absolute rounded-full overflow-hidden border border-white/10"
           style={{ inset: "12px" }}
         >
-          <div className="absolute inset-0 bg-[#0e0c0a]" />
+          <div className="absolute inset-0 bg-warm-bg" />
           {/* Liquid level */}
           <div
             className="absolute inset-x-0 bottom-0 transition-[height] duration-[60000ms] ease-linear"
@@ -164,7 +164,7 @@ export default function DayVessel({ wakeHour = 8, sleepHour = 23 }: DayVesselPro
 
       {/* Hover popover */}
       {showPopover && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-20 w-56 rounded-xl border border-[rgba(255,245,235,0.08)] bg-[#1a1714] p-3 shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
+        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-20 w-56 rounded-xl border border-warm-border bg-warm-surface p-3 shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
           <p className="text-[10px] font-quick font-bold uppercase tracking-wider text-[rgba(245,239,232,0.4)] mb-2">
             Remaining hours today
           </p>
@@ -186,7 +186,7 @@ export default function DayVessel({ wakeHour = 8, sleepHour = 23 }: DayVesselPro
             </div>
           )}
           {/* Triangle pointer */}
-          <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 border-r border-b border-[rgba(255,245,235,0.08)] bg-[#1a1714]" />
+          <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 border-r border-b border-warm-border bg-warm-surface" />
         </div>
       )}
     </div>
