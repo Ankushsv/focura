@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { motion, useScroll, useSpring, useTransform, useMotionValueEvent } from "framer-motion";
+import { IconPlayerPlay } from "@tabler/icons-react";
 
 export default function Landing() {
   const [email, setEmail] = useState("");
@@ -98,38 +99,53 @@ export default function Landing() {
     },
     {
       title: "The Pain of Boredom",
-      subtitle: "EXHIBIT III // DOPAMINE DYSREGULATION",
-      description: "Without immediate novelty or gamified stakes, attention falls off a cliff. A standard task checklist has zero cognitive voltage, causing a physical sensation of fatigue when forcing focus.",
-      imgUrl: "https://images.unsplash.com/photo-1579783928621-7a13d66a62d1?auto=format&fit=crop&q=80&w=600",
+      subtitle: "EXHIBIT III // DOPAMINE VOID",
+      description: "Static todo apps offer zero tactile feedback. Without a micro-dopamine reward, executing a routine task feels like running uphill in mud.",
+      imgUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=600",
+    },
+    {
+      title: "The Guilt Trap",
+      subtitle: "EXHIBIT IV // SHAME SPIRAL",
+      description: "Unfinished tasks accumulate interest in your mind. Traditional apps send passive-aggressive red notifications, deepening the paralysis cycle.",
+      imgUrl: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=600",
     },
   ];
 
-  // Features description array for Sticky Scroll
   const features = [
     {
-      title: "The Scroll",
-      subtitle: "EXHIBIT III // ACTIVE QUESTS",
-      description: "ADHD task paralysis solver. Select a single quest, and Focura cloaks the rest of the workspace. Hiding all secondary tasks and sidebars prevents visual overwhelm and freezes.",
+      id: "ritual",
+      badge: "SYSTEM I // RITUAL INITIATOR",
+      title: "The 60-Second Onboarding Ritual",
+      description: "Stop staring at the canvas. Input your task title and let Focura calibrate energy level, XP reward, and time estimates automatically.",
+      detail: "Zero friction setup.",
     },
     {
-      title: "The Battle",
-      subtitle: "EXHIBIT IV // FOCUS TIMER",
-      description: "A cinematic countdown timer paired with immersive medieval soundscapes. Restricts browser focus, blocking distractions while providing a rhythmic, dopamine-friendly focus cadence.",
+      id: "vessel",
+      badge: "SYSTEM II // CHRONOGRAM",
+      title: "The Day Vessel",
+      description: "A fluid timeline that visualizes your day as an energy vessel. Over-commitment lights up amber warnings before burnout happens.",
+      detail: "Fluid energy capacity.",
     },
     {
-      title: "The Great Quests",
-      subtitle: "EXHIBIT V // MASTERY PATHS",
-      description: "Long-term professional or habit goals are mapped out as visual node paths. Watch your milestones progress step-by-step, satisfying the ADHD brain's hunger for visual progression.",
+      id: "timer",
+      badge: "SYSTEM III // DEEP BATTLE",
+      title: "Boss Battle Focus Timer",
+      description: "Transform 25-minute sprints into RPG boss encounters. Complete tasks to deal damage, earn XP, and protect your streak.",
+      detail: "RPG focus loop.",
     },
     {
-      title: "The Knight's Oath",
-      subtitle: "EXHIBIT VI // CONSISTENCY SHIELDS",
-      description: "Swear Habit Oaths instead of tracking rigid streaks. Buy Streak Shields using your quest XP. If burnout or bad days strike, shields absorb the loss, preventing reset shame.",
+      id: "contract",
+      badge: "SYSTEM IV // SACRED COVENANT",
+      title: "Stakes Contracts & Safety Shield",
+      description: "Commit to daily focus streaks. Fail a streak and your familiar steps in to absorb the damage with zero judgment.",
+      detail: "No-shame safety shield.",
     },
     {
+      id: "pet",
+      badge: "SYSTEM V // SPIRIT COMPANION",
       title: "The Familiar",
-      subtitle: "EXHIBIT VII // SPIRIT COMPANION",
-      description: "Dopamine-driven progression. Choose a spirit companion that levels up and feeds on your focus sessions. Squire Familiars comment on your focus stats with zero shame.",
+      description: "Dopamine-driven progression. Choose a spirit companion that levels up and feeds on your focus sessions.",
+      detail: "Level up alongside your companion.",
     },
   ];
 
@@ -148,13 +164,23 @@ export default function Landing() {
           </span>
         </Link>
 
-        {/* Ghost text link */}
-        <Link 
-          href="/login" 
-          className="font-helvetica-now font-bold text-[10px] uppercase tracking-widest text-structured-ink hover:underline transition-all"
-        >
-          Swear the Oath
-        </Link>
+        {/* Right side links */}
+        <div className="flex items-center gap-4">
+          <Link
+            href="/app"
+            className="flex items-center gap-2 font-helvetica-now font-bold text-[10px] uppercase tracking-widest text-structured-ink border border-structured-ink/30 hover:border-structured-ink rounded-full px-4 py-2 bg-structured-bone/60 hover:bg-structured-paper transition-all hover:scale-[1.03] duration-300 shadow-sm"
+          >
+            <IconPlayerPlay className="w-3.5 h-3.5 fill-structured-ink text-structured-ink" />
+            <span>Try Demo</span>
+          </Link>
+
+          <Link 
+            href="/login" 
+            className="font-helvetica-now font-bold text-[10px] uppercase tracking-widest text-structured-ink hover:underline transition-all hidden sm:block"
+          >
+            Swear the Oath
+          </Link>
+        </div>
       </header>
 
       {/* ── Section 1: Hero (Putty Canvas) ── */}
@@ -197,13 +223,21 @@ export default function Landing() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="pt-2"
+            className="pt-2 flex flex-wrap items-center justify-center gap-4"
           >
             <Link
               href="/login"
               className="inline-block bg-structured-ink text-structured-paper font-helvetica-now font-bold text-[10px] uppercase tracking-widest px-8 py-3.5 rounded-full hover:bg-structured-graphite transition-all hover:scale-[1.02] duration-300"
             >
               Enter the Realm
+            </Link>
+
+            <Link
+              href="/app"
+              className="inline-flex items-center gap-2 bg-structured-bone/80 border border-structured-ink/30 text-structured-ink font-helvetica-now font-bold text-[10px] uppercase tracking-widest px-6 py-3.5 rounded-full hover:border-structured-ink hover:bg-structured-paper transition-all hover:scale-[1.02] duration-300 shadow-sm"
+            >
+              <IconPlayerPlay className="w-3.5 h-3.5 fill-structured-ink text-structured-ink" />
+              <span>Try Interactive Demo</span>
             </Link>
           </motion.div>
         </div>
