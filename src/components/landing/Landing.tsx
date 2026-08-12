@@ -403,7 +403,7 @@ export default function Landing() {
                   className={`absolute inset-x-0 space-y-4 text-left ${activeFeature === idx ? "pointer-events-auto" : "pointer-events-none"}`}
                 >
                   <span className="font-mono text-[9px] uppercase tracking-widest text-structured-paper/40">
-                    {feature.subtitle}
+                    {feature.badge}
                   </span>
                   <h3 className="font-davinci text-4xl lg:text-5xl font-light text-structured-paper leading-tight tracking-tight">
                     {feature.title}
