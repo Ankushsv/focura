@@ -98,35 +98,35 @@ export default function LoginPage() {
   return (
     <main className="relative min-h-screen bg-structured-putty text-structured-ink select-none lg:flex">
       
-      {/* ── Left Pane: King's Oil Painting (Desktop Only) ── */}
+      {/* ── Left Pane: Modern Focus Sanctuary (Desktop Only) ── */}
       <div className="relative hidden lg:block w-1/2 h-screen overflow-hidden">
-        {/* Full-bleed Renaissance King Portrait */}
+        {/* Full-bleed Modern Workspace Hero */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="https://images.unsplash.com/photo-1576016770956-debb63d90029?auto=format&fit=crop&q=80&w=1200"
-          alt="Classical oil painting of a king"
-          className="w-full h-full object-cover filter grayscale-[20%] contrast-[1.05] brightness-[0.7]"
+          src="/login-hero.png"
+          alt="Serene minimalist focus workspace at twilight"
+          className="w-full h-full object-cover filter contrast-[1.02] brightness-[0.88] transition-transform duration-1000 hover:scale-105"
         />
         {/* Gallery ambient overlays */}
-        <div className="absolute inset-0 bg-[#3a3528]/15 mix-blend-color-burn" />
+        <div className="absolute inset-0 bg-[#1e1b18]/20 mix-blend-multiply" />
         <div className="absolute inset-0 bg-gradient-to-r from-transparent to-structured-putty/30" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-structured-ink/40" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-structured-ink/50" />
 
         {/* Floating Editorial Quote Tag */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.3 }}
-          className="absolute bottom-8 left-8 z-10 max-w-sm bg-structured-ink/90 text-structured-paper p-6"
+          className="absolute bottom-8 left-8 z-10 max-w-sm bg-structured-ink/90 text-structured-paper p-6 backdrop-blur-md border border-white/10"
           style={{
             clipPath: "polygon(15px 0%, calc(100% - 15px) 0%, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0% calc(100% - 15px), 0% 15px)",
           }}
         >
-          <span className="font-mono text-[8px] uppercase tracking-widest text-structured-paper/40 block mb-1">
-            CHRONICLE VII // ROYAL COVENANT
+          <span className="font-mono text-[8px] uppercase tracking-widest text-structured-paper/50 block mb-1">
+            ATMOSPHERE // FOCUS SANCTUARY
           </span>
           <p className="font-davinci italic text-lg leading-snug">
-            &ldquo;Discipline is the crown of the stormborn. Heavy is the head that wears no focus.&rdquo;
+            &ldquo;In the stillness of deep work, hours slow down and true clarity emerges.&rdquo;
           </p>
         </motion.div>
       </div>
