@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { motion, useScroll, useSpring, useTransform, useMotionValueEvent } from "framer-motion";
 
@@ -8,6 +8,16 @@ export default function Landing() {
   const [email, setEmail] = useState("");
   const [activeVignette, setActiveVignette] = useState(0);
   const [activeFeature, setActiveFeature] = useState(0);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      if (code) {
+        window.location.href = `/auth/callback?code=${code}`;
+      }
+    }
+  }, []);
 
   // Section 3: Sticky Scroll feature container pinning (5 features require 500vh height)
   const section3Ref = useRef<HTMLDivElement>(null);
