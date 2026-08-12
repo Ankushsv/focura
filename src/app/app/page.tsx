@@ -588,17 +588,7 @@ function DashboardInner() {
       )}
     </AnimatePresence>
 
-    <div className={`mx-auto max-w-[1120px] w-full px-4 sm:px-8 py-2 space-y-8 animate-fade-in transition-opacity duration-500 ${showRitual ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
-      {/* ── Painting backdrop (Van Gogh · The Starry Night, public domain) ── */}
-      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center scale-110 blur-[3px] opacity-[0.28] animate-painting-drift"
-          style={{ backgroundImage: "url('/starry-night.jpg')" }}
-        />
-        {/* Readability + color-harmony wash over the painting */}
-        <div className="absolute inset-0 bg-gradient-to-b from-warm-bg/85 via-warm-bg/70 to-warm-bg/90" />
-        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,transparent_0%,rgba(14,12,10,0.35)_100%)]" />
-      </div>
+    <div className={`mx-auto max-w-[1400px] w-full px-4 sm:px-8 py-2 space-y-8 animate-fade-in transition-opacity duration-500 ${showRitual ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
 
       {/* ── Morning Briefing Modal ── */}
       <MorningBriefingModal

@@ -67,6 +67,19 @@ body {
   color: var(--color-warm-text);
   overflow-x: clip;
   @apply font-sans antialiased;
+  font-family: 'Lexend', sans-serif;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}
+
+p, li, .task-description, .label {
+  max-width: 65ch; /* max line length */
+  line-height: 1.7;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .glass {

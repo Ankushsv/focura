@@ -32,19 +32,19 @@ const config: Config = {
         },
         // Knight/Medieval Journey Theme Tokens
         realm: {
-          bg: '#0e0c0a',
-          surface: '#1a1714',
-          surface2: '#141210',
+          bg: '#0f0d0b',        // slightly warmer
+          surface: '#1c1915',   // warmer surface
+          surface2: '#161310',
           border: 'rgba(255,245,235,0.07)',
-          text: '#f5efe8',
-          muted: 'rgba(245,239,232,0.45)',
-          hint: 'rgba(245,239,232,0.18)',
-          gold: '#f0a868',
-          'gold-dim': 'rgba(240,168,104,0.15)',
-          teal: '#5eead4',
-          purple: '#a78bfa',
-          crimson: '#f87171',
-          cream: '#f5e6d3',
+          text: '#f2ebe2',      // slightly warmer white
+          muted: 'rgba(242,235,226,0.45)',
+          hint: 'rgba(242,235,226,0.2)',
+          gold: '#e8975a',      // less saturated
+          'gold-dim': 'rgba(232,151,90,0.12)',
+          teal: '#4dd4bf',      // slightly muted
+          purple: '#9370f0',    // slightly deeper
+          crimson: '#e05959',   // less neon
+          cream: '#f0e0cc',
         },
         structured: {
           putty: "var(--color-putty)",
@@ -58,17 +58,28 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-space)", "system-ui", "sans-serif"],
+        sans: ["var(--font-lexend)", "system-ui", "sans-serif"],
         serif: ["var(--font-serif)", "Georgia", "serif"],
         davinci: ["var(--font-davinci)", "var(--font-serif)", "Georgia", "serif"],
         "helvetica-now": ["var(--font-helvetica-now)", "var(--font-inter)", "sans-serif"],
-        space: ["var(--font-space)", "system-ui", "sans-serif"],
+        space: ["var(--font-lexend)", "system-ui", "sans-serif"],
         quicksand: ["var(--font-quicksand)", "system-ui", "sans-serif"],
+        atkinson: ["var(--font-atkinson)", "sans-serif"],
         caveat: ["var(--font-caveat)", "cursive"],
         mono: ["var(--font-mono)", "monospace"],
         cinzel: ["var(--font-cinzel)", "Cinzel Decorative", "serif"],
         quick: ["var(--font-quicksand)", "Quicksand", "sans-serif"],
         lora: ["var(--font-lora)", "Lora", "serif"],
+      },
+      fontSize: {
+        xs: ["11px", { lineHeight: "1.5" }],
+        sm: ["13px", { lineHeight: "1.6" }],
+        base: ["15px", { lineHeight: "1.65" }],
+        md: ["17px", { lineHeight: "1.7" }],
+        lg: ["20px", { lineHeight: "1.5" }],
+        xl: ["26px", { lineHeight: "1.3" }],
+        "2xl": ["34px", { lineHeight: "1.2" }],
+        "3xl": ["48px", { lineHeight: "1.15" }],
       },
     },
   },
