@@ -28,6 +28,7 @@ import {
   getLocalDateKey,
   getSessionAnchorTimestamp,
   getSessionLocalDateKey,
+  isSessionLongEnoughToLog,
 } from "@/lib/sessions";
 
 type DayBar = { label: string; dateKey: string; minutes: number };
@@ -58,7 +59,7 @@ export default function StatsPage() {
         const raw = localStorage.getItem("focura.sessions.v1");
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) return parsed.filter(isSessionLongEnoughToLog);
         }
       } catch {}
     }
@@ -78,8 +79,9 @@ export default function StatsPage() {
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              localList = dedupeSessions(parsed);
+              localList = dedupeSessions(parsed).filter(isSessionLongEnoughToLog);
               setSessions(localList);
+              localStorage.setItem("focura.sessions.v1", JSON.stringify(localList.slice(0, 500)));
             }
           }
         } catch {}
@@ -121,9 +123,10 @@ export default function StatsPage() {
               };
             });
             // Merge any local-only records (e.g. cancelled/aborted created offline or before sync)
-            const merged = dedupeSessions([...localList, ...parsedCloud]).sort(
-              (a, b) => b.endedAt - a.endedAt
-            );
+            // and drop legacy accidental sessions under 5 minutes
+            const merged = dedupeSessions([...localList, ...parsedCloud])
+              .filter(isSessionLongEnoughToLog)
+              .sort((a, b) => b.endedAt - a.endedAt);
             setSessions(merged);
             if (typeof window !== "undefined") {
               localStorage.setItem("focura.sessions.v1", JSON.stringify(merged.slice(0, 500)));

@@ -5,6 +5,7 @@ import {
   type FocusSession,
   getSessionAnchorTimestamp,
   getSessionLocalDateKey,
+  isSessionLongEnoughToLog,
 } from "@/lib/sessions";
 import { computeSameHourShadow } from "@/lib/timer/youVsYou";
 import BreakwaterHorizon from "@/components/stats/BreakwaterHorizon";
@@ -78,7 +79,7 @@ export default function FocusHeatmap({ sessions, weeks }: FocusHeatmapProps) {
   const sessionsByDate = useMemo(() => {
     const map = new Map<string, { minutes: number; partialMinutes: number; items: DaySessionItem[] }>();
     for (const s of sessions) {
-      if (!s.endedAt) continue;
+      if (!s.endedAt || !isSessionLongEnoughToLog(s)) continue;
       const key = getSessionLocalDateKey(s);
       const curr = map.get(key) || { minutes: 0, partialMinutes: 0, items: [] };
       const isPartial = s.status === "aborted" || s.status === "cancelled";

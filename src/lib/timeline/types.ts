@@ -135,7 +135,10 @@ export function formatCountdown(secondsLeft: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-/** "YYYY-MM-DD" from a Date */
+/** Local "YYYY-MM-DD" from a Date (matches TimerProvider and sessions date keys) */
 export function toDateString(d: Date): string {
-  return d.toISOString().split("T")[0];
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }

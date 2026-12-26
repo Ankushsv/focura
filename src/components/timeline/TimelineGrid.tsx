@@ -90,7 +90,14 @@ export default function TimelineGrid({
 
   const filteredBlocks = blocks.filter((b) => {
     if (layer === "plan") return b.layer === "plan" || !b.layer;
-    if (layer === "actual") return b.layer === "actual";
+    if (layer === "actual") {
+      return (
+        b.layer === "actual" ||
+        b.status === "completed" ||
+        b.status === "overran" ||
+        b.status === "active"
+      );
+    }
     return true; // "both"
   });
 
