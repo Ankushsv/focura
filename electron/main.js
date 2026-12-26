@@ -519,8 +519,8 @@ function createOverlayWindow() {
   const primaryDisplay = screen.getPrimaryDisplay();
   const { width, height } = primaryDisplay.workAreaSize;
 
-  const overlayWidth = 210;
-  const overlayHeight = 64;
+  const overlayWidth = 260;
+  const overlayHeight = 84;
   overlayWindow = new BrowserWindow({
     width: overlayWidth,
     height: overlayHeight,

@@ -87,6 +87,11 @@ function DesktopTitleBar({
   const { running, remaining, isBreakMode, setRunning } = useTimer();
   const { isGentleMode, toggleSpoonMode } = useSpoonMode();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [isElectron, setIsElectron] = useState(false);
+  useEffect(() => {
+    const api = (window as unknown as { electronAPI?: { isElectron?: boolean } }).electronAPI;
+    setIsElectron(Boolean(api?.isElectron));
+  }, []);
   const isMorphing = morphEnabled && running && !isBreakMode && pathname.startsWith("/app/timer");
 
   // Format active section name
@@ -114,7 +119,7 @@ function DesktopTitleBar({
       window.open(
         "/timer-popup",
         "focura-timer-popup",
-        "width=210,height=64,resizable=no,scrollbars=no"
+        "width=260,height=84,resizable=no,scrollbars=no"
       );
     }
   };
@@ -159,7 +164,9 @@ function DesktopTitleBar({
 
       {/* Right: Morph Toggle + Spoon Mode + Floating HUD Trigger + User Profile + Space for Windows Caption Buttons */}
       <div
-        className={`flex items-center gap-2 app-no-drag pr-36 transition-opacity duration-300 ${
+        className={`flex items-center gap-2 app-no-drag ${
+          isElectron ? "pr-36" : "pr-0"
+        } transition-opacity duration-300 ${
           isMorphing ? "opacity-45 hover:opacity-100" : "opacity-100"
         }`}
       >

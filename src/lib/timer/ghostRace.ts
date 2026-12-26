@@ -31,12 +31,12 @@ const GHOST_STORAGE_KEY = "focura.ghost_runs.v1";
 const GHOST_MODE_KEY = "focura.timer.ghost_mode";
 
 export function getStoredGhostMode(): GhostOpponentMode {
-  if (typeof window === "undefined") return "pr";
+  if (typeof window === "undefined") return "off";
   const saved = localStorage.getItem(GHOST_MODE_KEY);
   if (saved === "pr" || saved === "baseline" || saved === "pure" || saved === "off") {
     return saved;
   }
-  return "pr";
+  return "off";
 }
 
 export function setStoredGhostMode(mode: GhostOpponentMode) {

@@ -436,7 +436,7 @@ function TimerInner() {
       window.open(
         "/timer-popup",
         "focura-timer-popup",
-        "width=210,height=64,resizable=no,scrollbars=no"
+        "width=260,height=84,resizable=no,scrollbars=no"
       );
     }
   };

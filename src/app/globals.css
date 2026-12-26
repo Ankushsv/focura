@@ -17,32 +17,35 @@
   --lavender-muted: #8E7AA6;
   --lavender-tint: rgba(167, 148, 200, 0.12);
 
-  /* Calm Earthy Semantic Accents */
-  --accent-sand: #C8AE7D;
-  --accent-sand-hover: #B79A63;
-  --accent-sand-tint: rgba(200, 174, 125, 0.12);
+  /* Calm Earthy Semantic Accents (CVD-calibrated) */
+  --accent-sand: #D6BE8A;
+  --accent-sand-hover: #C8AE7D;
+  --accent-sand-tint: rgba(214, 190, 138, 0.12);
 
   --accent-terracotta: #D4846A;
   --accent-terracotta-hover: #B45D43;
   --accent-terracotta-tint: rgba(212, 132, 106, 0.12);
 
   --accent-slate: #5C728E;
+  --accent-slate-ink: #849EBC;
   --accent-slate-hover: #43526E;
-  --accent-slate-tint: rgba(92, 114, 142, 0.12);
+  --accent-slate-tint: rgba(92, 114, 142, 0.14);
 
-  --accent-sage: #98A869;
-  --accent-sage-tint: rgba(152, 168, 105, 0.12);
+  --accent-sage: #7EB59B;
+  --accent-sage-tint: rgba(126, 181, 155, 0.12);
 
-  /* Typography & Ink */
-  --text-primary: #ECEFE8;
+  /* Typography & Ink (WCAG AA calibrated) */
+  --text-primary: #D2D8CD;
+  --text-display-calm: #CBD2C5;
   --text-secondary: #B4BDB0;
-  --text-muted: #848F7F;
+  --text-muted: #95A190;
   --text-accent: #D6C7EB;
   --text-on-accent: #161A14;
 
-  /* Borders */
+  /* Borders (WCAG 1.4.11 non-text contrast) */
   --border-subtle: #2F372B;
-  --border-default: #3E4839;
+  --border-default: #606F58;
+  --border-control: #708067;
   --border-focus: #A794C8;
 
   /* Legacy Alias Tokens */
@@ -57,14 +60,14 @@
   --color-warm-surface: #1F241C;
   --color-warm-surface2: #282F24;
   --color-warm-border: #2F372B;
-  --color-warm-border-hover: #3E4839;
-  --color-warm-text: #ECEFE8;
+  --color-warm-border-hover: #606F58;
+  --color-warm-text: #D2D8CD;
   --color-warm-text-muted: #B4BDB0;
-  --color-warm-text-hint: #848F7F;
+  --color-warm-text-hint: #95A190;
   --color-warm-purple: #A794C8;
-  --color-warm-teal: #98A869;
-  --color-warm-amber: #C8AE7D;
-  --color-warm-cream: #ECEFE8;
+  --color-warm-teal: #7EB59B;
+  --color-warm-amber: #D6BE8A;
+  --color-warm-cream: #D2D8CD;
 
   /* Geometry & Measure */
   --radius-sm: 6px;

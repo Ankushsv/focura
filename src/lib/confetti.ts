@@ -1,4 +1,4 @@
-const COLORS = ["#8b5cf6", "#22d3ee", "#fbbf24", "#f43f5e", "#34d399"];
+const COLORS = ["#A794C8", "#7EB59B", "#D6BE8A", "#849EBC", "#D2D8CD"];
 
 type Particle = {
   x: number;

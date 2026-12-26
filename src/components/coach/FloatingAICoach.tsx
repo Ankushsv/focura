@@ -331,7 +331,7 @@ export default function FloatingAICoach() {
       {/* ── Toggle Floating Action Button (Bottom Left) ── */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 left-6 z-[60] w-12 h-12 rounded-full border border-warm-border bg-warm-surface2 flex items-center justify-center text-warm-text hover:text-warm-amber hover:border-warm-amber/40 shadow-2xl hover:scale-105 transition-transform duration-200 cursor-pointer"
+        className="fixed bottom-6 right-6 z-[60] w-12 h-12 rounded-full border border-warm-border bg-warm-surface2 flex items-center justify-center text-warm-text hover:text-warm-amber hover:border-warm-amber/40 shadow-2xl hover:scale-105 transition-transform duration-200 cursor-pointer"
         title="Chat with AI Coach"
         type="button"
       >
@@ -341,7 +341,7 @@ export default function FloatingAICoach() {
       {/* ── Chat Pop-up Window ── */}
       {isOpen && (
         <div 
-          className="fixed bottom-20 left-6 z-[60] w-[360px] sm:w-[380px] h-[480px] bg-warm-surface border border-warm-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in font-space"
+          className="fixed bottom-20 right-6 z-[60] w-[360px] sm:w-[380px] h-[480px] bg-warm-surface border border-warm-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in font-space"
           style={{ contentVisibility: "auto" }}
         >
           {/* Top Bar Header */}

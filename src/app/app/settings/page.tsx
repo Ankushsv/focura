@@ -892,7 +892,8 @@ export default function SettingsPage() {
               </Link>
             </div>
 
-            {/* Developer Testing / DEV TOOL */}
+            {/* Developer Testing / DEV TOOL (strictly development only) */}
+            {process.env.NODE_ENV === "development" && (
             <div className="bg-warm-surface rounded-2xl border border-warm-border border-l-2 border-l-warm-amber/50 p-5 space-y-3 shadow-md">
               <h4 className="text-[10px] font-quicksand font-bold uppercase tracking-widest text-warm-amber">
                 🛠️ Testing Developer Tools
@@ -921,6 +922,7 @@ export default function SettingsPage() {
                 </button>
               </div>
             </div>
+            )}
 
             {/* BYOK AI API Key (Stored locally only) */}
             <div className="bg-[#1F241C] rounded-[12px] border border-[#2F372B] p-5 space-y-3">

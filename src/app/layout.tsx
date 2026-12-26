@@ -11,7 +11,7 @@ const sora = Sora({
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-ui",
   display: "swap",
 });
@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="font-sans antialiased selection:bg-[#A794C8]/25 selection:text-[#ECEFE8]">
+      <body className="font-sans selection:bg-[#A794C8]/25 selection:text-[#D2D8CD]">
         {children}
       </body>
     </html>

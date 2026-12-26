@@ -3,177 +3,78 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { bus } from "@/lib/events";
-import { RewardRollResult } from "@/lib/variableReward";
-import { fireConfetti } from "@/lib/confetti";
+import { type RewardRollResult } from "@/lib/variableReward";
+import { useSpoonMode } from "@/components/providers/SpoonModeProvider";
+import { IconCheck, IconX } from "@tabler/icons-react";
 
+/**
+ * Calm, sensory-safe XP toast.
+ * Replaces the previous full-viewport gold flash and bouncing overlay
+ * to protect photosensitive and low-spoon ADHD users.
+ */
 export default function RewardOverlay() {
-  const [activeReward, setActiveReward] = useState<(RewardRollResult & { baseXp: number }) | null>(null);
-  const [showGoldFlash, setShowGoldFlash] = useState(false);
-  const [showGlow, setShowGlow] = useState(false);
+  const { isGentleMode } = useSpoonMode();
+  const [activeReward, setActiveReward] = useState<(RewardRollResult & { baseXp: number }) | null>(
+    null
+  );
 
   useEffect(() => {
+    let dismissTimer: ReturnType<typeof setTimeout> | null = null;
     const unsub = bus.on("reward:triggered", (payload) => {
       setActiveReward(payload);
-
-      if (payload.effect === "normal") {
-        fireConfetti(90);
-      } else if (payload.effect === "enhanced") {
-        fireConfetti(130);
-        setShowGlow(true);
-        setTimeout(() => setShowGlow(false), 1500);
-      } else if (payload.effect === "spectacular") {
-        setShowGoldFlash(true);
-        setTimeout(() => setShowGoldFlash(false), 300);
-        
-        // Multi-burst confetti for legendary feel
-        fireConfetti(150);
-        setTimeout(() => fireConfetti(100), 400);
-        setTimeout(() => fireConfetti(80), 800);
-      }
+      if (dismissTimer) clearTimeout(dismissTimer);
+      dismissTimer = setTimeout(() => setActiveReward(null), 3500);
     });
-
-    return () => unsub();
+    return () => {
+      unsub();
+      if (dismissTimer) clearTimeout(dismissTimer);
+    };
   }, []);
 
+  const totalXp = activeReward
+    ? Math.round(activeReward.baseXp * activeReward.multiplier)
+    : 0;
+
   return (
-    <>
-      {/* ── Brief Gold Screen Glow (Enhanced/Spectacular) ── */}
-      <AnimatePresence>
-        {showGlow && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.15 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            className="fixed inset-0 pointer-events-none z-[9990] ring-[30px] ring-realm-gold/45 shadow-[inset_0_0_100px_rgba(232,151,90,0.3)]"
-          />
-        )}
-      </AnimatePresence>
+    <AnimatePresence>
+      {activeReward && (
+        <motion.div
+          role="status"
+          aria-live="polite"
+          initial={isGentleMode ? { opacity: 0 } : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={isGentleMode ? { opacity: 0 } : { opacity: 0, y: 6 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+          className="fixed bottom-6 right-6 z-[9990] flex items-center gap-3 rounded-[10px] border border-[#606F58] bg-[#1F241C] px-4 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.28)] select-none"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[rgba(126,181,155,0.14)] border border-[#7EB59B]/40 text-[#7EB59B]">
+            <IconCheck size={14} strokeWidth={2.5} />
+          </span>
 
-      {/* ── Spectacular Gold Flash ── */}
-      <AnimatePresence>
-        {showGoldFlash && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.85 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 bg-realm-gold pointer-events-none z-[9999]"
-          />
-        )}
-      </AnimatePresence>
-
-      {/* ── Enhanced/Spectacular Reward Overlay Modal ── */}
-      <AnimatePresence>
-        {activeReward && activeReward.effect !== "normal" && (
-          <div className="fixed inset-0 z-[9995] flex items-center justify-center bg-black/65 backdrop-blur-md">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0, y: 30 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.8, opacity: 0, y: 30 }}
-              transition={{ type: "spring", stiffness: 120, damping: 14 }}
-              className="relative max-w-md w-full mx-4 rounded-3xl border border-realm-gold/40 bg-gradient-to-b from-warm-surface to-warm-bg p-8 text-center shadow-[0_24px_50px_-12px_rgba(232,151,90,0.25)] space-y-6 overflow-hidden"
-            >
-              {/* Subtle ambient rotating ray in background */}
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(232,151,90,0.06)_0%,transparent_70%)] pointer-events-none" />
-              
-              <div className="space-y-2 relative z-10">
-                {activeReward.tier === "legendary" ? (
-                  <motion.h1
-                    initial={{ letterSpacing: "-0.05em", opacity: 0 }}
-                    animate={{ letterSpacing: "0.15em", opacity: 1 }}
-                    transition={{ duration: 0.8, delay: 0.2 }}
-                    className="font-serif text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-realm-gold via-amber-300 to-realm-gold tracking-widest uppercase"
-                    style={{ fontFamily: "'Cinzel', 'Georgia', serif" }}
-                  >
-                    Legendary Victory
-                  </motion.h1>
-                ) : (
-                  <h1 className="font-space text-2xl font-bold text-realm-gold uppercase tracking-wider">
-                    Bonus Quest Reward!
-                  </h1>
-                )}
-                <p className="text-xs font-quick text-warm-textMuted uppercase tracking-widest">
-                  {activeReward.tier} tier roll
-                </p>
-              </div>
-
-              {/* Familiar animation / Sparkle display */}
-              <div className="relative flex justify-center py-6">
-                <motion.div
-                  animate={{
-                    scale: [1, 1.15, 1],
-                    rotate: [0, 5, -5, 0],
-                  }}
-                  transition={{
-                    duration: 3,
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                  className="text-7xl relative select-none"
-                >
-                  {activeReward.tier === "legendary" ? "🦉✨" : "🦉"}
-                  <motion.span
-                    animate={{
-                      scale: [0.6, 1.2, 0.6],
-                      opacity: [0.5, 1, 0.5],
-                    }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                    className="absolute -top-3 -right-3 text-2xl"
-                  >
-                    ✨
-                  </motion.span>
-                  <motion.span
-                    animate={{
-                      scale: [1.2, 0.6, 1.2],
-                      opacity: [1, 0.5, 1],
-                    }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                    className="absolute -bottom-2 -left-3 text-2xl"
-                  >
-                    🌟
-                  </motion.span>
-                </motion.div>
-              </div>
-
-              {/* XP Result Text */}
-              <div className="space-y-1 relative z-10">
-                <motion.div
-                  initial={{ scale: 0.9 }}
-                  animate={{ scale: [1, 1.05, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="text-4xl font-mono font-black text-realm-gold tracking-wide"
-                >
-                  +{Math.round(activeReward.baseXp * activeReward.multiplier)} XP
-                </motion.div>
-                <p className="text-sm font-quick text-warm-text">
-                  Multiplier: <span className="font-bold font-mono text-realm-gold">{activeReward.multiplier}x</span> (Base: {activeReward.baseXp} XP)
-                </p>
-                {activeReward.tier === "rare" && (
-                  <p className="text-xs font-quick text-[#C8AE7D]/90 font-medium">
-                    ✦ Rare roll drop multiplier applied! ✦
-                  </p>
-                )}
-                {activeReward.tier === "legendary" && (
-                  <p className="text-xs font-quick text-yellow-300 font-semibold ">
-                    ✦ Extraordinary cosmic luck! ✦
-                  </p>
-                )}
-              </div>
-
-              {/* Close Button */}
-              <div className="pt-2 relative z-10">
-                <button
-                  onClick={() => setActiveReward(null)}
-                  className="w-full rounded-xl bg-realm-gold text-warm-bg py-3.5 text-sm font-bold font-quick hover:bg-amber-500 hover:shadow-[0_0_20px_rgba(232,151,90,0.35)] transition duration-200"
-                >
-                  Triumph!
-                </button>
-              </div>
-            </motion.div>
+          <div className="min-w-0">
+            <p className="font-mono text-[13px] font-semibold text-[#D2D8CD] tabular-nums leading-tight">
+              +{totalXp} XP
+              {activeReward.multiplier > 1 && (
+                <span className="ml-1.5 text-[11px] font-normal text-[#D6BE8A]">
+                  ({activeReward.multiplier}x)
+                </span>
+              )}
+            </p>
+            <p className="text-[12px] text-[#95A190] leading-tight truncate">
+              {activeReward.tier === "base" ? "Focus logged" : `${activeReward.tier} bonus`}
+            </p>
           </div>
-        )}
-      </AnimatePresence>
-    </>
+
+          <button
+            type="button"
+            onClick={() => setActiveReward(null)}
+            aria-label="Dismiss reward notification"
+            className="ml-1 p-1 rounded-[6px] text-[#95A190] hover:text-[#D2D8CD] hover:bg-[#282F24] transition-colors"
+          >
+            <IconX size={13} />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
