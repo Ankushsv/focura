@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import type { Task } from "@/lib/tasks/types";
 import type { GhostOpponentMode } from "@/lib/timer/ghostRace";
 import { BUILT_IN_PRESETS, type CustomMix } from "@/lib/music/audioEngine";
@@ -115,6 +116,35 @@ export default function TimerSetupView({
 }: TimerSetupViewProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showTaskList, setShowTaskList] = useState(false);
+  const [showSoundscapeMenu, setShowSoundscapeMenu] = useState(false);
+  const soundscapeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showSoundscapeMenu) return;
+    const onDown = (e: MouseEvent) => {
+      if (soundscapeRef.current && !soundscapeRef.current.contains(e.target as Node)) {
+        setShowSoundscapeMenu(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowSoundscapeMenu(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [showSoundscapeMenu]);
+
+  const soundscapeOptions = [
+    { id: "muted", name: "Silence" },
+    { id: "hums", name: "Phase Hums" },
+    ...BUILT_IN_PRESETS.map((p) => ({ id: p.id, name: p.name })),
+    ...customSoundscapes.map((c) => ({ id: c.id, name: `${c.name} (Custom)` })),
+  ];
+  const activeSoundscapeLabel =
+    soundscapeOptions.find((o) => o.id === selectedSoundscapeId)?.name || "Silence";
 
   const selectPreset = (presetMinutes: number) => {
     setSetupTimingMode("blocks");
@@ -211,8 +241,15 @@ export default function TimerSetupView({
           </p>
         )}
 
+        <AnimatePresence initial={false}>
         {showTaskList && (
-          <div className="pt-2 border-t border-[#2F372B] space-y-1.5 max-h-48 overflow-y-auto pr-1">
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            className="pt-2 border-t border-[#2F372B] space-y-1.5 max-h-48 overflow-y-auto pr-1"
+          >
             {activeTasks.length > 0 ? (
               activeTasks.slice(0, 8).map((t) => {
                 const isSelected = taskId === t.id;
@@ -243,8 +280,9 @@ export default function TimerSetupView({
                 </Link>
               </div>
             )}
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </Card>
 
       {/* One-Tap Zero-Jargon Presets */}
@@ -311,10 +349,20 @@ export default function TimerSetupView({
           className="w-full flex items-center justify-between px-3 py-2 rounded-[8px] text-[12px] font-sans font-medium text-[#B4BDB0] hover:text-[#ECEFE8] hover:bg-[#282F24]/60 transition-colors"
         >
           <span>More options — Challenge Mode, Ghost Race, custom timing & audio</span>
-          {showAdvanced ? <IconChevronUp size={15} /> : <IconChevronDown size={15} />}
+          <IconChevronDown
+            size={15}
+            className={`transition-transform duration-150 ${showAdvanced ? "rotate-180" : ""}`}
+          />
         </button>
 
+        <AnimatePresence initial={false}>
         {showAdvanced && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+          >
           <Card className="mt-3 p-4 sm:p-5 space-y-5 bg-[#1F241C]/95">
             {/* Normal vs Challenge Mode (Opt-In) */}
             <div className="space-y-2.5">
@@ -523,24 +571,55 @@ export default function TimerSetupView({
                 <span className="text-[#848F7F] flex items-center gap-1.5 text-[11px] font-mono">
                   <IconVolume size={13} className="text-[#A794C8]" /> Soundscape
                 </span>
-                <select
-                  value={selectedSoundscapeId}
-                  onChange={(e) => setSelectedSoundscapeId(e.target.value)}
-                  className="bg-[#282F24] border border-[#3E4839] rounded-[8px] px-2.5 py-1 text-xs text-[#ECEFE8] focus:outline-none focus:border-[#A794C8]"
-                >
-                  <option value="muted">Silence</option>
-                  <option value="hums">Phase Hums</option>
-                  {BUILT_IN_PRESETS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                  {customSoundscapes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} (Custom)
-                    </option>
-                  ))}
-                </select>
+                <div className="relative" ref={soundscapeRef}>
+                  <button
+                    type="button"
+                    onClick={() => setShowSoundscapeMenu((v) => !v)}
+                    className="inline-flex items-center gap-2 bg-[#282F24] hover:border-[#8E7AA6] border border-[#3E4839] rounded-[8px] px-2.5 py-1 text-xs text-[#ECEFE8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A794C8]"
+                  >
+                    <span className="truncate max-w-[160px]">{activeSoundscapeLabel}</span>
+                    <IconChevronDown
+                      size={13}
+                      className={`text-[#848F7F] transition-transform duration-150 ${
+                        showSoundscapeMenu ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {showSoundscapeMenu && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4, pointerEvents: "none" }}
+                        transition={{ duration: 0.14, ease: "easeOut" }}
+                        className="absolute right-0 bottom-full mb-1.5 z-50 w-56 rounded-[10px] border border-[#3E4839] bg-[#1F241C] p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.34)] max-h-60 overflow-y-auto space-y-0.5"
+                      >
+                        {soundscapeOptions.map((opt) => {
+                          const active = selectedSoundscapeId === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedSoundscapeId(opt.id);
+                                setShowSoundscapeMenu(false);
+                              }}
+                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-[7px] text-xs text-left transition-colors ${
+                                active
+                                  ? "bg-[#2D3628] text-[#ECEFE8] font-medium"
+                                  : "text-[#B4BDB0] hover:bg-[#282F24] hover:text-[#ECEFE8]"
+                              }`}
+                            >
+                              <span className="truncate pr-2">{opt.name}</span>
+                              {active && <IconCheck size={13} className="text-[#A794C8] shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
 
               {selectedSoundscapeId !== "muted" && (
@@ -587,7 +666,9 @@ export default function TimerSetupView({
               <span className="text-[10px] font-mono text-[#B4BDB0]">→</span>
             </button>
           </Card>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
     </div>
   );

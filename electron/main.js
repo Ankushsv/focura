@@ -82,9 +82,10 @@ const SPLASH_HTML = `<!DOCTYPE html>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #09090b;
-      color: #fafafa;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #161A14;
+      background-image: radial-gradient(circle at 50% 45%, rgba(167, 148, 200, 0.08) 0%, rgba(22, 26, 20, 0) 58%);
+      color: #ECEFE8;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -101,64 +102,44 @@ const SPLASH_HTML = `<!DOCTYPE html>
       flex-direction: column;
       align-items: center;
       text-align: center;
-      max-width: 380px;
+      max-width: 360px;
       padding: 32px;
       -webkit-app-region: no-drag;
     }
-    .logo-wrapper {
-      position: relative;
-      margin-bottom: 24px;
+    .logo-wrap {
+      margin-bottom: 16px;
+      animation: settle-in 0.3s ease-out both;
     }
-    .logo-glow {
-      position: absolute;
-      inset: -14px;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.4) 0%, rgba(99, 102, 241, 0.25) 50%, transparent 70%);
-      filter: blur(18px);
-      border-radius: 50%;
-      animation: pulse-glow 3s ease-in-out infinite alternate;
+    .arc-draw {
+      stroke-dasharray: 66;
+      stroke-dashoffset: 66;
+      animation: draw-arc 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    .logo-box {
-      position: relative;
-      width: 66px;
-      height: 66px;
-      background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 10px 30px -5px rgba(16, 185, 129, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15);
-    }
-    .logo-svg {
-      width: 34px;
-      height: 34px;
-      fill: none;
-      stroke: #ffffff;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .dot-in {
+      opacity: 0;
+      transform-origin: 20px 20px;
+      animation: dot-settle 0.25s ease-out 0.25s forwards;
     }
     .title {
       font-size: 24px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: -0.03em;
-      color: #ffffff;
-      margin-bottom: 6px;
+      color: #ECEFE8;
+      line-height: 1;
+      margin-bottom: 24px;
     }
-    .subtitle {
-      font-size: 13px;
-      color: #a1a1aa;
-      font-weight: 400;
-      margin-bottom: 28px;
-      letter-spacing: -0.01em;
+    .title-dot {
+      color: #A794C8;
+      font-weight: 700;
     }
     .progress-bar-track {
-      width: 220px;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.08);
+      width: 160px;
+      height: 2px;
+      background: #282F24;
       border-radius: 9999px;
       overflow: hidden;
       position: relative;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .progress-bar-fill {
       position: absolute;
@@ -166,44 +147,59 @@ const SPLASH_HTML = `<!DOCTYPE html>
       left: 0;
       bottom: 0;
       width: 50%;
-      background: linear-gradient(90deg, #10b981, #6366f1);
+      background: #A794C8;
       border-radius: 9999px;
-      animation: indeterminate 1.8s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+      animation: rail-glide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
     .status-text {
-      font-size: 12px;
-      color: #71717a;
-      letter-spacing: -0.01em;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #848F7F;
     }
-    @keyframes indeterminate {
-      0% { left: -50%; width: 50%; }
-      50% { left: 25%; width: 60%; }
-      100% { left: 100%; width: 40%; }
+    @keyframes settle-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    @keyframes pulse-glow {
-      0% { opacity: 0.5; transform: scale(0.95); }
-      100% { opacity: 0.9; transform: scale(1.1); }
+    @keyframes draw-arc {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes dot-settle {
+      from { opacity: 0; transform: scale(0.6); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes rail-glide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .logo-wrap, .arc-draw, .dot-in, .progress-bar-fill { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
+      .progress-bar-fill { width: 100%; opacity: 0.5; }
     }
   </style>
 </head>
 <body>
   <div class="splash-container">
-    <div class="logo-wrapper">
-      <div class="logo-glow"></div>
-      <div class="logo-box">
-        <svg class="logo-svg" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="9" />
-          <circle cx="12" cy="12" r="5" />
-          <circle cx="12" cy="12" r="1.5" />
-        </svg>
-      </div>
+    <div class="logo-wrap">
+      <svg width="64" height="64" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="splash-grad" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#A794C8" />
+            <stop offset="100%" stop-color="#D6C7EB" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="36" height="36" rx="10" fill="#1F241C" stroke="rgba(167,148,200,0.32)" stroke-width="1.25" />
+        <circle cx="20" cy="20" r="10.5" stroke="rgba(167,148,200,0.16)" stroke-width="2.5" />
+        <path class="arc-draw" d="M 20 9.5 A 10.5 10.5 0 1 1 12.58 12.58" stroke="url(#splash-grad)" stroke-width="3" stroke-linecap="round" />
+        <circle class="dot-in" cx="20" cy="20" r="3" fill="#A794C8" />
+      </svg>
     </div>
-    <div class="title">Focura</div>
-    <div class="subtitle">ADHD Focus Ecosystem</div>
+    <div class="title">focura<span class="title-dot">.</span></div>
     <div class="progress-bar-track">
       <div class="progress-bar-fill"></div>
     </div>
-    <div class="status-text" id="status">Waking up focus workspace...</div>
+    <div class="status-text" id="status">Preparing your focus workspace</div>
   </div>
 </body>
 </html>`;
@@ -438,15 +434,16 @@ async function createMainWindow() {
     height: 880,
     minWidth: 1040,
     minHeight: 700,
-    backgroundColor: "#09090b",
+    backgroundColor: "#161A14",
     autoHideMenuBar: true,
     titleBarStyle: "hidden",
     titleBarOverlay: {
-      color: "#09090b",
-      symbolColor: "#a1a1aa",
-      height: 42,
+      color: "#1F241C",
+      symbolColor: "#B4BDB0",
+      height: 44,
     },
     title: "Focura - ADHD Focus Ecosystem",
+    icon: path.join(__dirname, "icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -571,13 +568,10 @@ function createOverlayWindow() {
 }
 
 function createTray() {
-  // Create a minimal 16x16 icon in memory if no custom asset is provided
-  const icon = nativeImage.createFromBuffer(
-    Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZElEQVQ4T2NkoBAwUqifYdQABjS+j4+P/8ePHyPj/fv3Y2z+9+/fv3Hjxv2fPHnyf1yG/P//n3Hq1Kn/Dx48+D8uQ44ePfr/4MGD/8fGxv7HY8j//8c8fvyYgfG5n5GR8T4hGgCfqT4xJ9aWRAAAAABJRU5ErkJggg==",
-      "base64"
-    )
-  );
+  const iconPath = path.join(__dirname, "icon.png");
+  const icon = fs.existsSync(iconPath)
+    ? nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 })
+    : nativeImage.createEmpty();
 
   tray = new Tray(icon);
   tray.setToolTip("Focura - ADHD Focus Ecosystem");

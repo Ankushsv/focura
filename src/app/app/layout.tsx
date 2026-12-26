@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { MotionConfig } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { XpProvider, useXp } from "@/components/providers/XpProvider";
 import { PetProvider } from "@/components/providers/PetProvider";
 import Mascot from "@/components/pet/Mascot";
@@ -13,6 +13,8 @@ import { SpoonModeProvider, useSpoonMode } from "@/components/providers/SpoonMod
 import FloatingTimerOverlay from "@/components/timer/FloatingTimerOverlay";
 import FloatingAICoach from "@/components/coach/FloatingAICoach";
 import CelestialBackground from "@/components/ui/CelestialBackground";
+import Logo from "@/components/ui/Logo";
+import SplashScreen from "@/components/ui/SplashScreen";
 import RewardOverlay from "@/components/rewards/RewardOverlay";
 import DistractionInterventionModal from "@/components/discipline/DistractionInterventionModal";
 import AbsenceReturnModal from "@/components/discipline/AbsenceReturnModal";
@@ -121,13 +123,8 @@ function DesktopTitleBar({
     <header className="h-[44px] bg-[#1F241C] border-b border-[#2F372B] flex items-center justify-between px-4 select-none app-drag-region sticky top-0 z-50">
       {/* Left: App Brand & Breadcrumb */}
       <div className="flex items-center gap-2.5 app-no-drag">
-        <Link href="/app" className="flex items-center gap-2 group">
-          <div className="w-5 h-5 rounded-[6px] bg-[#A794C8] flex items-center justify-center text-[11px] font-display font-semibold text-[#161A14]">
-            F
-          </div>
-          <span className="font-display font-semibold text-[14px] tracking-tight text-[#ECEFE8] group-hover:text-[#D6C7EB] transition-colors duration-150">
-            Focura
-          </span>
+        <Link href="/app" className="flex items-center group">
+          <Logo size="xs" />
         </Link>
         <span className="text-[#3E4839] text-xs">/</span>
         <span className="text-[13px] font-medium text-[#B4BDB0] font-sans">
@@ -218,8 +215,15 @@ function DesktopTitleBar({
             <span className="text-[13px] font-medium max-w-[80px] truncate">{name}</span>
           </button>
 
+          <AnimatePresence>
           {userDropdownOpen && (
-            <div className="absolute top-[38px] right-0 bg-[#1F241C] border border-[#3E4839] rounded-[12px] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.28)] w-56 space-y-3 z-50 text-left">
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4, pointerEvents: "none" }}
+              transition={{ duration: 0.12, ease: "easeOut" }}
+              className="absolute top-[38px] right-0 bg-[#1F241C] border border-[#3E4839] rounded-[12px] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.28)] w-56 space-y-3 z-50 text-left"
+            >
               <div className="border-b border-[#2F372B] pb-2">
                 <p className="text-[13px] font-semibold text-[#ECEFE8] truncate">{name}</p>
                 <div className="mt-0.5">
@@ -277,8 +281,9 @@ function DesktopTitleBar({
                   </Link>
                 )}
               </div>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
     </header>
@@ -716,10 +721,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (syncing) {
     return (
-      <div className="h-screen w-screen bg-[#161A14] text-[#ECEFE8] flex flex-col items-center justify-center select-none">
-        <div className="w-8 h-8 rounded-full border-2 border-[#A794C8]/25 border-t-[#A794C8] animate-spin mb-4" />
-        <h2 className="text-xs font-mono uppercase tracking-widest text-[#B4BDB0]">Launching Focura...</h2>
-      </div>
+      <MotionConfig reducedMotion="user">
+        <SplashScreen />
+      </MotionConfig>
     );
   }
 

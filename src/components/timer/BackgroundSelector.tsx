@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   IconPhoto,
   IconCheck,
@@ -84,8 +85,15 @@ export default function BackgroundSelector({
       </button>
 
       {/* Popover Card */}
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-80 sm:w-96 rounded-2xl border border-[#3E4839] bg-[#1F241C]/95 backdrop-blur-xl p-4 shadow-2xl space-y-3.5 animate-scale-in select-none">
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4, pointerEvents: "none" }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            className="absolute right-0 top-full mt-2 z-50 w-80 sm:w-96 rounded-2xl border border-[#3E4839] bg-[#1F241C] p-4 shadow-[0_8px_24px_rgba(0,0,0,0.32)] space-y-3.5 select-none"
+          >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#2F372B] pb-2.5">
             <div className="flex items-center gap-2">
@@ -198,8 +206,9 @@ export default function BackgroundSelector({
               );
             })}
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

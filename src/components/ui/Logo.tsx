@@ -1,141 +1,92 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 
 interface LogoProps {
-  theme?: "ember" | "purple" | "white";
-  size?: "sm" | "md" | "lg";
+  theme?: "ember" | "purple" | "lavender" | "white";
+  size?: "xs" | "sm" | "md" | "lg";
   showText?: boolean;
   className?: string;
 }
 
+const SIZE_MAP = {
+  xs: { iconSize: 20, text: "text-[14px]", gap: "gap-2" },
+  sm: { iconSize: 26, text: "text-[16px]", gap: "gap-2" },
+  md: { iconSize: 32, text: "text-[18px]", gap: "gap-2.5" },
+  lg: { iconSize: 48, text: "text-[26px]", gap: "gap-3" },
+} as const;
+
 export default function Logo({
-  theme = "purple",
+  theme = "lavender",
   size = "md",
   showText = true,
   className = "",
 }: LogoProps) {
-  // Size mapping
-  const sizeMap = {
-    sm: { text: "text-base", iconSize: 28 },
-    md: { text: "text-lg", iconSize: 32 },
-    lg: { text: "text-2xl", iconSize: 44 },
-  };
+  const gradId = useId();
+  const { iconSize, text, gap } = SIZE_MAP[size];
 
-  const currentSize = sizeMap[size];
+  const isEmber = theme === "ember";
+  const isWhite = theme === "white";
 
-  // Colors
-  const dotColor = theme === "ember" ? "#D4846A" : theme === "purple" ? "#A794C8" : "#ECEFE8";
+  const startColor = isEmber ? "#C8AE7D" : isWhite ? "#ECEFE8" : "#A794C8";
+  const endColor = isEmber ? "#D4846A" : isWhite ? "#B4BDB0" : "#D6C7EB";
+  const dotColor = isEmber ? "#D4846A" : isWhite ? "#ECEFE8" : "#A794C8";
+  const trackColor = isWhite ? "rgba(236,239,232,0.16)" : "rgba(167,148,200,0.18)";
 
   return (
-    <div className={`flex items-center gap-2.5 group cursor-pointer ${className}`}>
-      {/* Logo Icon */}
+    <div className={`inline-flex items-center ${gap} group select-none ${className}`}>
+      {/* Focura Focus-Aperture Mark */}
       <svg
-        width={currentSize.iconSize}
-        height={currentSize.iconSize}
+        width={iconSize}
+        height={iconSize}
         viewBox="0 0 40 40"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="shrink-0"
+        style={{ isolation: "isolate" }}
+        aria-hidden="true"
       >
         <defs>
-          {/* Ember (Terracotta / Sand) Gradients */}
-          <linearGradient id="logoSegEmber1" x1="11" y1="9" x2="11" y2="31" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#C8AE7D" />
-            <stop offset="100%" stopColor="#D4846A" />
-          </linearGradient>
-          <linearGradient id="logoSegEmber2" x1="18.5" y1="9" x2="29.5" y2="9" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#C8AE7D" />
-            <stop offset="100%" stopColor="#D4846A" />
-          </linearGradient>
-          <linearGradient id="logoSegEmber3" x1="18.5" y1="17.5" x2="25.5" y2="17.5" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#C8AE7D" />
-            <stop offset="100%" stopColor="#D4846A" />
-          </linearGradient>
-
-          {/* Primary Lavender Gradients */}
-          <linearGradient id="logoSegPurple1" x1="11" y1="9" x2="11" y2="31" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#B8A6D9" />
-            <stop offset="100%" stopColor="#8E7AA6" />
-          </linearGradient>
-          <linearGradient id="logoSegPurple2" x1="18.5" y1="9" x2="29.5" y2="9" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#A794C8" />
-            <stop offset="100%" stopColor="#98A869" />
-          </linearGradient>
-          <linearGradient id="logoSegPurple3" x1="18.5" y1="17.5" x2="25.5" y2="17.5" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#A794C8" />
-            <stop offset="100%" stopColor="#98A869" />
-          </linearGradient>
-
-          {/* Primary Ink Gradients */}
-          <linearGradient id="logoSegWhite" x1="0" y1="9" x2="40" y2="31" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#ECEFE8" />
-            <stop offset="100%" stopColor="#B4BDB0" />
+          <linearGradient id={gradId} x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={startColor} />
+            <stop offset="100%" stopColor={endColor} />
           </linearGradient>
         </defs>
 
-        {/* Segment 1: Left Vertical Pillar */}
+        {/* Subtle circular container */}
         <rect
-          x="11"
-          y="9"
-          width="5"
-          height="22"
-          rx="2.5"
-          fill={
-            theme === "ember"
-              ? "url(#logoSegEmber1)"
-              : theme === "purple"
-              ? "url(#logoSegPurple1)"
-              : "url(#logoSegWhite)"
-          }
-          className="transition-transform duration-300 ease-out origin-left group-hover:scale-y-[1.03]"
+          x="2"
+          y="2"
+          width="36"
+          height="36"
+          rx="10"
+          fill="#1F241C"
+          stroke={isEmber ? "rgba(212,132,106,0.3)" : "rgba(167,148,200,0.28)"}
+          strokeWidth="1.25"
         />
 
-        {/* Segment 2: Top Horizontal bar */}
-        <rect
-          x="18.5"
-          y="9"
-          width="11"
-          height="5"
-          rx="2.5"
-          fill={
-            theme === "ember"
-              ? "url(#logoSegEmber2)"
-              : theme === "purple"
-              ? "url(#logoSegPurple2)"
-              : "url(#logoSegWhite)"
-          }
-          className="transition-transform duration-300 ease-out group-hover:translate-x-[2px]"
+        {/* Quiet full guide ring */}
+        <circle cx="20" cy="20" r="10.5" stroke={trackColor} strokeWidth="2.5" />
+
+        {/* Focused 270° aperture arc (open at top-right to suggest forward momentum) */}
+        <path
+          d="M 20 9.5 A 10.5 10.5 0 1 1 12.58 12.58"
+          stroke={`url(#${gradId})`}
+          strokeWidth="3"
+          strokeLinecap="round"
         />
 
-        {/* Segment 3: Middle Horizontal bar */}
-        <rect
-          x="18.5"
-          y="17.5"
-          width="7"
-          height="5"
-          rx="2.5"
-          fill={
-            theme === "ember"
-              ? "url(#logoSegEmber3)"
-              : theme === "purple"
-              ? "url(#logoSegPurple3)"
-              : "url(#logoSegWhite)"
-          }
-          className="transition-transform duration-300 ease-out group-hover:translate-x-[1px]"
-        />
+        {/* Single-point focal anchor dot */}
+        <circle cx="20" cy="20" r="3" fill={dotColor} />
       </svg>
 
-      {/* Logo Text */}
+      {/* Wordmark */}
       {showText && (
         <span
-          className={`font-display font-semibold tracking-tight text-[#ECEFE8] ${currentSize.text}`}
+          className={`font-display font-semibold tracking-[-0.03em] text-[#ECEFE8] leading-none ${text}`}
         >
           focura
-          <span
-            className="font-bold transition-all duration-300"
-            style={{ color: dotColor }}
-          >
+          <span className="font-bold" style={{ color: dotColor }}>
             .
           </span>
         </span>

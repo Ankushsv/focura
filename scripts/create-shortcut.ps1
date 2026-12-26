@@ -13,7 +13,8 @@ $sc = $wsh.CreateShortcut($desktopLink)
 $sc.TargetPath = $electronExe
 $sc.Arguments = "`"$focuraRoot`""
 $sc.WorkingDirectory = $focuraRoot
-$sc.IconLocation = "$electronExe,0"
+$iconPath = Join-Path $focuraRoot "electron\icon.ico"
+$sc.IconLocation = if (Test-Path $iconPath) { "$iconPath,0" } else { "$electronExe,0" }
 $sc.Description = "Focura - ADHD Focus Ecosystem"
 $sc.Save()
 
@@ -25,7 +26,7 @@ $sc2 = $wsh.CreateShortcut($startMenuLink)
 $sc2.TargetPath = $electronExe
 $sc2.Arguments = "`"$focuraRoot`""
 $sc2.WorkingDirectory = $focuraRoot
-$sc2.IconLocation = "$electronExe,0"
+$sc2.IconLocation = if (Test-Path $iconPath) { "$iconPath,0" } else { "$electronExe,0" }
 $sc2.Description = "Focura - ADHD Focus Ecosystem"
 $sc2.Save()
 
