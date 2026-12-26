@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import FocuraLanding from "@/components/landing/FocuraLanding";
 
 export default function RootPage({
   searchParams,
@@ -9,6 +10,5 @@ export default function RootPage({
     redirect(`/auth/callback?code=${searchParams.code}`);
   }
 
-  // Redirect directly to the app workspace — bypass website marketing landing page
-  redirect("/app");
+  return <FocuraLanding />;
 }
