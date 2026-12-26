@@ -50,7 +50,7 @@ Output ONLY raw JSON. No chat wrapper, markdown quotes, or notes.`;
               Authorization: `Bearer ${apiKey}`,
             },
             body: JSON.stringify({
-              model: "llama3.1-8b",
+              model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
               messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: `Break down the task: "${title}"` },
@@ -88,7 +88,7 @@ Limit response to one punchy sentence (max 20 words). Output ONLY the sentence.`
               Authorization: `Bearer ${apiKey}`,
             },
             body: JSON.stringify({
-              model: "llama3.1-8b",
+              model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
               messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: `I'm frozen on: "${title}"` },

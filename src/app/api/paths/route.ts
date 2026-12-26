@@ -50,7 +50,7 @@ Do not include any chat wrapper, markdown block markers, explanation, or notes. 
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "zai-glm-4.7",
+        model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Generate a 6-step roadmap for: "${title}"` },

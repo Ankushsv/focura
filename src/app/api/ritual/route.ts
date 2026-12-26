@@ -59,7 +59,7 @@ The opening_line should acknowledge the specific task, not be generic.`;
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "zai-glm-4.7",
+        model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
         messages: [
           { role: "system", content: systemPrompt },
           {

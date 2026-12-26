@@ -60,7 +60,7 @@ Format your response in GitHub-style Markdown. Keep responses relatively short s
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "zai-glm-4.7",
+        model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
         messages: formattedMessages,
         temperature: 0.7,
         max_tokens: 2000,
