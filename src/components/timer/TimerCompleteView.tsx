@@ -174,12 +174,25 @@ export default function TimerCompleteView({
         </div>
       )}
 
-      {/* Claim / Done Action */}
-      <div className="pt-2 flex justify-center">
+      {/* Claim / Done Action + Quiet Post-00:00 +5m Binary */}
+      <div className="pt-2 flex flex-col items-center gap-2">
         {!claimed ? (
-          <Button variant="primary" size="lg" className="w-full max-w-md font-display" onClick={onClaimRewards}>
-            Claim Rewards & Log Minutes
-          </Button>
+          <div className="w-full max-w-md flex items-center gap-2">
+            {actualMinutesFocused < 180 && (
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => onExtendSession(5)}
+                className="shrink-0 font-mono text-[13px]"
+                title="Add 5 quiet minutes to finish your current thought"
+              >
+                +5m
+              </Button>
+            )}
+            <Button variant="primary" size="lg" className="flex-1 font-display" onClick={onClaimRewards}>
+              Claim Rewards & Log Minutes
+            </Button>
+          </div>
         ) : (
           <Button variant="secondary" size="lg" className="w-full max-w-md font-display" onClick={onReset}>
             Return to Focus Cockpit

@@ -338,25 +338,29 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const collapseChallengeSession = useCallback(async () => {
     sound.collapseSting();
+    const survivedMins = Math.max(0, Math.floor(elapsedRef.current / 60));
     bus.emit("pet:react", {
-      message: "💥 Session collapsed! Pause limit breached in Challenge Mode. Progress wiped.",
+      message:
+        survivedMins > 0
+          ? `Challenge bonus forfeited. Banked ${survivedMins}m as partial focus.`
+          : "Challenge block ended early. Ready whenever you want a fresh start.",
     });
 
     if (!sessionLoggedRef.current) {
       sessionLoggedRef.current = true;
-      const lostMins = Math.max(0, Math.floor(elapsedRef.current / 60));
       const startedAt = sessionStartTimeRef.current || Date.now() - elapsedRef.current * 1000;
       void logSession({
         taskId,
         taskTitle,
         plannedMinutes: minutes,
-        actualMinutes: 0,
+        // Honest partial banking: preserve survived minutes as isolated partialMinutes
+        actualMinutes: survivedMins,
         startedAt,
         endedAt: Date.now(),
         status: "cancelled",
-        lostMinutes: lostMins,
+        lostMinutes: survivedMins,
       });
-      bus.emit("timer:session-complete", { minutes: 0 });
+      bus.emit("timer:session-complete", { minutes: survivedMins });
     }
 
     if (activeBlockId) {

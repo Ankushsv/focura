@@ -4,6 +4,7 @@ import {
   findFirstDipMinute,
   selectFairFightGhost,
   selectMicroRematch,
+  shouldRecommendRest,
 } from "../timer/youVsYou";
 import type { FocusSession } from "../sessions";
 import type { GhostRunRecord } from "../timer/ghostRace";
@@ -126,5 +127,33 @@ describe("selectMicroRematch", () => {
     expect(rematch?.label).toBe("Pass 11m");
 
     expect(selectMicroRematch(sessions, now, "recent")).toBeNull();
+  });
+});
+
+describe("shouldRecommendRest (anti-tilt circuit breaker)", () => {
+  const now = new Date(2026, 11, 26, 16, 0, 0).getTime();
+
+  it("recommends rest after 2 early breaks within the rolling 60m window", () => {
+    const sessions = [
+      makeSession({ status: "aborted", endedAt: now - 15 * 60_000 }),
+      makeSession({ status: "cancelled", endedAt: now - 40 * 60_000 }),
+      // Older than 60m -> ignored
+      makeSession({ status: "aborted", endedAt: now - 90 * 60_000 }),
+    ];
+
+    const status = shouldRecommendRest(sessions, now);
+    expect(status.recommendRest).toBe(true);
+    expect(status.recentEarlyBreaks).toBe(2);
+    expect(status.reason).toBe("early_breaks");
+  });
+
+  it("stays clear with 1 early break and respects optional user wind-down hour", () => {
+    const oneBreak = [makeSession({ status: "aborted", endedAt: now - 10 * 60_000 })];
+    expect(shouldRecommendRest(oneBreak, now).recommendRest).toBe(false);
+    expect(shouldRecommendRest(oneBreak, now, 16)).toEqual({
+      recommendRest: true,
+      recentEarlyBreaks: 1,
+      reason: "wind_down",
+    });
   });
 });

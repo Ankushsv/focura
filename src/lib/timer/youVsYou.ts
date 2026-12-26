@@ -236,3 +236,45 @@ export function selectMicroRematch(
     expiresAt: latest.endedAt + REMATCH_WINDOW_MS,
   };
 }
+
+// ── 5. Rolling-60m Anti-Tilt Circuit Breaker ──
+
+export interface AntiTiltStatus {
+  recommendRest: boolean;
+  recentEarlyBreaks: number;
+  reason: "early_breaks" | "wind_down" | null;
+}
+
+const ANTI_TILT_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * Recommends a calm rest break instead of instant re-queue when the user has
+ * >= 2 early breaks (aborted/cancelled) within the rolling last 60 minutes,
+ * or during an optional user-configured wind-down hour (0-23).
+ */
+export function shouldRecommendRest(
+  sessions: FocusSession[],
+  nowMs: number = Date.now(),
+  windDownHour?: number | null
+): AntiTiltStatus {
+  const cutoff = nowMs - ANTI_TILT_WINDOW_MS;
+  const recentEarlyBreaks = sessions.filter(
+    (s) =>
+      (s.status === "aborted" || s.status === "cancelled") &&
+      s.endedAt >= cutoff &&
+      s.endedAt <= nowMs
+  ).length;
+
+  if (recentEarlyBreaks >= 2) {
+    return { recommendRest: true, recentEarlyBreaks, reason: "early_breaks" };
+  }
+
+  if (typeof windDownHour === "number" && windDownHour >= 0 && windDownHour <= 23) {
+    const currentHour = new Date(nowMs).getHours();
+    if (currentHour === windDownHour) {
+      return { recommendRest: true, recentEarlyBreaks, reason: "wind_down" };
+    }
+  }
+
+  return { recommendRest: false, recentEarlyBreaks, reason: null };
+}

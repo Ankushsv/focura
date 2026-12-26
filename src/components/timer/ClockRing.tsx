@@ -30,6 +30,8 @@ interface ClockRingProps {
   ghostProgressPct?: number;
   ghostDeltaSec?: number;
   flowCombo?: number;
+  /** Optional silent hollow notch at the ghost's first dip percentage (0-100) */
+  dipNotchPct?: number | null;
 }
 
 export default function ClockRing({
@@ -45,6 +47,7 @@ export default function ClockRing({
   ghostProgressPct = 0,
   ghostDeltaSec = 0,
   flowCombo = 1,
+  dipNotchPct = null,
 }: ClockRingProps) {
   const gradId = useId();
   const strokeWidth = size >= 360 ? 10 : size >= 300 ? 8 : 7;
@@ -111,6 +114,27 @@ export default function ClockRing({
           strokeWidth={strokeWidth}
         />
 
+        {/* Unlabeled 3-sector spatial hairline dividers (quiet pacing, zero esports labels) */}
+        {[120, 240].map((deg) => {
+          const rad = (deg * Math.PI) / 180;
+          const x1 = size / 2 + (radius - strokeWidth / 2 - 1) * Math.cos(rad);
+          const y1 = size / 2 + (radius - strokeWidth / 2 - 1) * Math.sin(rad);
+          const x2 = size / 2 + (radius + strokeWidth / 2 + 1) * Math.cos(rad);
+          const y2 = size / 2 + (radius + strokeWidth / 2 + 1) * Math.sin(rad);
+          return (
+            <line
+              key={deg}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="#161A14"
+              strokeWidth={2}
+              strokeOpacity={0.65}
+            />
+          );
+        })}
+
         {/* Active progress indicator: transition stroke-dashoffset ONLY while running */}
         <circle
           cx={size / 2}
@@ -158,6 +182,25 @@ export default function ClockRing({
             />
           </>
         )}
+
+        {/* Silent Dip-Split Notch (hollow Dusty Lavender dot that fills solid once cleared) */}
+        {!isBreakMode && typeof dipNotchPct === "number" && dipNotchPct > 0 && dipNotchPct < 100 && (() => {
+          const notchRad = ((dipNotchPct / 100) * 360 * Math.PI) / 180;
+          const nx = size / 2 + radius * Math.cos(notchRad);
+          const ny = size / 2 + radius * Math.sin(notchRad);
+          const cleared = progress >= dipNotchPct;
+          return (
+            <circle
+              cx={nx}
+              cy={ny}
+              r={3.75}
+              fill={cleared ? "#A794C8" : "#161A14"}
+              stroke="#A794C8"
+              strokeWidth={1.75}
+              style={{ transition: "fill 300ms ease-out" }}
+            />
+          );
+        })()}
       </svg>
 
       {/* Center Display */}
