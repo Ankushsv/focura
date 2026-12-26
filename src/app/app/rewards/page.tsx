@@ -3,657 +3,550 @@
 import { useState, useEffect } from "react";
 import { useRewards } from "@/hooks/useRewards";
 import { useXp } from "@/components/providers/XpProvider";
-import { usePet, ALL_PET_SPECIES, type PetSpecies } from "@/components/providers/PetProvider";
-import { CATEGORY_LABELS } from "@/lib/rewards/types";
+import { useRestTokens } from "@/lib/rewards/restTokens";
+import { usePet } from "@/components/providers/PetProvider";
+import Mascot from "@/components/pet/Mascot";
+import { CATEGORY_LABELS, type RewardCategory } from "@/lib/rewards/types";
 import { bus } from "@/lib/events";
 import { fireConfetti } from "@/lib/confetti";
-import { 
-  IconShield, 
-  IconFlame, 
-  IconTrophy, 
-  IconCoin, 
-  IconVolume, 
-  IconVolumeOff, 
-  IconMessage, 
-  IconCookie, 
-  IconSwords, 
+import {
+  IconTrophy,
+  IconCoin,
+  IconVolume,
+  IconVolumeOff,
+  IconMessage,
+  IconCookie,
   IconSparkles,
   IconLock,
-  IconBookmark
+  IconBookmark,
+  IconCoffee,
+  IconHourglass,
+  IconPlus,
+  IconTrash,
+  IconCheck,
+  IconPlayerPlay,
 } from "@tabler/icons-react";
-import PixelPet from "@/components/pet/PixelPet";
 
-type Tab = "pets" | "shop" | "collection";
+type Tab = "shop" | "pets" | "collection";
 
 const CATEGORY_COLORS: Record<string, string> = {
-  pet: "bg-warm-purple/10 text-warm-purple border-warm-purple/30 font-space",
-  title: "bg-warm-amber/10 text-warm-amber border-warm-amber/30 font-space",
-  theme: "bg-warm-teal/10 text-warm-teal border-warm-teal/30 font-space",
-  cosmetic: "bg-rose-500/10 text-rose-400 border-rose-500/30 font-space",
+  pass: "bg-[#98A869]/12 text-[#98A869] border-[#98A869]/30 font-mono",
+  real_life: "bg-[#5C728E]/12 text-[#5C728E] border-[#5C728E]/30 font-mono",
+  pet: "bg-[#A794C8]/12 text-[#A794C8] border-[#A794C8]/30 font-mono",
+  title: "bg-[#C8AE7D]/12 text-[#C8AE7D] border-[#C8AE7D]/30 font-mono",
+  theme: "bg-[#5C728E]/12 text-[#5C728E] border-[#5C728E]/30 font-mono",
+  cosmetic: "bg-[#D4846A]/12 text-[#D4846A] border-[#D4846A]/30 font-mono",
 };
+
+const EMOJI_OPTIONS = ["🎮", "🍿", "📱", "😴", "🧋", "🍕", "📚", "🎧", "☕", "🍣", "🏖️", "👟", "🍰", "🎬", "🎨"];
 
 export default function RewardsPage() {
   const { totalXp, awardXp } = useXp();
-  const { shopRewards, unlockedRewards, purchaseReward, equipReward, loaded } = useRewards();
+  const {
+    shopRewards,
+    unlockedRewards,
+    purchaseReward,
+    purchaseWithRestTokens,
+    addCustomReward,
+    deleteCustomReward,
+    equipReward,
+    loaded,
+  } = useRewards();
+
+  const {
+    restTokens,
+    activePass,
+    spendTokens,
+    activatePass,
+    endPass,
+  } = useRestTokens();
+
   const {
     activePet,
-    ownedPetIds,
     petStats,
-    petUsage,
-    unlockPet,
-    equipPet,
     feedPet,
-    triggerBattleMove,
     soundEnabled,
     toggleSound,
-    eeveeChoicePending,
-    resolveEeveeBranch,
-    setEeveeChoicePending,
-    activeBattleMove,
-    clearBattleMove,
   } = usePet();
 
-  const [activeTab, setActiveTab] = useState<Tab>("pets");
+  const [activeTab, setActiveTab] = useState<Tab>("shop");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
   const [justUnlocked, setJustUnlocked] = useState<string | null>(null);
-  const [petFilter, setPetFilter] = useState<"all" | "pokemon" | "legendary" | "mythic">("all");
-  const [battleLogs, setBattleLogs] = useState<string[]>([]);
 
-  // Automatically clear battle move and log after a brief period
-  useEffect(() => {
-    if (activeBattleMove) {
-      const logs = [
-        "A devastating blow!",
-        "The resistance reels!",
-        `Your Companion ${activePet.name} channels energy!`,
-        "The distraction recedes slightly from the shockwave!"
-      ];
-      setBattleLogs(logs);
-      
-      const timer = setTimeout(() => {
-        clearBattleMove();
-        setBattleLogs([]);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [activeBattleMove, clearBattleMove, activePet.name]);
+  // Custom Reward Modal state
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [customTitle, setCustomTitle] = useState("");
+  const [customDesc, setCustomDesc] = useState("");
+  const [customCost, setCustomCost] = useState("200");
+  const [customCategory, setCustomCategory] = useState<RewardCategory>("pass");
+  const [customIcon, setCustomIcon] = useState("🎮");
 
-  function handlePurchase(id: string) {
+  function handlePurchaseXp(id: string) {
     const success = purchaseReward(id, totalXp);
     if (success) {
       setJustUnlocked(id);
       fireConfetti();
-      bus.emit("pet:react", { message: "A new reward has been unlocked! ✨" });
-      setTimeout(() => setJustUnlocked(null), 2000);
+      bus.emit("pet:react", { message: "Reward unlocked! You earned this without guilt. ✨" });
+      setTimeout(() => setJustUnlocked(null), 2500);
     }
   }
 
-  function handleUnlockPet(species: PetSpecies) {
-    if (totalXp >= species.cost) {
-      const success = unlockPet(species.id, species.cost);
+  function handlePurchaseRest(id: string, mins: number) {
+    if (spendTokens(mins)) {
+      const success = purchaseWithRestTokens(id, mins);
       if (success) {
-        awardXp(0, "pet-unlock");
+        setJustUnlocked(id);
         fireConfetti();
-        bus.emit("pet:react", { message: `${species.name} is now ready to join you on your focus sessions! 🌟` });
+        bus.emit("pet:react", { message: "Rest Pass claimed with your focus time! ☕" });
+        setTimeout(() => setJustUnlocked(null), 2500);
       }
     }
   }
 
+  function handleActivatePass(reward: { id: string; name: string; icon: string; durationMinutes?: number }) {
+    activatePass({
+      id: reward.id,
+      name: reward.name,
+      icon: reward.icon,
+      durationMinutes: reward.durationMinutes || 25,
+    });
+    fireConfetti();
+    bus.emit("pet:react", { message: "Rest Pass Active! Enjoy your leisure guilt-free! 🐱" });
+  }
+
+  function handleCreateCustomReward(e: React.FormEvent) {
+    e.preventDefault();
+    if (!customTitle.trim()) return;
+
+    const costNum = Math.max(10, parseInt(customCost, 10) || 100);
+    addCustomReward({
+      name: customTitle.trim(),
+      description: customDesc.trim() || "A personal real-world reward to fuel your motivation.",
+      category: customCategory,
+      icon: customIcon,
+      cost: costNum,
+      restCost: customCategory === "pass" ? Math.min(costNum, 60) : undefined,
+      durationMinutes: customCategory === "pass" ? Math.min(costNum, 60) : undefined,
+    });
+
+    setShowAddModal(false);
+    setCustomTitle("");
+    setCustomDesc("");
+    setCustomCost("200");
+    fireConfetti();
+  }
+
   function handleFeed() {
     feedPet();
-    bus.emit("pet:react", { message: "Your companion eats and grows stronger! 🍖" });
+    bus.emit("pet:react", { message: "Mona happily eats a snack! 🍖" });
   }
 
   function handleSpeak() {
-    bus.emit("pet:react", { message: `The bond with your companion strengthens. Let's focus on our goals today! ${activePet.emoji}` });
+    bus.emit("pet:react", { message: "Mona: You're building genuine consistency. Keep staying true to your goals! 🐱" });
   }
 
-  const activeUsage = petUsage[activePet.id] || { focusMinutes: 0, tasksDone: 0, xpEarned: 0 };
-  const focusHours = (activeUsage.focusMinutes / 60).toFixed(1);
-  const isEvolved = activePet.evolutionFrom !== undefined;
-
-  // Companion Skills mapped to levels
-  const skills = [
-    {
-      name: "Starter Passive (First Bond)",
-      desc: activePet.ultimatePower + ": " + activePet.ultimateDesc,
-      unlocked: true,
-      progress: "100%",
-    },
-    {
-      name: "Focused Bond (Tested)",
-      desc: "Earned by 5h focus with this pet active.",
-      unlocked: activeUsage.focusMinutes >= 300,
-      progress: `${(activeUsage.focusMinutes / 60).toFixed(1)}h / 5h`,
-    },
-    {
-      name: "XP Synchronization (Attuned)",
-      desc: "Earned by gaining 500 XP with this pet active.",
-      unlocked: activeUsage.xpEarned >= 500,
-      progress: `${activeUsage.xpEarned} / 500 XP`,
-    },
-    {
-      name: "Task Companion (Consistent)",
-      desc: "Earned by completing 10 tasks with this pet active.",
-      unlocked: activeUsage.tasksDone >= 10,
-      progress: `${activeUsage.tasksDone} / 10 tasks`,
-    },
-    {
-      name: "Evolutionary Might (Awakened)",
-      desc: "Unlocked automatically upon pet evolution.",
-      unlocked: isEvolved,
-      progress: isEvolved ? "Unlocked" : "Locked (Needs Evo)",
-    },
-    {
-      name: "Ultimate Power (Ascendance)",
-      desc: "Ultimate: " + activePet.ultimatePower + ". Requires 20h focus.",
-      unlocked: activeUsage.focusMinutes >= 1200,
-      progress: `${(activeUsage.focusMinutes / 60).toFixed(1)}h / 20h`,
-      isUltimate: true,
-    },
-  ];
-
-  const filteredPets = ALL_PET_SPECIES.filter((species) => {
-    if (petFilter === "pokemon") return species.category === "pokemon" && species.cost <= 5000;
-    if (petFilter === "legendary") return species.cost >= 10000;
-    if (petFilter === "mythic") return species.unlockCondition !== undefined;
+  const filteredShopRewards = shopRewards.filter((r) => {
+    if (filterCategory === "all") return true;
+    if (filterCategory === "pass") return r.category === "pass";
+    if (filterCategory === "real_life") return r.category === "real_life";
+    if (filterCategory === "cosmetic") return ["title", "theme", "cosmetic", "pet"].includes(r.category);
+    if (filterCategory === "custom") return Boolean(r.isCustom);
     return true;
   });
 
-  if (!loaded)
+  if (!loaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-warm-bg text-warm-text">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-warm-amber border-t-transparent" />
-          <p className="text-sm text-warm-textMuted font-quick italic">Loading your rewards store…</p>
+      <div className="flex min-h-screen items-center justify-center bg-[#161A14] text-[#ECEFE8]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#A794C8] border-t-transparent" />
+          <p className="text-xs text-[#B4BDB0] font-mono">Loading Rewards Vault…</p>
         </div>
       </div>
     );
+  }
 
   return (
-    <div className="min-h-screen bg-warm-bg text-warm-text px-4 py-8 md:px-8">
-      {/* Ambient glows */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-20 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-warm-amber/5 blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-warm-purple/5 blur-3xl" />
-        <div className="absolute top-1/3 left-0 h-64 w-64 rounded-full bg-warm-teal/5 blur-3xl" />
-      </div>
+    <div className="min-h-screen bg-[#161A14] text-[#ECEFE8] px-4 py-8 md:px-8 select-none">
+      <div className="relative mx-auto max-w-[1400px] w-full space-y-6">
 
-      <div className="relative mx-auto max-w-[1400px] w-full space-y-8">
-
-        {/* EEVEE CHOICE MODAL */}
-        {eeveeChoicePending && (
-          <div className="relative overflow-hidden rounded-3xl border border-warm-amber bg-gradient-to-br from-warm-amber/10 via-warm-surface to-warm-surface2 p-8 text-center shadow-2xl">
-            <div className="absolute inset-0 bg-warm-amber/5 animate-pulse" />
-            <div className="relative">
-              <div className="mb-3 flex justify-center text-6xl">🦊</div>
-              <h2 className="font-space text-2xl text-warm-cream">Eevee is Ready to Evolve!</h2>
-              <p className="mt-2 text-sm text-warm-textMuted font-quick italic">
-                Choose Eevee&apos;s elemental path based on your focus style:
-              </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                {[
-                  { id: "espeon", name: "Espeon 🌸", desc: "Study Focus", color: "border-pink-400/40 hover:bg-pink-500/10" },
-                  { id: "vaporeon", name: "Vaporeon 🌊", desc: "Relax Mood", color: "border-blue-400/40 hover:bg-blue-500/10" },
-                  { id: "jolteon", name: "Jolteon ⚡", desc: "Coding Focus", color: "border-yellow-400/40 hover:bg-yellow-500/10" },
-                  { id: "flareon", name: "Flareon 🔥", desc: "Hype Focus", color: "border-orange-400/40 hover:bg-orange-500/10" },
-                  { id: "umbreon", name: "Umbreon 🌑", desc: "Night Focus", color: "border-indigo-400/40 hover:bg-indigo-500/10" },
-                ].map((ev) => (
-                  <button
-                    key={ev.id}
-                    onClick={() => resolveEeveeBranch(ev.id)}
-                    className={`rounded-2xl border ${ev.color} bg-warm-surface2 px-5 py-4 text-center transition-all hover:scale-105`}
-                  >
-                    <p className="font-bold text-warm-cream font-space">{ev.name}</p>
-                    <p className="mt-0.5 text-[11px] text-warm-textMuted font-quick italic">{ev.desc}</p>
-                  </button>
-                ))}
-              </div>
-              <button
-                onClick={() => setEeveeChoicePending(false)}
-                className="mt-5 text-xs text-warm-textMuted underline hover:text-warm-cream transition-colors font-space"
-              >
-                Cancel for now
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* XP BALANCE HERO */}
-        <div className="relative overflow-hidden rounded-3xl border border-warm-border bg-gradient-to-br from-amber-950/40 via-warm-surface to-yellow-950/20 p-8 shadow-xl">
-          <div className="pointer-events-none absolute inset-0">
-            <div className="absolute right-0 top-0 h-64 w-64 rounded-full bg-warm-amber/5 blur-3xl" />
-            <div className="absolute bottom-0 left-0 h-48 w-48 rounded-full bg-warm-purple/5 blur-2xl" />
-          </div>
-
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            {/* Left: coin + XP */}
-            <div className="flex items-center gap-5">
-              <div className="relative shrink-0">
-                <div className="absolute inset-0 rounded-full bg-warm-amber/20 blur-xl scale-150" />
-                <div
-                  className="relative flex h-20 w-20 items-center justify-center rounded-full border border-warm-amber/30 bg-gradient-to-br from-warm-amber/20 to-warm-surface shadow-2xl text-5xl"
-                  style={{ animation: "float-slow 3s ease-in-out infinite" }}
-                >
-                  <IconCoin size={44} className="text-warm-amber" />
-                </div>
+        {/* ═══════════════════════════════ ACTIVE REST PASS BANNER ══════════════════════════════ */}
+        {activePass && (
+          <div className="relative overflow-hidden rounded-2xl border border-[#98A869]/40 bg-[#2D3628] p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-fade-in">
+            <div className="flex items-center gap-4">
+              <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#98A869]/30 bg-[#98A869]/15 text-3xl">
+                {activePass.icon}
+                <span className="absolute -top-1 -right-1 flex h-3 w-3 rounded-full bg-[#98A869]" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-warm-textMuted font-space">
-                  Available XP Balance
-                </p>
-                <div className="bg-gradient-to-r from-warm-amber via-amber-200 to-yellow-100 bg-clip-text text-6xl font-black text-transparent leading-none mt-1 font-space">
-                  {totalXp.toLocaleString()}
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#98A869]">
+                    Active Guilt-Free Rest Pass ({activePass.durationMinutes}m)
+                  </span>
                 </div>
-                <p className="mt-1 text-xs text-warm-textMuted font-space">XP Points</p>
+                <h3 className="font-display text-lg font-semibold text-[#ECEFE8] mt-0.5">{activePass.name}</h3>
+                <p className="text-xs text-[#B4BDB0] leading-relaxed font-sans mt-0.5">
+                  Distraction monitors are suspended. Enjoy your downtime — you earned it.
+                </p>
               </div>
             </div>
 
-            {/* Right: active pet profile widget */}
-            <div className="flex flex-col gap-1 sm:text-right font-space">
-              <div className="flex items-center gap-2 sm:justify-end">
-                <span className="text-lg">{activePet.emoji}</span>
-                <span className="text-sm font-bold text-warm-cream">{activePet.name}</span>
-                <span className="rounded-full border border-warm-teal/30 bg-warm-teal/10 px-2 py-0.5 text-[9px] font-bold text-warm-teal">ACTIVE COMPANION</span>
-              </div>
-              <p className="text-xs text-warm-textMuted">{ownedPetIds.length} Companions Unlocked · {ALL_PET_SPECIES.length - ownedPetIds.length} remaining</p>
-              <button
-                onClick={toggleSound}
-                className={`mt-2 self-start sm:self-end rounded-xl border px-3 py-1.5 text-xs font-bold transition flex items-center gap-1.5 ${
-                  soundEnabled
-                    ? "border-warm-teal/40 bg-warm-teal/10 text-warm-teal"
-                    : "border-warm-border bg-warm-surface2 text-warm-textMuted hover:text-warm-cream"
-                }`}
-              >
-                {soundEnabled ? (
-                  <>
-                    <IconVolume size={14} />
-                    <span>Sounds On</span>
-                  </>
-                ) : (
-                  <>
-                    <IconVolumeOff size={14} />
-                    <span>Muted</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* COMBAT LOG OVERLAY WHEN ULTIMATE ACTIVE */}
-        {activeBattleMove && battleLogs.length > 0 && (
-          <div className="relative overflow-hidden rounded-2xl border-2 border-warm-amber bg-warm-surface2 p-6 shadow-2xl animate-pulse">
-            <div className="absolute inset-0 bg-warm-amber/5 pointer-events-none" />
-            <div className="relative flex flex-col items-center text-center">
-              <h3 className="font-space text-xl text-warm-amber flex items-center gap-2">
-                <IconSwords className="text-warm-amber animate-bounce" />
-                ULTIMATE POWER ACTIVATED: {activeBattleMove}
-              </h3>
-              <div className="mt-3 space-y-1 font-quick italic text-warm-cream text-sm">
-                {battleLogs.map((log, idx) => (
-                  <p key={idx} className={idx === 0 ? "text-priority-critical font-bold" : ""}>
-                    {log}
-                  </p>
-                ))}
-              </div>
-            </div>
+            <button
+              onClick={endPass}
+              className="shrink-0 rounded-xl border border-[#98A869]/30 bg-[#98A869]/20 hover:bg-[#98A869]/30 px-4 py-2 text-xs font-bold text-[#ECEFE8] font-sans transition"
+            >
+              Finish Rest Early
+            </button>
           </div>
         )}
 
-        {/* TAB BAR */}
-        <div className="flex gap-1 rounded-2xl border border-warm-border bg-warm-surface2 p-1.5 w-fit backdrop-blur-sm">
-          {[
-            { id: "pets", label: "🦊 Companions" },
-            { id: "shop", label: "🛒 Shop" },
-            { id: "collection", label: "✨ Collection" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as Tab)}
-              className={`rounded-xl px-6 py-2.5 text-sm font-bold transition-all duration-200 font-space ${
-                activeTab === tab.id
-                  ? "bg-gradient-to-r from-warm-amber to-orange-400 text-warm-bg shadow-lg"
-                  : "text-warm-textMuted hover:text-warm-cream"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        {/* ═══════════════════════════════ DUAL CURRENCY HERO ══════════════════════════════ */}
+        <div className="grid gap-4 md:grid-cols-2">
+          {/* Card 1: Focus XP Balance */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] p-6 shadow-xl flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#C8AE7D]/30 bg-[#C8AE7D]/10 text-3xl text-[#C8AE7D]">
+                <IconCoin size={36} />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#848F7F] font-mono">
+                  Available XP Balance
+                </span>
+                <div className="text-4xl font-semibold font-mono text-[#ECEFE8] leading-none mt-1 tabular-nums">
+                  {totalXp.toLocaleString()}
+                </div>
+                <p className="text-[11px] text-[#B4BDB0] mt-1 font-sans">
+                  Earned from tasks, focus streaks, and rituals
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Guilt-Free Rest Token Bank */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#98A869]/25 bg-[#1F241C] p-6 shadow-xl flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#98A869]/30 bg-[#98A869]/10 text-3xl text-[#98A869]">
+                <IconHourglass size={34} />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#98A869] font-mono">
+                  Guilt-Free Rest Bank
+                </span>
+                <div className="text-4xl font-semibold font-mono text-[#ECEFE8] leading-none mt-1 flex items-baseline gap-1 tabular-nums">
+                  <span>{restTokens}</span>
+                  <span className="text-base font-normal text-[#98A869]">mins</span>
+                </div>
+                <p className="text-[11px] text-[#B4BDB0] mt-1 font-sans">
+                  Earned +1m per 5m focused to spend on guilt-free downtime
+                </p>
+              </div>
+            </div>
+
+            <span className="rounded-full border border-[#98A869]/30 bg-[#98A869]/10 px-2.5 py-1 text-[10px] font-bold text-[#98A869] font-mono shrink-0">
+              REST SYSTEM
+            </span>
+          </div>
         </div>
 
-        {/* ═══════════════════════════════ PETS TAB ══════════════════════════════ */}
-        {activeTab === "pets" && (
-          <div className="space-y-8">
-            {/* Active pet profile */}
-            <div className="grid gap-6 md:grid-cols-3">
-              {/* Pet card */}
-              <div className="relative overflow-hidden rounded-2xl border border-warm-border bg-warm-surface p-6 flex flex-col items-center text-center shadow-lg">
-                <div className="absolute inset-0 bg-gradient-to-br from-warm-purple/5 via-transparent to-warm-amber/5 pointer-events-none" />
-                <div className="absolute top-2 right-2 rounded-full border border-warm-border bg-warm-surface2/85 px-2.5 py-0.5 text-[9px] text-warm-textMuted font-space">
-                  {activePet.theme} Element
-                </div>
-                <div className="relative mt-4 flex flex-col items-center">
-                  <div className="relative">
-                    <div className="absolute inset-0 rounded-full bg-warm-purple/10 blur-xl scale-150" />
-                    <span className="relative text-7xl w-24 h-24 flex items-center justify-center bg-warm-surface2 rounded-full ring-2 ring-warm-purple/35 animate-bounce">
-                      {activePet.emoji}
-                    </span>
-                  </div>
-                  <h2 className="font-space text-2xl mt-4 text-warm-cream font-bold">{activePet.name}</h2>
-                  <p className="text-xs text-warm-textMuted mt-1 uppercase tracking-widest font-space">{activePet.category} companion</p>
-                  <p className="text-xs text-warm-textMuted mt-3 px-4 italic leading-relaxed font-quick">{activePet.description}</p>
-                </div>
-                <div className="mt-6 flex gap-2 w-full font-space">
-                  <button
-                    onClick={handleFeed}
-                    className="flex-1 text-xs py-2 bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/30 text-green-300 rounded-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-1 font-bold"
-                  >
-                    <IconCookie size={14} />
-                    Feed
-                  </button>
-                  <button
-                    onClick={handleSpeak}
-                    className="flex-1 text-xs py-2 border border-warm-border bg-warm-surface2 text-warm-cream rounded-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-1 font-bold"
-                  >
-                    <IconMessage size={14} />
-                    Speak
-                  </button>
-                </div>
-              </div>
+        {/* ═══════════════════════════════ TAB BAR & ACTIONS ══════════════════════════════ */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#2F372B] pb-4">
+          <div className="flex gap-1.5 rounded-2xl border border-[#2F372B] bg-[#1F241C] p-1.5 w-fit">
+            {[
+              { id: "shop", label: "Rewards Vault" },
+              { id: "pets", label: "Mona Companion" },
+              { id: "collection", label: `Unlocked Vault (${unlockedRewards.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as Tab)}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 font-sans ${
+                  activeTab === tab.id
+                    ? "bg-[#A794C8] text-[#161A14] shadow-md shadow-black/25"
+                    : "text-[#B4BDB0] hover:text-[#ECEFE8]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-              {/* Pet stats */}
-              <div className="rounded-2xl border border-warm-border bg-warm-surface p-6 md:col-span-2 space-y-4 shadow-lg">
-                <h3 className="font-space font-bold text-lg text-warm-cream flex items-center gap-2 border-b border-warm-border pb-3">
-                  📊 Companion Bond & Stats
-                </h3>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {[
-                    { label: "❤️ Companion Happiness", val: petStats.happiness, color: "from-rose-500 to-red-400", tip: "Increases on tasks completed" },
-                    { label: "⚡ Focus Energy", val: petStats.energy, color: "from-warm-amber to-orange-400", tip: "Increases when resting between sessions" },
-                    { label: "🤝 Attunement Bond", val: petStats.bond, color: "from-warm-purple to-warm-teal", tip: "Increases with daily consistency" },
-                    { label: "🎯 Focus Attunement", val: petStats.focus, color: "from-warm-amber via-yellow-400 to-warm-teal", tip: "Grows as focus sessions are logged" },
-                  ].map((stat) => (
-                    <div key={stat.label} className="space-y-2 rounded-xl border border-warm-border bg-warm-surface2/60 p-3">
-                      <div className="flex justify-between text-xs font-bold text-warm-cream font-space">
-                        <span>{stat.label}</span>
-                        <span>{stat.val}%</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-warm-border">
-                        <div
-                          className={`h-full rounded-full bg-gradient-to-r ${stat.color} transition-all duration-700`}
-                          style={{ width: `${stat.val}%` }}
-                        />
-                      </div>
-                      <p className="text-[9px] text-warm-textMuted font-quick italic">{stat.tip}</p>
-                    </div>
-                  ))}
-                </div>
+          {activeTab === "shop" && (
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-1.5 rounded-xl border border-[#A794C8]/30 bg-[#A794C8]/12 hover:bg-[#A794C8]/25 px-3.5 py-2 text-xs font-semibold text-[#D6C7EB] font-sans transition active:scale-95 w-fit"
+            >
+              <IconPlus size={14} />
+              <span>Add Personal Reward</span>
+            </button>
+          )}
+        </div>
 
-                <div className="mt-4 rounded-xl border border-warm-purple/20 bg-warm-purple/5 p-4 flex justify-between items-center font-space">
-                  <div>
-                    <p className="text-sm font-bold text-warm-purple">Activity Log</p>
-                    <p className="text-[10px] text-warm-textMuted mt-0.5">
-                      Focus: {focusHours}h · Tasks: {activeUsage.tasksDone} · XP: {activeUsage.xpEarned}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-widest text-warm-textMuted">Attuned Strike</p>
-                    <p className={`text-sm font-black ${activeUsage.focusMinutes >= 1200 ? "text-warm-amber animate-pulse" : "text-warm-textMuted/50"}`}>
-                      {activeUsage.focusMinutes >= 1200 ? "⚡ READY" : "LOCKED"}
-                    </p>
-                  </div>
-                </div>
-              </div>
+        {/* ═══════════════════════════════ REWARDS VAULT TAB ══════════════════════════════ */}
+        {activeTab === "shop" && (
+          <div className="space-y-6">
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: "all", label: "All Items" },
+                { id: "pass", label: "Rest Passes" },
+                { id: "real_life", label: "Real-Life Treats" },
+                { id: "cosmetic", label: "Themes & Cosmetics" },
+                { id: "custom", label: "My Custom Goals" },
+              ].map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setFilterCategory(cat.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-medium border transition ${
+                    filterCategory === cat.id
+                      ? "border-[#A794C8]/40 bg-[#2D3628] text-[#ECEFE8] font-semibold"
+                      : "border-[#2F372B] bg-[#1F241C] text-[#B4BDB0] hover:text-[#ECEFE8]"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
             </div>
 
-            {/* Skills board (Companion Skills) */}
-            <div className="rounded-2xl border border-warm-border bg-warm-surface p-6 shadow-lg">
-              <div className="flex items-center justify-between border-b border-warm-border pb-3 mb-5">
-                <h3 className="font-space text-lg font-bold text-warm-cream flex items-center gap-2">
-                  ⚔️ Companion Skills & Attunement
-                </h3>
-                <span className="text-xs text-warm-textMuted font-quick italic">Unlock tiers by focus sessions with this companion</span>
+            {filteredShopRewards.length === 0 ? (
+              <div className="rounded-2xl border border-[#2F372B] bg-[#1F241C] py-16 text-center space-y-3">
+                <IconTrophy size={48} className="text-[#848F7F] mx-auto" />
+                <h3 className="font-display text-lg font-semibold text-[#ECEFE8]">All rewards in this category unlocked</h3>
+                <p className="text-xs text-[#B4BDB0] max-w-sm mx-auto">
+                  Add custom real-world goals or continue building your focus streak.
+                </p>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {skills.map((skill, idx) => (
-                  <div
-                    key={skill.name}
-                    className={`relative overflow-hidden rounded-xl border p-4 transition-all ${
-                      skill.unlocked
-                        ? "border-warm-purple/30 bg-gradient-to-br from-warm-purple/5 to-warm-surface2 shadow-md"
-                        : "border-warm-border/50 bg-warm-surface2/20 opacity-50"
-                    }`}
-                  >
-                    {skill.unlocked && (
-                      <div className="absolute top-0 right-0 h-16 w-16 rounded-full bg-warm-purple/5 blur-xl pointer-events-none" />
-                    )}
-                    <div className="relative flex items-center justify-between mb-2">
-                      <span className="text-[9px] uppercase font-black tracking-widest text-warm-purple font-space">
-                        Tier {idx + 1}
-                      </span>
-                      <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold font-space ${
-                        skill.unlocked ? "bg-green-500/10 text-green-300 border border-green-500/20" : "bg-warm-border text-warm-textMuted"
-                      }`}>
-                        {skill.unlocked ? "UNLOCKED" : "LOCKED"}
-                      </span>
-                    </div>
-                    <h4 className="font-bold text-warm-cream font-space">{skill.name}</h4>
-                    <p className="text-xs text-warm-textMuted mt-1 leading-relaxed font-quick italic">{skill.desc}</p>
-                    <div className="mt-3 flex justify-between items-center text-[10px] text-warm-textMuted font-space">
-                      <span>Requirement</span>
-                      <span className={skill.unlocked ? "text-warm-purple font-bold" : ""}>{skill.progress}</span>
-                    </div>
-                    {skill.isUltimate && skill.unlocked && (
-                      <button
-                        onClick={() => triggerBattleMove(activePet.ultimatePower)}
-                        className="mt-3 w-full py-1.5 text-xs font-bold bg-gradient-to-r from-warm-amber to-orange-400 border border-warm-amber/20 text-warm-bg rounded-lg hover:scale-102 active:scale-95 transition-all flex items-center justify-center gap-1"
-                      >
-                        <IconSwords size={14} />
-                        ⚡ UNLEASH ULTIMATE
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Pet Roster */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between flex-wrap gap-4 border-b border-warm-border pb-3">
-                <h3 className="font-space text-lg font-bold text-warm-cream flex items-center gap-2">
-                  🦊 Roster & Companions
-                </h3>
-                {/* Filter pills */}
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: "all", label: "All Companions" },
-                    { id: "pokemon", label: "Standard / Common" },
-                    { id: "legendary", label: "Legendary" },
-                    { id: "mythic", label: "Special Unlocks" },
-                  ].map((filter) => (
-                    <button
-                      key={filter.id}
-                      onClick={() => setPetFilter(filter.id as "all" | "pokemon" | "legendary" | "mythic")}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all font-space ${
-                        petFilter === filter.id
-                          ? "bg-gradient-to-r from-warm-amber to-orange-400 text-warm-bg shadow-md"
-                          : "border border-warm-border bg-warm-surface text-warm-textMuted hover:text-warm-cream"
-                      }`}
-                    >
-                      {filter.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
+            ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredPets.map((species) => {
-                  const isOwned = ownedPetIds.includes(species.id);
-                  const isActive = activePet.id === species.id;
-                  const canAfford = totalXp >= species.cost;
+                {filteredShopRewards.map((reward) => {
+                  const reqRestMins = reward.restCost || reward.durationMinutes || 0;
+                  const canAffordXp = totalXp >= reward.cost;
+                  const canAffordRest = reward.category === "pass" && restTokens >= reqRestMins;
+                  const isJustUnlocked = justUnlocked === reward.id;
 
                   return (
                     <div
-                      key={species.id}
-                      className={`group relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 ${
-                        isActive
-                          ? "border-warm-amber bg-gradient-to-br from-warm-amber/15 to-warm-surface shadow-md"
-                          : isOwned
-                          ? "border-warm-border bg-warm-surface hover:border-warm-amber/20 hover:scale-[1.02] cursor-pointer"
-                          : "border-warm-border/40 bg-warm-surface2/20 opacity-60"
-                      }`}
+                      key={reward.id}
+                      className={`group relative overflow-hidden rounded-2xl border p-5 flex flex-col justify-between transition-all duration-300 ${
+                        canAffordXp || canAffordRest
+                          ? "border-[#2F372B] bg-[#1F241C] hover:border-[#A794C8]/40"
+                          : "border-[#2F372B]/50 bg-[#1F241C]/60 opacity-60"
+                      } ${isJustUnlocked ? "border-[#98A869] bg-[#2D3628] shadow-xl" : ""}`}
                     >
-                      {isActive && (
-                        <div className="absolute top-0 right-0 h-20 w-20 rounded-full bg-warm-amber/5 blur-2xl pointer-events-none" />
-                      )}
-
-                      <div className="relative flex flex-col gap-3">
+                      {/* Top Row: Icon + Badge + Custom Delete */}
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <div
-                            className={`flex h-14 w-14 items-center justify-center rounded-2xl text-3xl transition-all ${
-                              isActive ? "bg-warm-amber/15 shadow-lg scale-105 border border-warm-amber/20" : "bg-warm-surface2"
-                            }`}
-                          >
-                            {species.emoji}
+                          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#282F24] border border-[#2F372B] text-2xl">
+                            {reward.icon}
                           </div>
-                          {isActive ? (
-                            <span className="rounded-full border border-warm-amber/40 bg-warm-amber/10 px-2.5 py-0.5 text-[10px] font-bold text-warm-amber font-space">
-                              ★ Active
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                                CATEGORY_COLORS[reward.category] || "border-[#3E4839] text-[#B4BDB0]"
+                              }`}
+                            >
+                              {CATEGORY_LABELS[reward.category]}
                             </span>
-                          ) : isOwned ? (
-                            <span className="rounded-full border border-green-500/20 bg-green-500/10 px-2.5 py-0.5 text-[10px] font-bold text-green-300 font-space">
-                              Unlocked
-                            </span>
-                          ) : species.unlockCondition ? (
-                            <span className="rounded-full border border-priority-critical/20 bg-priority-critical/10 px-2.5 py-0.5 text-[10px] font-bold text-priority-critical font-space flex items-center gap-0.5">
-                              <IconLock size={10} /> Special
-                            </span>
-                          ) : (
-                            <span className="rounded-full border border-warm-border bg-warm-surface2 px-2.5 py-0.5 text-[10px] font-bold text-warm-textMuted font-space flex items-center gap-0.5">
-                              <IconLock size={10} /> Locked
-                            </span>
-                          )}
+                            {reward.isCustom && (
+                              <button
+                                onClick={() => deleteCustomReward(reward.id)}
+                                title="Delete Custom Reward"
+                                className="text-[#848F7F] hover:text-[#D4846A] transition p-1"
+                              >
+                                <IconTrash size={13} />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         <div>
-                          <h3 className="font-bold text-warm-cream font-space">{species.name}</h3>
-                          <p className="mt-1 text-xs text-warm-textMuted font-quick italic leading-relaxed min-h-[36px]">
-                            {species.description}
+                          <h4 className="font-display font-semibold text-sm text-[#ECEFE8] group-hover:text-[#D6C7EB] transition-colors">
+                            {reward.name}
+                          </h4>
+                          <p className="mt-1 text-xs text-[#B4BDB0] leading-relaxed font-sans">
+                            {reward.description}
                           </p>
                         </div>
+                      </div>
 
-                        {species.unlockCondition && !isOwned && (
-                          <div className="text-[10px] text-priority-critical bg-priority-critical/5 border border-priority-critical/10 rounded-lg p-2 font-mono">
-                            Task: {species.unlockCondition}
+                      {/* Bottom Row: Cost and Unlock Buttons */}
+                      <div className="mt-5 pt-3 border-t border-[#2F372B] space-y-2">
+                        {/* If it's a Rest Pass: Offer Rest Minutes purchase */}
+                        {reward.category === "pass" && reqRestMins > 0 ? (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-mono text-[#98A869] font-semibold flex items-center gap-1 tabular-nums">
+                                {reqRestMins} Rest Mins
+                              </span>
+                              <button
+                                disabled={!canAffordRest}
+                                onClick={() => handlePurchaseRest(reward.id, reqRestMins)}
+                                className="px-3 py-1 rounded-lg bg-[#98A869]/15 hover:bg-[#98A869]/25 border border-[#98A869]/30 text-[#98A869] text-xs font-semibold font-sans transition disabled:opacity-30 disabled:pointer-events-none"
+                              >
+                                Spend Tokens
+                              </button>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs pt-1 border-t border-[#2F372B]">
+                              <span className="font-mono text-[#C8AE7D] font-semibold flex items-center gap-1 tabular-nums">
+                                {reward.cost} XP
+                              </span>
+                              <button
+                                disabled={!canAffordXp}
+                                onClick={() => handlePurchaseXp(reward.id)}
+                                className="px-3 py-1 rounded-lg bg-[#282F24] hover:bg-[#2D3628] border border-[#2F372B] text-[#ECEFE8] text-xs font-semibold font-sans transition disabled:opacity-30 disabled:pointer-events-none"
+                              >
+                                Pay XP
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          // Standard XP Purchase for Real-Life treats and Cosmetics
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono text-[#C8AE7D] font-semibold flex items-center gap-1 tabular-nums">
+                              {reward.cost.toLocaleString()} XP
+                            </span>
+                            <button
+                              disabled={!canAffordXp}
+                              onClick={() => handlePurchaseXp(reward.id)}
+                              className="px-3.5 py-1.5 rounded-lg bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] font-semibold text-xs transition active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+                            >
+                              {isJustUnlocked ? "Unlocked" : "Unlock"}
+                            </button>
                           </div>
                         )}
-
-                        <div className="pt-2 border-t border-warm-border font-space">
-                          {isOwned ? (
-                            <button
-                              disabled={isActive}
-                              onClick={() => equipPet(species.id)}
-                              className={`text-xs px-3 py-2 w-full rounded-xl font-bold transition-all ${
-                                isActive 
-                                  ? "bg-warm-amber/15 border border-warm-amber/20 text-warm-amber cursor-default" 
-                                  : "bg-warm-surface2 border border-warm-border text-warm-cream hover:bg-warm-border"
-                              }`}
-                            >
-                              {isActive ? "✓ Active Companion" : "Equip Companion"}
-                            </button>
-                          ) : species.unlockCondition ? (
-                            <button
-                              disabled
-                              className="text-xs px-3 py-2 w-full text-warm-textMuted bg-warm-surface2 border border-warm-border/50 rounded-xl cursor-not-allowed font-bold"
-                            >
-                              Fulfill task to unlock
-                            </button>
-                          ) : (
-                            <div className="flex items-center justify-between">
-                              <span className="flex items-center gap-1 text-sm font-bold text-warm-textMuted font-space">
-                                🟡{" "}
-                                <span className={canAfford ? "text-warm-amber font-black" : ""}>
-                                  {species.cost.toLocaleString()}
-                                </span>
-                              </span>
-                              <div className="relative group/unlock">
-                                <button
-                                  disabled={!canAfford}
-                                  onClick={() => handleUnlockPet(species)}
-                                  className="text-xs px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-warm-amber to-orange-400 text-warm-bg font-bold shadow-md hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
-                                >
-                                  Unlock
-                                </button>
-                                {!canAfford && (
-                                  <div className="absolute bottom-full right-0 mb-2 hidden whitespace-nowrap rounded-xl border border-warm-border bg-warm-surface2 px-3 py-1.5 text-xs text-warm-textMuted shadow-2xl group-hover/unlock:block font-space z-20">
-                                    Requires {(species.cost - totalXp).toLocaleString()} more XP
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
                       </div>
                     </div>
                   );
                 })}
               </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══════════════════════════════ MONA COMPANION TAB ══════════════════════════════ */}
+        {activeTab === "pets" && (
+          <div className="space-y-6">
+            <div className="grid gap-6 md:grid-cols-3">
+              {/* Mona Profile Card */}
+              <div className="relative overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] p-6 flex flex-col items-center text-center shadow-lg">
+                <div className="absolute top-3 right-3 rounded-full border border-[#3E4839] bg-[#282F24] px-2.5 py-0.5 text-[10px] text-[#A794C8] font-mono">
+                  Companion
+                </div>
+                <div className="relative mt-4 flex flex-col items-center">
+                  <Mascot size={88} state="idle" />
+                  <h2 className="font-display text-2xl mt-4 text-[#ECEFE8] font-semibold">Mona</h2>
+                  <p className="text-xs text-[#848F7F] mt-1 uppercase tracking-widest font-mono">Focus Desk Buddy</p>
+                  <p className="text-xs text-[#B4BDB0] mt-3 px-2 leading-relaxed font-sans">
+                    Your digital focus partner. Mona sits quietly during focus sessions and acknowledges your consistency.
+                  </p>
+                </div>
+                <div className="mt-6 flex gap-2 w-full font-sans">
+                  <button
+                    onClick={handleFeed}
+                    className="flex-1 text-xs py-2 bg-[#98A869]/12 border border-[#98A869]/30 text-[#98A869] rounded-xl hover:bg-[#98A869]/20 active:scale-95 transition-all flex items-center justify-center gap-1 font-semibold"
+                  >
+                    <IconCookie size={14} />
+                    Feed Snack
+                  </button>
+                  <button
+                    onClick={handleSpeak}
+                    className="flex-1 text-xs py-2 border border-[#3E4839] bg-[#282F24] text-[#ECEFE8] rounded-xl hover:bg-[#2D3628] active:scale-95 transition-all flex items-center justify-center gap-1 font-semibold"
+                  >
+                    <IconMessage size={14} />
+                    Chat
+                  </button>
+                </div>
+              </div>
+
+              {/* Mona Attunement Stats */}
+              <div className="rounded-2xl border border-[#2F372B] bg-[#1F241C] p-6 md:col-span-2 space-y-4 shadow-lg">
+                <div className="flex items-center justify-between border-b border-[#2F372B] pb-3">
+                  <h3 className="font-display font-semibold text-base text-[#ECEFE8] flex items-center gap-2">
+                    Companion Attunement &amp; Stats
+                  </h3>
+                  <button
+                    onClick={toggleSound}
+                    className={`rounded-xl border px-3 py-1 text-xs font-semibold transition flex items-center gap-1.5 ${
+                      soundEnabled
+                        ? "border-[#5C728E]/40 bg-[#5C728E]/15 text-[#ECEFE8]"
+                        : "border-[#2F372B] bg-[#282F24] text-[#848F7F] hover:text-[#ECEFE8]"
+                    }`}
+                  >
+                    {soundEnabled ? <IconVolume size={13} /> : <IconVolumeOff size={13} />}
+                    <span>{soundEnabled ? "Audio On" : "Muted"}</span>
+                  </button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[
+                    { label: "Happiness", val: petStats.happiness, color: "bg-[#D4846A]", tip: "Increases when tasks are checked off" },
+                    { label: "Focus Energy", val: petStats.energy, color: "bg-[#C8AE7D]", tip: "Replenishes during structured rest breaks" },
+                    { label: "Attunement Bond", val: petStats.bond, color: "bg-[#A794C8]", tip: "Strengthens with daily unbroken streaks" },
+                    { label: "Focus Synergy", val: petStats.focus, color: "bg-[#5C728E]", tip: "Grows with each completed focus block" },
+                  ].map((stat) => (
+                    <div key={stat.label} className="space-y-2 rounded-xl border border-[#2F372B] bg-[#282F24]/50 p-3">
+                      <div className="flex justify-between text-xs font-semibold text-[#ECEFE8] font-sans">
+                        <span>{stat.label}</span>
+                        <span className="font-mono tabular-nums">{stat.val}%</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#161A14]">
+                        <div
+                          className={`h-full rounded-full ${stat.color} transition-all duration-700`}
+                          style={{ width: `${stat.val}%` }}
+                        />
+                      </div>
+                      <p className="text-[10px] text-[#848F7F]">{stat.tip}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        {/* ═══════════════════════════════ SHOP TAB ══════════════════════════════ */}
-        {activeTab === "shop" && (
+        {/* ═══════════════════════════════ UNLOCKED VAULT (INVENTORY) ══════════════════════════════ */}
+        {activeTab === "collection" && (
           <div>
-            {shopRewards.length === 0 ? (
-              <div className="relative overflow-hidden rounded-3xl border border-warm-amber/20 bg-gradient-to-br from-amber-950/20 via-warm-surface to-warm-surface2 py-20 text-center shadow-lg">
-                <div className="flex flex-col items-center gap-4">
-                  <IconTrophy size={64} className="text-warm-amber animate-bounce" />
-                  <p className="font-space text-xl font-bold text-warm-cream">All Rewards Unlocked!</p>
-                  <p className="text-sm text-warm-textMuted font-quick italic">You have unlocked all items available in the shop. Keep up the consistent work!</p>
+            {unlockedRewards.length === 0 ? (
+              <div className="rounded-2xl border border-[#2F372B] bg-[#1F241C] py-20 text-center shadow-lg space-y-4">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#3E4839] bg-[#282F24] text-3xl mx-auto">
+                  <IconBookmark size={32} className="text-[#848F7F]" />
                 </div>
+                <h3 className="font-display text-lg font-semibold text-[#ECEFE8]">Your Unlocked Vault is Empty</h3>
+                <p className="text-xs text-[#B4BDB0] max-w-sm mx-auto font-sans">
+                  Complete focus sessions and spend your earned Rest Tokens or XP in the shop.
+                </p>
+                <button
+                  onClick={() => setActiveTab("shop")}
+                  className="px-5 py-2 rounded-xl bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] font-semibold text-xs font-sans transition"
+                >
+                  Browse Rewards Shop
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {shopRewards.map((reward) => {
-                  const canAfford = totalXp >= reward.cost;
-                  const isJustUnlocked = justUnlocked === reward.id;
+                {unlockedRewards.map((reward) => {
+                  const isPass = reward.category === "pass";
+                  const isPassActive = activePass?.id === reward.id;
+
                   return (
                     <div
                       key={reward.id}
-                      className={`group relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 ${
-                        canAfford ? "border-warm-border bg-warm-surface hover:border-warm-amber/30 hover:scale-[1.02]" : "border-warm-border bg-warm-surface2 opacity-50"
-                      } ${isJustUnlocked ? "border-warm-amber bg-warm-amber/15 shadow-xl" : ""}`}
+                      className={`group relative overflow-hidden rounded-2xl border p-5 flex flex-col justify-between transition-all duration-300 ${
+                        isPassActive
+                          ? "border-[#98A869] bg-[#2D3628] shadow-lg"
+                          : reward.equipped
+                          ? "border-[#A794C8] bg-[#282F24] shadow-md"
+                          : "border-[#2F372B] bg-[#1F241C] hover:border-[#3E4839]"
+                      }`}
                     >
-                      {/* Locked overlay */}
-                      {!canAfford && (
-                        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-black/50 backdrop-blur-[1px]">
-                          <div className="flex flex-col items-center gap-1 font-space">
-                            <IconLock size={20} className="text-warm-textMuted" />
-                            <span className="text-[10px] font-bold text-warm-textMuted">
-                              Need {(reward.cost - totalXp).toLocaleString()} more XP
-                            </span>
-                          </div>
-                        </div>
-                      )}
-
-                      {canAfford && (
-                        <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-warm-amber/5 blur-2xl transition-all group-hover:bg-warm-amber/10" />
-                      )}
-                      {isJustUnlocked && (
-                        <div className="absolute inset-0 rounded-2xl bg-warm-amber/5 animate-pulse pointer-events-none" />
-                      )}
-
-                      <div className="relative flex flex-col gap-3">
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <div className={`flex h-14 w-14 items-center justify-center rounded-2xl text-3xl transition-all ${
-                            isJustUnlocked ? "bg-warm-amber/15 scale-110 border border-warm-amber/20" : "bg-warm-surface2"
-                          }`}>
+                          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#282F24] border border-[#2F372B] text-2xl">
                             {reward.icon}
                           </div>
                           <span
                             className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                              CATEGORY_COLORS[reward.category] || "border-warm-border bg-warm-surface2 text-warm-textMuted"
+                              CATEGORY_COLORS[reward.category] || "border-[#3E4839] text-[#B4BDB0]"
                             }`}
                           >
                             {CATEGORY_LABELS[reward.category]}
@@ -661,25 +554,42 @@ export default function RewardsPage() {
                         </div>
 
                         <div>
-                          <h3 className="font-bold text-warm-cream font-space">{reward.name}</h3>
-                          <p className="mt-1 text-xs text-warm-textMuted font-quick italic leading-relaxed">{reward.description}</p>
+                          <h4 className="font-display font-semibold text-sm text-[#ECEFE8]">{reward.name}</h4>
+                          <p className="mt-1 text-xs text-[#B4BDB0] leading-relaxed font-sans">{reward.description}</p>
                         </div>
+                      </div>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-warm-border font-space">
-                          <span className="flex items-center gap-1 text-sm font-bold text-warm-textMuted">
-                            <span>🟡</span>
-                            <span className={canAfford ? "text-warm-amber font-black" : ""}>
-                              {reward.cost.toLocaleString()}
-                            </span>
-                          </span>
+                      <div className="mt-5 pt-3 border-t border-[#2F372B]">
+                        {isPass ? (
                           <button
-                            disabled={!canAfford}
-                            onClick={() => handlePurchase(reward.id)}
-                            className="text-xs px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-warm-amber to-orange-400 text-warm-bg font-bold shadow-md hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                            onClick={() => handleActivatePass(reward)}
+                            disabled={isPassActive}
+                            className={`w-full py-2 rounded-xl text-xs font-semibold font-sans transition flex items-center justify-center gap-1.5 ${
+                              isPassActive
+                                ? "bg-[#98A869]/20 border border-[#98A869]/40 text-[#98A869]"
+                                : "bg-[#98A869] hover:bg-[#98A869]/90 text-[#161A14] shadow-md active:scale-95"
+                            }`}
                           >
-                            {isJustUnlocked ? "✓ Unlocked" : "Unlock"}
+                            <IconPlayerPlay size={13} />
+                            <span>{isPassActive ? "Currently Active" : `Activate ${reward.durationMinutes || 25}m Rest Pass`}</span>
                           </button>
-                        </div>
+                        ) : reward.category === "real_life" ? (
+                          <div className="w-full py-2 rounded-xl border border-[#5C728E]/30 bg-[#5C728E]/10 text-center text-xs font-semibold text-[#98A869] font-sans flex items-center justify-center gap-1.5">
+                            <IconCheck size={14} />
+                            <span>Earned &amp; Claimed</span>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => equipReward(reward.id)}
+                            className={`w-full py-2 rounded-xl text-xs font-semibold font-sans transition ${
+                              reward.equipped
+                                ? "bg-[#282F24] border border-[#3E4839] text-[#B4BDB0] hover:text-[#ECEFE8]"
+                                : "bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] shadow-md active:scale-95"
+                            }`}
+                          >
+                            {reward.equipped ? "Unequip" : "Equip Cosmetic"}
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -689,103 +599,109 @@ export default function RewardsPage() {
           </div>
         )}
 
-        {/* ═══════════════════════════════ COLLECTION TAB ══════════════════════════════ */}
-        {activeTab === "collection" && (
-          <div>
-            {unlockedRewards.length === 0 ? (
-              <div className="relative overflow-hidden rounded-3xl border border-warm-border bg-warm-surface py-20 text-center shadow-lg">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="flex h-24 w-24 items-center justify-center rounded-3xl border border-warm-border bg-warm-surface2 text-5xl">
-                    <IconBookmark size={48} className="text-warm-textMuted/50" />
+        {/* ═══════════════════════════════ ADD CUSTOM REWARD MODAL ══════════════════════════════ */}
+        {showAddModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div className="w-full max-w-md rounded-2xl border border-[#3E4839] bg-[#1F241C] p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-[#2F372B] pb-3">
+                <h3 className="font-display font-semibold text-base text-[#ECEFE8]">Create Real-World Reward</h3>
+                <button onClick={() => setShowAddModal(false)} className="text-[#848F7F] hover:text-[#ECEFE8] text-lg">×</button>
+              </div>
+
+              <form onSubmit={handleCreateCustomReward} className="space-y-4">
+                {/* Emoji Selector */}
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#B4BDB0] font-mono uppercase tracking-wider">Icon</label>
+                  <div className="flex flex-wrap gap-2">
+                    {EMOJI_OPTIONS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setCustomIcon(em)}
+                        className={`h-9 w-9 rounded-lg border text-lg flex items-center justify-center transition ${
+                          customIcon === em
+                            ? "border-[#A794C8] bg-[#A794C8]/15 scale-105"
+                            : "border-[#2F372B] bg-[#282F24] hover:bg-[#2D3628]"
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
                   </div>
-                  <p className="font-space text-xl font-bold text-warm-cream">Your Vault is Empty</p>
-                  <p className="text-sm text-warm-textMuted font-quick italic">
-                    Amass XP and unlock rewards from the shop!
-                  </p>
-                  <button 
-                    onClick={() => setActiveTab("shop")} 
-                    className="mt-4 px-6 py-2.5 rounded-xl bg-gradient-to-r from-warm-amber to-orange-400 text-warm-bg font-bold shadow-md hover:scale-105 active:scale-95 transition-all font-space"
+                </div>
+
+                {/* Name */}
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#B4BDB0] font-mono uppercase tracking-wider">Reward Title</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Order Sushi, Play 1hr Cyberpunk"
+                    value={customTitle}
+                    onChange={(e) => setCustomTitle(e.target.value)}
+                    className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-3.5 py-2 text-xs text-[#ECEFE8] placeholder-[#848F7F] focus:border-[#A794C8] focus:outline-none"
+                  />
+                </div>
+
+                {/* Description */}
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#B4BDB0] font-mono uppercase tracking-wider">Description</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Enjoy completely guilt-free after hitting goals"
+                    value={customDesc}
+                    onChange={(e) => setCustomDesc(e.target.value)}
+                    className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-3.5 py-2 text-xs text-[#ECEFE8] placeholder-[#848F7F] focus:border-[#A794C8] focus:outline-none"
+                  />
+                </div>
+
+                {/* Type and Cost */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-[#B4BDB0] font-mono uppercase tracking-wider">Category</label>
+                    <select
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value as RewardCategory)}
+                      className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-3 py-2 text-xs text-[#ECEFE8] focus:border-[#A794C8] focus:outline-none"
+                    >
+                      <option value="pass">Rest Pass (Mins)</option>
+                      <option value="real_life">Real Life Treat</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-[#B4BDB0] font-mono uppercase tracking-wider">Cost (XP / Mins)</label>
+                    <input
+                      type="number"
+                      min="10"
+                      max="10000"
+                      value={customCost}
+                      onChange={(e) => setCustomCost(e.target.value)}
+                      className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-3.5 py-2 text-xs text-[#ECEFE8] focus:border-[#A794C8] focus:outline-none font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(false)}
+                    className="px-4 py-2 rounded-xl border border-[#3E4839] text-xs font-semibold text-[#B4BDB0] hover:text-[#ECEFE8]"
                   >
-                    Browse Shop →
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] font-semibold text-xs font-sans transition shadow-md"
+                  >
+                    Add Reward
                   </button>
                 </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {unlockedRewards.map((reward) => (
-                  <div
-                    key={reward.id}
-                    className={`group relative overflow-hidden rounded-2xl border ${
-                      reward.equipped
-                        ? "border-warm-amber bg-gradient-to-br from-warm-amber/10 to-warm-surface shadow-md"
-                        : "border-warm-border bg-warm-surface hover:border-warm-amber/20"
-                    }`}
-                  >
-                    {reward.equipped && (
-                      <div className="absolute inset-0 bg-gradient-to-br from-warm-amber/10 to-transparent pointer-events-none" />
-                    )}
-
-                    <div className="relative flex flex-col gap-3">
-                      <div className="flex items-center justify-between">
-                        <div
-                          className={`relative flex h-14 w-14 items-center justify-center rounded-2xl text-3xl transition-all ${
-                            reward.equipped
-                              ? "bg-warm-amber/15 shadow-lg scale-105 border border-warm-amber/20"
-                              : "bg-warm-surface2"
-                          }`}
-                        >
-                          {reward.icon}
-                          {reward.equipped && (
-                            <div className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-warm-amber/25 bg-warm-amber text-[10px]">
-                              ★
-                            </div>
-                          )}
-                        </div>
-                        {reward.equipped && (
-                          <span className="rounded-full border border-warm-amber/40 bg-warm-amber/10 px-2.5 py-0.5 text-[10px] font-black text-warm-amber font-space">
-                            Equipped
-                          </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <h3 className="font-bold text-warm-cream font-space">{reward.name}</h3>
-                        <p className="mt-1 text-xs text-warm-textMuted font-quick italic leading-relaxed">{reward.description}</p>
-                      </div>
-
-                      <span
-                        className={`w-fit rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
-                          CATEGORY_COLORS[reward.category] || "border-warm-border bg-warm-surface2 text-warm-textMuted"
-                        }`}
-                      >
-                        {CATEGORY_LABELS[reward.category]}
-                      </span>
-
-                      <button
-                        onClick={() => equipReward(reward.id)}
-                        className={`text-xs px-3 py-2 w-full rounded-xl font-bold transition-all font-space ${
-                          reward.equipped 
-                            ? "bg-warm-surface2 border border-warm-border text-warm-textMuted hover:text-warm-cream" 
-                            : "bg-gradient-to-r from-warm-amber to-orange-400 text-warm-bg shadow-md"
-                        }`}
-                      >
-                        {reward.equipped ? "Unequip Reward" : "Equip Reward"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              </form>
+            </div>
           </div>
         )}
       </div>
-
-      <style>{`
-        @keyframes float-slow {
-          0%, 100% { transform: translateY(0px); }
-          50%       { transform: translateY(-8px); }
-        }
-      `}</style>
     </div>
   );
 }

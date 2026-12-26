@@ -18,7 +18,7 @@ const VESSEL_COLORS: VesselColor[] = [
   // 0–40% teal
   { fill: ["#5eead4", "#0d9488"], glow: "rgba(94,234,212,0.35)", arc: "#5eead4", label: "Morning" },
   // 40–70% amber
-  { fill: ["#fbbf24", "#d97706"], glow: "rgba(251,191,36,0.35)", arc: "#fbbf24", label: "Afternoon" },
+  { fill: ["#C8AE7D", "#d97706"], glow: "rgba(251,191,36,0.35)", arc: "#C8AE7D", label: "Afternoon" },
   // 70–90% coral
   { fill: ["#fb923c", "#ea580c"], glow: "rgba(251,146,60,0.35)", arc: "#fb923c", label: "Evening" },
   // 90–100% crimson
@@ -78,7 +78,7 @@ export default function DayVessel({ wakeHour = 8, sleepHour = 23 }: DayVesselPro
     // Energy color by time-of-day
     const blockColor =
       hour < 10 ? "#5eead4"  // morning teal
-      : hour < 14 ? "#fbbf24" // midday amber
+      : hour < 14 ? "#C8AE7D" // midday amber
       : hour < 18 ? "#fb923c" // afternoon coral
       : "#a78bfa";            // evening purple
     return { hour, label, blockColor };

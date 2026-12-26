@@ -25,12 +25,88 @@ export default function SettingsPage() {
   const [wakeHour, setWakeHour] = useState(6);
   const [sleepHour, setSleepHour] = useState(23);
 
+  // Desktop & ADHD Distraction Watchdog Settings
+  const [isElectron, setIsElectron] = useState(false);
+  const [minimizeOnFocus, setMinimizeOnFocus] = useState(false);
+  const [autoLaunch, setAutoLaunch] = useState(false);
+  const [watchdogEnabled, setWatchdogEnabled] = useState(true);
+  const [watchdogStrict, setWatchdogStrict] = useState(false);
+  const [idleEnabled, setIdleEnabled] = useState(true);
+  const [idleThresholdMinutes, setIdleThresholdMinutes] = useState(5);
+  const [blockedApps, setBlockedApps] = useState<string[]>([
+    "discord.exe",
+    "steam.exe",
+    "epicgameslauncher.exe",
+    "battlenet.exe",
+    "spotify.exe",
+    "tiktok.exe",
+    "telegram.exe",
+    "whatsapp.exe",
+    "leagueclient.exe",
+    "valorant.exe",
+  ]);
+  const [newAppInput, setNewAppInput] = useState("");
+
   // Status feedback
   const [savedStatus, setSavedStatus] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [labsEnabled, setLabsEnabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("focura.labs_enabled") === "1";
+  });
+
+  const handleToggleLabs = () => {
+    setLabsEnabled((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("focura.labs_enabled", next ? "1" : "0");
+      }
+      bus.emit("labs:changed", { enabled: next });
+      return next;
+    });
+  };
 
   // Load Settings
   useEffect(() => {
+    // Check Electron desktop API
+    if (typeof window !== "undefined") {
+      const electronAPI = (window as unknown as { electronAPI?: {
+        isElectron?: boolean;
+        getFocusModeMinimizeOption?: () => Promise<boolean>;
+        setFocusModeMinimizeOption?: (val: boolean) => void;
+        getAutoLaunchOption?: () => Promise<boolean>;
+        setAutoLaunchOption?: (enable: boolean) => void;
+        getWatchdogSettings?: () => Promise<{ enabled: boolean; strictMode: boolean; blockedApps: string[] }>;
+        setWatchdogSettings?: (settings: unknown) => void;
+        getIdleSettings?: () => Promise<{ enabled: boolean; idleThresholdSeconds: number }>;
+        setIdleSettings?: (settings: unknown) => void;
+      } }).electronAPI;
+
+      if (electronAPI?.isElectron) {
+        setIsElectron(true);
+        electronAPI.getFocusModeMinimizeOption?.().then((val) => {
+          if (typeof val === "boolean") setMinimizeOnFocus(val);
+        });
+        electronAPI.getAutoLaunchOption?.().then((val) => {
+          if (typeof val === "boolean") setAutoLaunch(val);
+        });
+        electronAPI.getWatchdogSettings?.().then((settings) => {
+          if (settings) {
+            setWatchdogEnabled(Boolean(settings.enabled));
+            setWatchdogStrict(Boolean(settings.strictMode));
+            if (Array.isArray(settings.blockedApps)) setBlockedApps(settings.blockedApps);
+          }
+        });
+        electronAPI.getIdleSettings?.().then((settings) => {
+          if (settings) {
+            setIdleEnabled(Boolean(settings.enabled));
+            if (settings.idleThresholdSeconds) {
+              setIdleThresholdMinutes(Math.round(settings.idleThresholdSeconds / 60));
+            }
+          }
+        });
+      }
+    }
     async function loadSettings() {
       try {
         const supabase = createClient();
@@ -77,6 +153,78 @@ export default function SettingsPage() {
     }
     loadSettings();
   }, []);
+
+  const handleToggleMinimizeOnFocus = (val: boolean) => {
+    setMinimizeOnFocus(val);
+    const electronAPI = (window as unknown as { electronAPI?: {
+      setFocusModeMinimizeOption?: (b: boolean) => void;
+    } }).electronAPI;
+    electronAPI?.setFocusModeMinimizeOption?.(val);
+  };
+
+  const handleToggleAutoLaunch = (val: boolean) => {
+    setAutoLaunch(val);
+    const electronAPI = (window as unknown as { electronAPI?: {
+      setAutoLaunchOption?: (b: boolean) => void;
+    } }).electronAPI;
+    electronAPI?.setAutoLaunchOption?.(val);
+  };
+
+  const handleToggleWatchdog = (enabled: boolean) => {
+    setWatchdogEnabled(enabled);
+    const electronAPI = (window as unknown as { electronAPI?: {
+      setWatchdogSettings?: (s: unknown) => void;
+    } }).electronAPI;
+    electronAPI?.setWatchdogSettings?.({ enabled, strictMode: watchdogStrict, blockedApps });
+  };
+
+  const handleToggleWatchdogStrict = (strict: boolean) => {
+    setWatchdogStrict(strict);
+    const electronAPI = (window as unknown as { electronAPI?: {
+      setWatchdogSettings?: (s: unknown) => void;
+    } }).electronAPI;
+    electronAPI?.setWatchdogSettings?.({ enabled: watchdogEnabled, strictMode: strict, blockedApps });
+  };
+
+  const handleToggleIdle = (enabled: boolean) => {
+    setIdleEnabled(enabled);
+    const electronAPI = (window as unknown as { electronAPI?: {
+      setIdleSettings?: (s: unknown) => void;
+    } }).electronAPI;
+    electronAPI?.setIdleSettings?.({ enabled, idleThresholdSeconds: idleThresholdMinutes * 60 });
+  };
+
+  const handleIdleThresholdChange = (mins: number) => {
+    setIdleThresholdMinutes(mins);
+    const electronAPI = (window as unknown as { electronAPI?: {
+      setIdleSettings?: (s: unknown) => void;
+    } }).electronAPI;
+    electronAPI?.setIdleSettings?.({ enabled: idleEnabled, idleThresholdSeconds: mins * 60 });
+  };
+
+  const handleAddBlockedApp = () => {
+    if (!newAppInput.trim()) return;
+    const name = newAppInput.trim().toLowerCase();
+    const formatted = name.endsWith(".exe") ? name : `${name}.exe`;
+    if (!blockedApps.includes(formatted)) {
+      const updated = [...blockedApps, formatted];
+      setBlockedApps(updated);
+      setNewAppInput("");
+      const electronAPI = (window as unknown as { electronAPI?: {
+        setWatchdogSettings?: (s: unknown) => void;
+      } }).electronAPI;
+      electronAPI?.setWatchdogSettings?.({ enabled: watchdogEnabled, strictMode: watchdogStrict, blockedApps: updated });
+    }
+  };
+
+  const handleRemoveBlockedApp = (app: string) => {
+    const updated = blockedApps.filter((a) => a !== app);
+    setBlockedApps(updated);
+    const electronAPI = (window as unknown as { electronAPI?: {
+      setWatchdogSettings?: (s: unknown) => void;
+    } }).electronAPI;
+    electronAPI?.setWatchdogSettings?.({ enabled: watchdogEnabled, strictMode: watchdogStrict, blockedApps: updated });
+  };
 
   // Handle Theme Toggle
   const toggleTheme = async (light: boolean) => {
@@ -238,12 +386,15 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8">
         <div className="space-y-1">
-          <p className="text-[10px] font-quicksand font-bold uppercase tracking-widest text-warm-textMuted">
-            Preferences ✦ custom configuration
+          <p className="text-[10px] font-mono font-semibold uppercase tracking-widest text-[#848F7F]">
+            Preferences · Custom Configuration
           </p>
-          <h1 className="text-3xl font-quicksand font-bold text-warm-text">
+          <h1 className="text-3xl sm:text-4xl font-serif font-medium text-[#ECEFE8] tracking-tight">
             Settings
           </h1>
+          <p className="font-cursive text-lg text-[#B4BDB0]">
+            Tailor Focura to match your rhythm and energy.
+          </p>
         </div>
 
         <form onSubmit={handleSave} className="grid gap-8 lg:grid-cols-[1fr_380px]">
@@ -469,7 +620,7 @@ export default function SettingsPage() {
                 {/* Notifications toggle */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-quicksand font-bold text-sm text-warm-text">Quest Reminders</h4>
+                    <h4 className="font-sans font-semibold text-sm text-[#ECEFE8]">Task Reminders</h4>
                     <p className="text-xs text-warm-textMuted mt-0.5">Send alerts when milestone timers run out</p>
                   </div>
                   <button
@@ -486,13 +637,205 @@ export default function SettingsPage() {
                 </div>
               </div>
             </div>
+
+            {/* PANEL 4: WINDOWS DISTRACTION WATCHDOG & DESKTOP GUARD */}
+            <div className="bg-gradient-to-br from-warm-surface to-warm-surface2 rounded-3xl border border-warm-border p-6 sm:p-8 space-y-6 shadow-lg relative overflow-hidden">
+              <div className="absolute left-0 top-0 bottom-0 w-[4px] bg-rose-500" />
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-quicksand font-bold text-warm-text flex items-center gap-2">
+                    <span>🛡️</span> Windows Distraction Watchdog
+                  </h2>
+                  <p className="text-xs text-warm-textMuted mt-0.5">
+                    Background discipline monitor: alerts you if distracting games or social apps are open during focus
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-[#A794C8]/30 bg-[#A794C8]/10 text-[#D6C7EB]">
+                  DESKTOP ONLY
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {/* Watchdog Active Toggle */}
+                <div className="flex items-center justify-between border-b border-warm-border pb-3">
+                  <div>
+                    <h4 className="font-quicksand font-bold text-sm text-warm-text">Enable Distraction Detection</h4>
+                    <p className="text-xs text-warm-textMuted mt-0.5">Mona monitors active apps every 6s during focus sessions</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleWatchdog(!watchdogEnabled)}
+                    className={`h-6 w-11 rounded-full p-0.5 transition duration-300 ${
+                      watchdogEnabled ? "bg-rose-500" : "bg-warm-surface2 border border-warm-border"
+                    }`}
+                  >
+                    <div className={`h-5 w-5 rounded-full bg-warm-bg shadow-sm transition duration-300 ${
+                      watchdogEnabled ? "translate-x-5" : ""
+                    }`} />
+                  </button>
+                </div>
+
+                {/* Strict Mode Toggle */}
+                <div className="flex items-center justify-between border-b border-warm-border pb-3">
+                  <div>
+                    <h4 className="font-quicksand font-bold text-sm text-warm-text">Strict Intervention Mode</h4>
+                    <p className="text-xs text-warm-textMuted mt-0.5">
+                      {watchdogStrict
+                        ? "Strict: Automatically restores and brings Focura to the front when a distraction is launched"
+                        : "Gentle: Sends native Windows notification and prompts Mona on the floating HUD"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleWatchdogStrict(!watchdogStrict)}
+                    className={`h-6 w-11 rounded-full p-0.5 transition duration-300 ${
+                      watchdogStrict ? "bg-[#A794C8]" : "bg-warm-surface2 border border-warm-border"
+                    }`}
+                  >
+                    <div className={`h-5 w-5 rounded-full bg-warm-bg shadow-sm transition duration-300 ${
+                      watchdogStrict ? "translate-x-5" : ""
+                    }`} />
+                  </button>
+                </div>
+
+                {/* Minimize main window on focus */}
+                <div className="flex items-center justify-between border-b border-warm-border pb-3">
+                  <div>
+                    <h4 className="font-quicksand font-bold text-sm text-warm-text">Minimize Main Window on Focus</h4>
+                    <p className="text-xs text-warm-textMuted mt-0.5">Keep only the floating HUD visible when focus timer starts</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleMinimizeOnFocus(!minimizeOnFocus)}
+                    className={`h-6 w-11 rounded-full p-0.5 transition duration-300 ${
+                      minimizeOnFocus ? "bg-warm-amber" : "bg-warm-surface2 border border-warm-border"
+                    }`}
+                  >
+                    <div className={`h-5 w-5 rounded-full bg-warm-bg shadow-sm transition duration-300 ${
+                      minimizeOnFocus ? "translate-x-5" : ""
+                    }`} />
+                  </button>
+                </div>
+
+                {/* Launch on Windows Startup */}
+                <div className="flex items-center justify-between border-b border-warm-border pb-3">
+                  <div>
+                    <h4 className="font-quicksand font-bold text-sm text-warm-text">Launch on Windows Startup</h4>
+                    <p className="text-xs text-warm-textMuted mt-0.5">Start Focura automatically in the background when your PC boots</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleAutoLaunch(!autoLaunch)}
+                    className={`h-6 w-11 rounded-full p-0.5 transition duration-300 ${
+                      autoLaunch ? "bg-warm-amber" : "bg-warm-surface2 border border-warm-border"
+                    }`}
+                  >
+                    <div className={`h-5 w-5 rounded-full bg-warm-bg shadow-sm transition duration-300 ${
+                      autoLaunch ? "translate-x-5" : ""
+                    }`} />
+                  </button>
+                </div>
+
+                {/* System Idle & Absence Detection */}
+                <div className="flex items-center justify-between border-b border-warm-border pb-3">
+                  <div>
+                    <h4 className="font-quicksand font-bold text-sm text-warm-text">System Idle & Absence Detection</h4>
+                    <p className="text-xs text-warm-textMuted mt-0.5">
+                      Auto-pause timer when you leave your PC to keep metrics honest, with a welcome-back prompt on return.
+                    </p>
+                    {idleEnabled && (
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className="text-xs text-warm-textMuted">Trigger after:</span>
+                        {[3, 5, 10].map((mins) => (
+                          <button
+                            key={mins}
+                            type="button"
+                            onClick={() => handleIdleThresholdChange(mins)}
+                            className={`px-2 py-0.5 rounded text-[11px] font-mono transition ${
+                              idleThresholdMinutes === mins
+                                ? "bg-[#A794C8] text-white font-bold"
+                                : "bg-warm-surface2 border border-warm-border text-warm-textMuted hover:text-warm-text"
+                            }`}
+                          >
+                            {mins} min
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleIdle(!idleEnabled)}
+                    className={`h-6 w-11 rounded-full p-0.5 transition duration-300 ${
+                      idleEnabled ? "bg-[#A794C8]" : "bg-warm-surface2 border border-warm-border"
+                    }`}
+                  >
+                    <div className={`h-5 w-5 rounded-full bg-warm-bg shadow-sm transition duration-300 ${
+                      idleEnabled ? "translate-x-5" : ""
+                    }`} />
+                  </button>
+                </div>
+
+                {/* Monitored Distraction Executables */}
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-quicksand font-bold uppercase tracking-wider text-warm-textMuted">
+                      Monitored Distraction Apps ({blockedApps.length})
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                    {blockedApps.map((app) => (
+                      <span
+                        key={app}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[#3E4839] bg-[#282F24] text-xs font-mono text-[#ECEFE8]"
+                      >
+                        <span>{app}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBlockedApp(app)}
+                          className="text-[#848F7F] hover:text-[#D4846A] font-bold ml-1 transition-colors"
+                          title="Remove app"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Add Custom App Input */}
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      placeholder="Add app (e.g. twitter.exe, twitch.exe)"
+                      value={newAppInput}
+                      onChange={(e) => setNewAppInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddBlockedApp();
+                        }
+                      }}
+                      className="flex-1 bg-warm-bg/60 border border-warm-border rounded-xl px-3 py-2 text-xs text-warm-text font-mono focus:border-warm-amber focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddBlockedApp}
+                      className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-bold text-white transition font-space"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* RIGHT COLUMN: ACTIONS / SUMMARY */}
           <aside className="space-y-6">
             {/* Action Card */}
             <div className="bg-gradient-to-br from-warm-surface to-warm-surface2 rounded-3xl border border-warm-border p-6 space-y-4 shadow-lg text-center">
-              <div className="h-16 w-16 bg-warm-amber/10 border border-warm-amber/20 rounded-full flex items-center justify-center text-3xl mx-auto shadow animate-pulse">
+              <div className="h-16 w-16 bg-warm-amber/10 border border-warm-amber/20 rounded-full flex items-center justify-center text-3xl mx-auto shadow ">
                 {avatar}
               </div>
               <div className="space-y-1">
@@ -555,6 +898,29 @@ export default function SettingsPage() {
                   +50,000 XP
                 </button>
               </div>
+            </div>
+
+            {/* Labs Toggle (Experimental / Secondary Modules) */}
+            <div className="bg-[#1F241C] rounded-[12px] border border-[#2F372B] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#A794C8]">
+                  Labs Modules
+                </h4>
+                <button
+                  type="button"
+                  onClick={handleToggleLabs}
+                  className={`px-3 py-1 rounded-[8px] text-[12px] font-sans font-semibold border transition-colors ${
+                    labsEnabled
+                      ? "bg-[#A794C8] text-[#161A14] border-[#A794C8]"
+                      : "bg-[#282F24] text-[#B4BDB0] border-[#3E4839] hover:text-[#ECEFE8]"
+                  }`}
+                >
+                  {labsEnabled ? "Enabled" : "Off"}
+                </button>
+              </div>
+              <p className="text-xs text-[#B4BDB0] leading-relaxed">
+                Show secondary modules (Consistency, Mastery Paths, Focus Memory, Challenges, Rewards Store, and AI Coach) in the sidebar. Off by default to keep daily focus calm.
+              </p>
             </div>
 
             {/* Reset / DANGER ZONE */}

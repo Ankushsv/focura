@@ -123,7 +123,7 @@ function renderMarkdown(text: string): React.ReactNode {
     if (quoteMatch) {
       const content = parseInlineMarkdown(quoteMatch[1]);
       return (
-        <blockquote key={idx} className="border-l-2 border-warm-amber/50 pl-3 py-1 my-1.5 italic text-warm-textMuted text-xs font-quick">
+        <blockquote key={idx} className="border-l-2 border-[#C8AE7D]/50 pl-3 py-1 my-1.5 text-[#B4BDB0] text-xs font-reading">
           {content}
         </blockquote>
       );
@@ -449,46 +449,46 @@ export default function CoachPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] w-full px-4 sm:px-8 space-y-4 font-quick">
+    <div className="mx-auto max-w-[1400px] w-full space-y-4">
       {/* AI Coach Console */}
-      <div className="flex flex-col rounded-3xl border border-warm-border bg-warm-surface backdrop-blur-md overflow-hidden h-[calc(100vh-220px)] min-h-[500px] max-h-[750px] shadow-2xl relative">
+      <div className="flex flex-col rounded-2xl border border-[#2F372B] bg-[#1F241C] overflow-hidden h-[calc(100vh-160px)] min-h-[500px] max-h-[760px] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_40px_rgba(0,0,0,0.45)] relative">
         
         {/* ── Coach Header ── */}
-        <div className="border-b border-warm-border bg-warm-surface2/60 backdrop-blur-xl px-6 py-4 shrink-0">
+        <div className="border-b border-[#2F372B] bg-[#282F24]/60 px-6 py-4 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               {/* Coach avatar */}
               <div className="relative">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-warm-amber to-orange-400 text-warm-bg shadow-lg shadow-warm-amber/20">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#C8AE7D]/30 bg-[#1F241C] text-[#C8AE7D]">
                   <IconBrain size={22} />
                 </div>
-                <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-warm-surface bg-warm-teal shadow-sm" />
+                <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#1F241C] bg-[#A794C8]" />
               </div>
               <div>
-                <h1 className="font-space font-bold text-lg text-warm-cream leading-tight">
-                  AI Coach
+                <h1 className="font-display font-medium text-2xl text-[#ECEFE8] leading-tight">
+                  AI Focus Coach
                 </h1>
-                <p className="text-[10px] text-warm-textMuted font-space uppercase tracking-wider">ADHD Coach & Advisor · Live guidance</p>
+                <p className="font-sans text-sm text-[#B4BDB0]">ADHD Coach &amp; Advisor · calm live guidance</p>
               </div>
             </div>
             <button
               onClick={clearChat}
-              className="rounded-xl border border-warm-border px-3.5 py-1.5 text-xs text-warm-textMuted font-space font-bold transition hover:border-warm-amber/40 hover:text-warm-cream"
+              className="rounded-xl border border-[#2F372B] bg-[#1F241C] hover:bg-[#282F24] px-3.5 py-1.5 text-xs text-[#B4BDB0] font-medium transition hover:border-[#3E4839] hover:text-[#ECEFE8]"
             >
-              Clear Chat 🧹
+              Clear Chat
             </button>
           </div>
         </div>
 
         {/* ── Insight Pills ── */}
         {insights.length > 0 && (
-          <div className="border-b border-warm-border bg-warm-surface2/30 px-6 py-3 shrink-0">
+          <div className="border-b border-[#2F372B] bg-[#282F24]/30 px-6 py-3 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[9px] font-space font-bold uppercase tracking-widest text-warm-textMuted mr-1">Focus metrics</span>
+              <span className="text-[9px] font-mono font-semibold uppercase tracking-widest text-[#848F7F] mr-1">Focus metrics</span>
               {insights.map((ins, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-1.5 rounded-full border border-warm-border bg-warm-surface2 px-3 py-1 text-xs font-semibold text-warm-textMuted font-space"
+                  className="flex items-center gap-1.5 rounded-full border border-[#2F372B] bg-[#282F24] px-3 py-1 text-xs font-medium text-[#B4BDB0] font-sans"
                 >
                   {ins.icon}
                   <span>{ins.text}</span>
@@ -499,7 +499,7 @@ export default function CoachPage() {
         )}
 
         {/* ── Messages Box ── */}
-        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-5 bg-warm-surface2/20">
+        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-5 bg-[#161A14]/30">
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -507,30 +507,30 @@ export default function CoachPage() {
             >
               {/* Coach avatar */}
               {msg.role === "coach" && (
-                <div className="shrink-0 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-warm-amber to-orange-400 text-warm-bg shadow-md select-none">
+                <div className="shrink-0 flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#C8AE7D]/40 bg-[#282F24] text-[#C8AE7D] select-none">
                   <IconBrain size={18} />
                 </div>
               )}
 
               {/* Chat bubble */}
               <div
-                className={`group relative max-w-[78%] rounded-2xl p-4 shadow-sm ${
+                className={`group relative max-w-[65ch] rounded-[12px] p-4 ${
                   msg.role === "user"
-                    ? "rounded-br-sm bg-warm-teal/10 border border-warm-teal/30 text-warm-cream font-space"
-                    : "rounded-bl-sm border-l-4 border-warm-amber border-y border-r border-warm-border bg-warm-surface2 text-warm-cream font-quick"
+                    ? "rounded-br-sm bg-[rgba(167,148,200,0.12)] border border-[#A794C8]/30 text-[#ECEFE8] font-sans"
+                    : "rounded-bl-sm border-l-[3px] border-[#C8AE7D] border-y border-r border-[#2F372B] bg-[#282F24] text-[#ECEFE8] font-reading text-[15px] leading-[25px]"
                 }`}
               >
                 {msg.role === "coach" ? (
                   <div className="space-y-1.5">
                     {renderMarkdown(displayedCoach[msg.id] ?? "")}
                     {(displayedCoach[msg.id] ?? "").length < msg.text.length && (
-                      <span className="typing-cursor ml-1 inline-block h-[14px] w-0.5 bg-warm-teal align-middle animate-pulse" />
+                      <span className="typing-cursor ml-1 inline-block h-[14px] w-0.5 bg-[#5C728E] align-middle" />
                     )}
                   </div>
                 ) : (
                   <p className="text-sm leading-relaxed">{msg.text}</p>
                 )}
-                <span className="mt-2 block text-right text-[8px] font-space text-warm-textMuted opacity-40">
+                <span className="mt-2 block text-right text-[10px] font-mono text-[#848F7F]">
                   {new Date(msg.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>
@@ -540,19 +540,11 @@ export default function CoachPage() {
           {/* Typing bubble */}
           {typing && (
             <div className="flex items-end gap-3">
-              <div className="shrink-0 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-warm-amber to-orange-400 text-warm-bg shadow-md">
+              <div className="shrink-0 flex h-9 w-9 items-center justify-center rounded-xl border border-[#C8AE7D]/40 bg-[#282F24] text-[#C8AE7D]">
                 <IconBrain size={18} />
               </div>
-              <div className="rounded-2xl rounded-bl-sm border border-warm-border bg-warm-surface2 p-4">
-                <div className="flex items-center gap-1.5">
-                  {[0, 1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className="h-1.5 w-1.5 rounded-full bg-warm-amber animate-bounce"
-                      style={{ animationDelay: `${i * 160}ms` }}
-                    />
-                  ))}
-                </div>
+              <div className="rounded-2xl rounded-bl-sm border border-[#2F372B] bg-[#282F24] px-4 py-3">
+                <span className="text-xs font-mono text-[#B4BDB0]">Thinking…</span>
               </div>
             </div>
           )}
@@ -561,14 +553,14 @@ export default function CoachPage() {
 
         {/* ── Suggested Prompts (show when no user messages) ── */}
         {messages.filter((m) => m.role === "user").length === 0 && (
-          <div className="border-t border-warm-border bg-warm-surface2 px-6 py-3 shrink-0">
+          <div className="border-t border-[#2F372B] bg-[#282F24]/60 px-6 py-3 shrink-0">
             <div className="flex flex-wrap gap-2">
               {SUGGESTED_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   onClick={() => handleSend(prompt)}
                   disabled={typing}
-                  className="rounded-xl border border-warm-border bg-warm-surface px-3 py-1.5 text-xs font-bold text-warm-textMuted font-space transition hover:border-warm-amber/40 hover:text-warm-cream disabled:opacity-40"
+                  className="rounded-xl border border-[#3E4839] bg-[#1F241C] px-3 py-1.5 text-xs font-medium text-[#B4BDB0] font-sans transition hover:border-[#C8AE7D]/40 hover:text-[#ECEFE8] disabled:opacity-40"
                 >
                   {prompt}
                 </button>
@@ -578,7 +570,7 @@ export default function CoachPage() {
         )}
 
         {/* ── Input Bar ── */}
-        <div className="border-t border-warm-border bg-warm-surface2 px-6 py-4 shrink-0 font-space">
+        <div className="border-t border-[#2F372B] bg-[#282F24]/60 px-6 py-4 shrink-0 font-sans">
           <div className="flex items-center gap-3">
             <div className="relative flex-1">
               <input
@@ -589,19 +581,19 @@ export default function CoachPage() {
                 onKeyDown={handleKeyDown}
                 placeholder="Ask about procrastination, focus tips, or task management…"
                 disabled={typing}
-                className="w-full rounded-2xl border border-warm-border bg-warm-surface px-5 py-3.5 text-sm text-warm-cream placeholder-warm-textMuted outline-none transition focus:border-warm-amber focus:bg-warm-surface/60 disabled:opacity-40"
+                className="w-full rounded-2xl border border-[#3E4839] bg-[#1F241C] px-5 py-3.5 text-sm text-[#ECEFE8] placeholder-[#848F7F] outline-none transition focus:border-[#A794C8] disabled:opacity-40"
               />
             </div>
             <button
               onClick={() => handleSend()}
               disabled={!input.trim() || typing}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-warm-amber to-orange-400 text-warm-bg font-bold shadow-md hover:scale-102 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] font-semibold shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <IconSend size={18} />
             </button>
           </div>
-          <p className="mt-2.5 text-center text-[10px] text-warm-textMuted">
-            Press Enter to send message · AI Coach & Advisor
+          <p className="mt-2.5 text-center text-[10px] font-mono text-[#848F7F]">
+            Press Enter to send message · AI Coach &amp; Advisor
           </p>
         </div>
       </div>

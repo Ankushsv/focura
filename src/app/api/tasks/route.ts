@@ -2,15 +2,7 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const { type, title } = await req.json();
-
-    const apiKey = process.env.CEREBRAS_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: "Cerebras API key not found in server environment." },
-        { status: 500 }
-      );
-    }
+    const { type, title, granularity = "flow" } = await req.json();
 
     if (!title || typeof title !== "string") {
       return NextResponse.json(
@@ -19,103 +11,109 @@ export async function POST(req: Request) {
       );
     }
 
-    if (type === "breakdown") {
-      // 1. Task Breakdown logic
-      const systemPrompt = `You are an AI Productivity Assistant specializing in ADHD-friendly task breakdown.
-Your goal is to break down a larger task into exactly 5 progressive subtasks.
-Keep each subtask action-oriented, simple, and low-friction (especially the first few).
-Assign an XP value (a number between 5 and 15) to each subtask representing its relative effort.
+    const apiKey = process.env.CEREBRAS_API_KEY || process.env.OPENAI_API_KEY;
+
+    // If an API key is available, attempt remote LLM decomposition
+    if (apiKey) {
+      try {
+        if (type === "breakdown") {
+          let stepCount = 5;
+          let guidance = "Keep each subtask action-oriented, simple, and low-friction (especially the first few).";
+          if (granularity === "nano") {
+            stepCount = 3;
+            guidance = "Break down into 3 ridiculously small, 2-minute physical micro-actions that require near-zero willpower to start.";
+          } else if (granularity === "deep") {
+            stepCount = 7;
+            guidance = "Break down into 7 progressive milestone steps spanning setup, draft, deep execution, testing, and completion.";
+          }
+
+          const systemPrompt = `You are Focura's AI Executive Dysfunction Specialist for ADHD brains.
+Your goal is to break down this task into exactly ${stepCount} progressive, bite-sized steps.
+${guidance}
+Assign an XP value (between 10 and 30) to each subtask representing dopamine rewards.
 
 You must respond with a JSON array of objects, where each object has:
 - "text": A concise, clear, and encouraging subtask title.
-- "xp": An integer between 5 and 15.
+- "xp": An integer between 10 and 30.
 
 Response Format:
 [
-  { "text": "Subtask text here", "xp": 10 },
+  { "text": "Step description", "xp": 15 },
   ...
 ]
+Output ONLY raw JSON. No chat wrapper, markdown quotes, or notes.`;
 
-Do not include any chat wrapper, markdown block markers, explanation, or notes. Output ONLY the JSON array.`;
+          const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model: "llama3.1-8b",
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: `Break down the task: "${title}"` },
+              ],
+              temperature: 0.4,
+              max_tokens: 1500,
+            }),
+          });
 
-      const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "zai-glm-4.7",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: `Break down the task: "${title}"` },
-          ],
-          temperature: 0.5,
-          max_tokens: 2000,
-        }),
-      });
+          if (response.ok) {
+            const data = await response.json();
+            const content = (data.choices?.[0]?.message?.content || "").trim();
+            const cleanedJson = content
+              .replace(/^```json\s*/i, "")
+              .replace(/^```\s*/, "")
+              .replace(/```\s*$/, "")
+              .trim();
 
-      if (!response.ok) {
-        throw new Error(`Cerebras API status: ${response.statusText}`);
+            const subtasks = JSON.parse(cleanedJson);
+            if (Array.isArray(subtasks) && subtasks.length > 0) {
+              return NextResponse.json({ subtasks });
+            }
+          }
+        } else if (type === "rescue") {
+          const systemPrompt = `You are Focura's ADHD Anti-Paralysis Rescue Coach.
+The user is completely frozen and overwhelmed by a task.
+Generate exactly ONE actionable 90-second micro-step to shatter initiation freeze.
+The step must be mechanical and ridiculously easy (e.g., "Just open the document and type your name").
+Limit response to one punchy sentence (max 20 words). Output ONLY the sentence.`;
+
+          const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model: "llama3.1-8b",
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: `I'm frozen on: "${title}"` },
+              ],
+              temperature: 0.7,
+              max_tokens: 500,
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            const step = (data.choices?.[0]?.message?.content || "").trim();
+            if (step) {
+              return NextResponse.json({ step });
+            }
+          }
+        }
+      } catch (llmErr) {
+        console.warn("LLM API call failed, delegating to client heuristic engine:", llmErr);
       }
-
-      const data = await response.json();
-      const content = (data.choices?.[0]?.message?.content || "").trim();
-
-      // Clean markdown code blocks if Llama includes them
-      const cleanedJson = content
-        .replace(/^```json\s*/i, "")
-        .replace(/^```\s*/, "")
-        .replace(/```\s*$/, "")
-        .trim();
-
-      const subtasks = JSON.parse(cleanedJson);
-      if (!Array.isArray(subtasks) || subtasks.length === 0) {
-        throw new Error("Invalid subtasks format returned from AI.");
-      }
-
-      return NextResponse.json({ subtasks });
-    } else if (type === "rescue") {
-      // 2. Micro-step Rescue logic
-      const systemPrompt = `You are Focura's AI Coach helping an ADHD user who is completely stuck and overwhelmed by a task.
-Generate exactly ONE actionable 2-minute micro-step to help them break inertia.
-The step must be incredibly easy, mechanical, and low-friction. 
-For example: "Just open the file and write a title," or "Open the browser tab and read one sentence."
-Limit your response to a single, encouraging sentence (max 25 words). Do not include any tags, markdown, or chat headers.`;
-
-      const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "zai-glm-4.7",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: `I'm stuck on: "${title}"` },
-          ],
-          temperature: 0.7,
-          max_tokens: 1000,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Cerebras API status: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      const rescueStep = (data.choices?.[0]?.message?.content || "").trim();
-
-      return NextResponse.json({ step: rescueStep });
-    } else {
-      return NextResponse.json(
-        { error: `Invalid operation type: ${type}` },
-        { status: 400 }
-      );
     }
+
+    // Signals client to use local smart heuristics
+    return NextResponse.json({ fallback: true });
   } catch (error: any) {
-    console.error("Tasks API Route Error:", error);
     return NextResponse.json(
       { error: error.message || "Internal Server Error" },
       { status: 500 }

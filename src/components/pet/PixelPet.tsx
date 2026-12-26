@@ -81,7 +81,7 @@ export default function PixelPet({
       // Accent Beak -> Hot Gold
       ["O", "q"].forEach((k) => (overriddenPalette[k] = "#eab308"));
     } else if (theme === "Water") {
-      ["Y", "T", "A", "S"].forEach((k) => (overriddenPalette[k] = "#38bdf8"));
+      ["Y", "T", "A", "S"].forEach((k) => (overriddenPalette[k] = "#5C728E"));
       ["y", "t", "a", "s"].forEach((k) => (overriddenPalette[k] = "#0284c7"));
       ["O", "q"].forEach((k) => (overriddenPalette[k] = "#e0f2fe"));
     } else if (theme === "Electric") {
@@ -107,20 +107,20 @@ export default function PixelPet({
     } else if (theme === "Dragon") {
       ["Y", "T", "A", "S"].forEach((k) => (overriddenPalette[k] = "#0d9488"));
       ["y", "t", "a", "s"].forEach((k) => (overriddenPalette[k] = "#115e59"));
-      ["O", "q"].forEach((k) => (overriddenPalette[k] = "#f59e0b"));
+      ["O", "q"].forEach((k) => (overriddenPalette[k] = "#C8AE7D"));
     }
 
     function spawnParticle() {
       if (Math.random() > 0.4) return;
       let color = "#ffffff";
       if (theme === "Fire") color = ["#f97316", "#ef4444", "#facc15"][Math.floor(Math.random() * 3)];
-      else if (theme === "Water") color = ["#38bdf8", "#60a5fa", "#e0f2fe"][Math.floor(Math.random() * 3)];
+      else if (theme === "Water") color = ["#5C728E", "#60a5fa", "#e0f2fe"][Math.floor(Math.random() * 3)];
       else if (theme === "Electric") color = ["#facc15", "#fef08a", "#ffffff"][Math.floor(Math.random() * 3)];
       else if (theme === "Grass" || theme === "Nature") color = ["#4ade80", "#22c55e", "#fbcfe8"][Math.floor(Math.random() * 3)];
       else if (theme === "Ghost" || theme === "Dark") color = ["#c084fc", "#818cf8", "#3f3f46"][Math.floor(Math.random() * 3)];
       else if (theme === "Psychic" || theme === "Cosmic" || theme === "Creator") color = ["#e9d5ff", "#c084fc", "#fef08a"][Math.floor(Math.random() * 3)];
       else if (theme === "Ice" || theme === "Ice-Void") color = ["#bae6fd", "#e0f2fe", "#ffffff"][Math.floor(Math.random() * 3)];
-      else if (theme === "Dragon") color = ["#2dd4bf", "#f59e0b", "#0d9488"][Math.floor(Math.random() * 3)];
+      else if (theme === "Dragon") color = ["#2dd4bf", "#C8AE7D", "#0d9488"][Math.floor(Math.random() * 3)];
       else return; // normal animal gets no particles
 
       particlesRef.current.push({

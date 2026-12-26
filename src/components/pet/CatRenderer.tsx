@@ -431,7 +431,7 @@ export default function CatRenderer({ animation, className = "" }: CatRendererPr
             {/* Nose & Mouth */}
             <polygon points="37,38 39,38 38,39" fill="#fda4af" />
             <path d="M 36.5 40 Q 38 41 38 40 Q 38 41 39.5 40" fill="none" stroke="#18181b" strokeWidth="0.8" strokeLinecap="round" />
-            <path className="mouth" d="M 37 40 Q 38 43 39 40 Z" fill="#f43f5e" style={{ transformOrigin: "38px 40px" }} />
+            <path className="mouth" d="M 37 40 Q 38 43 39 40 Z" fill="#D4846A" style={{ transformOrigin: "38px 40px" }} />
           </g>
 
           {/* Reading Book Element */}
@@ -467,8 +467,8 @@ export default function CatRenderer({ animation, className = "" }: CatRendererPr
         {state === "cry" && (
           <>
             <svg viewBox="0 0 80 80" className="absolute inset-0 pointer-events-none">
-              <path className="tear-drop" d="M 31 38 Q 31.5 41 31 43 Q 30.5 41 31 38 Z" fill="#38bdf8" style={{ transformOrigin: "31px 38px" }} />
-              <path className="tear-drop-2" d="M 45 38 Q 45.5 41 45 43 Q 44.5 41 45 38 Z" fill="#38bdf8" style={{ transformOrigin: "45px 38px" }} />
+              <path className="tear-drop" d="M 31 38 Q 31.5 41 31 43 Q 30.5 41 31 38 Z" fill="#5C728E" style={{ transformOrigin: "31px 38px" }} />
+              <path className="tear-drop-2" d="M 45 38 Q 45.5 41 45 43 Q 44.5 41 45 38 Z" fill="#5C728E" style={{ transformOrigin: "45px 38px" }} />
             </svg>
           </>
         )}

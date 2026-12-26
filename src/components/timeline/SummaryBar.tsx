@@ -22,65 +22,94 @@ export default function SummaryBar({
   freePct,
 }: SummaryBarProps) {
   return (
-    <div
-      className="relative z-30 mx-4 mb-4 mt-2 rounded-2xl border border-warm-border bg-[#141210]/95 backdrop-blur-md shadow-2xl shrink-0"
-      style={{ height: "64px" }}
+    <footer
+      className="relative z-20 mx-4 mb-3 mt-2 rounded-xl border border-[#2F372B] bg-[#161A14]/95 backdrop-blur-md shadow-xl shrink-0"
+      style={{ minHeight: "52px" }}
     >
-      <div className="h-full flex items-center justify-between gap-6 px-6">
-        {/* Stats Widgets */}
-        <div className="flex items-center gap-3 shrink-0">
-          <Stat emoji="⚔️" label="Focus" value={formatDuration(focusMinutes)} color="text-warm-amber font-semibold" />
-          <Stat emoji="🌿" label="Life"  value={formatDuration(lifeMinutes)}  color="text-orange-300 font-semibold" />
-          <Stat emoji="⬜" label="Free"  value={formatDuration(freeMinutes)}  color="text-warm-textMuted" />
-          <Stat emoji="✅" label="Done"  value={`${completedTasks} tasks`}    color="text-amber-500 font-semibold" />
+      <div className="h-full flex flex-wrap items-center justify-between gap-4 px-5 py-2.5">
+        {/* Metric Groups */}
+        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          <Stat
+            dotColor="bg-[#A794C8]"
+            label="Focus"
+            value={formatDuration(focusMinutes)}
+            textColor="text-[#D6C7EB]"
+          />
+          <Stat
+            dotColor="bg-[#98A869]"
+            label="Routines"
+            value={formatDuration(lifeMinutes)}
+            textColor="text-[#98A869]"
+          />
+          <Stat
+            dotColor="bg-[#848F7F]"
+            label="Available"
+            value={formatDuration(freeMinutes)}
+            textColor="text-[#B4BDB0]"
+          />
+          <div className="h-4 w-px bg-[#2F372B] mx-1 hidden sm:block" />
+          <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#98A869]/10 border border-[#98A869]/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#98A869]" />
+            <span className="text-xs font-medium font-sans text-[#98A869]">
+              {completedTasks} completed
+            </span>
+          </div>
         </div>
 
-        {/* Mini 24h timeline bar with clean segments */}
-        <div className="flex-1 flex items-center gap-3 min-w-0 max-w-md">
-          <span className="text-[9px] text-warm-textHint font-space font-bold uppercase tracking-wider shrink-0 select-none">
-            Day
+        {/* Visual Wake Window Allocation Bar */}
+        <div className="flex items-center gap-3 min-w-[200px] max-w-sm flex-1 justify-end">
+          <span className="text-[11px] text-[#B4BDB0] font-sans shrink-0 select-none">
+            Active Day
           </span>
-          <div className="flex-1 h-3 rounded-full overflow-hidden bg-warm-surface2 flex p-[1.5px] border border-warm-border/40 shadow-inner">
-            {/* Focus segment */}
+          <div className="flex-1 h-2 rounded-full overflow-hidden bg-[#1F241C] flex border border-[#2F372B]">
             {focusPct > 0 && (
               <div
-                className="h-full bg-warm-amber transition-all duration-700 rounded-l-full"
+                className="h-full bg-[#A794C8] transition-all duration-500"
                 style={{ width: `${focusPct}%` }}
-                title={`Focus: ${formatDuration(focusMinutes)}`}
+                title={`Focus: ${formatDuration(focusMinutes)} (${focusPct}%)`}
               />
             )}
-            {/* Life segment */}
             {lifePct > 0 && (
               <div
-                className="h-full bg-[#fed7aa] transition-all duration-700"
-                style={{
-                  width: `${lifePct}%`,
-                  borderTopLeftRadius: focusPct === 0 ? "9999px" : "0px",
-                  borderBottomLeftRadius: focusPct === 0 ? "9999px" : "0px",
-                  borderTopRightRadius: freePct === 0 ? "9999px" : "0px",
-                  borderBottomRightRadius: freePct === 0 ? "9999px" : "0px",
-                }}
-                title={`Life: ${formatDuration(lifeMinutes)}`}
+                className="h-full bg-[#98A869]/80 transition-all duration-500"
+                style={{ width: `${lifePct}%` }}
+                title={`Routines: ${formatDuration(lifeMinutes)} (${lifePct}%)`}
               />
             )}
-            {/* Free segment fills remaining */}
+            {freePct > 0 && (
+              <div
+                className="h-full bg-[#282F24] transition-all duration-500"
+                style={{ width: `${freePct}%` }}
+                title={`Available: ${formatDuration(freeMinutes)} (${freePct}%)`}
+              />
+            )}
           </div>
-          <span className="text-[9px] text-warm-textHint font-space font-bold uppercase tracking-wider shrink-0 select-none">
-            24h
+          <span className="text-[10px] text-[#B4BDB0] font-mono tabular-nums shrink-0 select-none">
+            {focusPct + lifePct}%
           </span>
         </div>
       </div>
-    </div>
+    </footer>
   );
 }
 
-function Stat({ emoji, label, value, color }: { emoji: string; label: string; value: string; color: string }) {
+function Stat({
+  dotColor,
+  label,
+  value,
+  textColor,
+}: {
+  dotColor: string;
+  label: string;
+  value: string;
+  textColor: string;
+}) {
   return (
-    <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-black/10 border border-warm-border/10 shadow-sm transition duration-150 cursor-default select-none">
-      <span className="text-sm filter drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">{emoji}</span>
-      <div className="flex flex-col">
-        <p className={`text-xs font-bold font-quick tracking-wide leading-none ${color}`}>{value}</p>
-        <p className="text-[8px] text-warm-textHint font-space font-semibold uppercase tracking-wider mt-0.5">{label}</p>
+    <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#1F241C] border border-[#2F372B] select-none">
+      <span className={`h-2 w-2 rounded-full ${dotColor}`} />
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-[11px] font-sans text-[#B4BDB0]">{label}</span>
+        <span className={`text-xs font-semibold font-sans ${textColor}`}>{value}</span>
       </div>
     </div>
   );

@@ -24,8 +24,20 @@ export type FocuraEventMap = {
   "timer:pause": {};
   "timer:resume": {};
   "timer:stop": {};
+  "timeline:refresh": {};
   "theme:changed": { theme: "light" | "dark" };
   "reward:triggered": RewardRollResult & { baseXp: number };
+  "rest_tokens:changed": { balance: number };
+  "rest_pass:changed": { pass: any };
+  "challenge_loan:changed": { debt: number };
+  "challenge_lifeline:used": { date: string };
+  "watchdog:distraction-detected": { appName: string };
+  "idle:user-away": { idleSeconds: number; idleStartTime?: number };
+  "idle:user-returned": { awayDurationSeconds: number };
+  "timer:rescue-momentum": { elapsed: number; currentMinutes?: number };
+  "memory:note-added": { id: string; text: string; tag: string };
+  "sidebar:toggle": {};
+  "labs:changed": { enabled: boolean };
 };
 
 type Handler<T> = (payload: T) => void;

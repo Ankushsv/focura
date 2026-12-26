@@ -1,4 +1,10 @@
 import { createClient } from "@/lib/supabase/client";
+import {
+  enqueueOutbox,
+  flushOutbox,
+  sessionSyncKey,
+  type OutboxEntry,
+} from "@/lib/supabase/outbox";
 
 const XP_KEY = "focura.xp.v1";
 const TASKS_KEY = "focura.tasks.v1";
@@ -103,13 +109,29 @@ export async function syncTaskToDb(task: any, userId: string) {
       created_at: task.createdAt ? new Date(task.createdAt).toISOString() : new Date().toISOString()
     };
 
-    await safeUpsert("tasks", taskPayload);
+    const { error } = await safeUpsert("tasks", taskPayload);
+    if (error) {
+      enqueueOutbox({
+        dedupeKey: `task:${userId}:${task.id}`,
+        op: "upsert_task",
+        userId,
+        payload: { task },
+        lastError: error.message,
+      });
+    }
 
     if (task.subtasks && task.subtasks.length > 0) {
       await syncSubtasksToDb(task.subtasks, task.id, userId);
     }
-  } catch (err) {
-    console.warn("Error syncing task to DB:", err);
+  } catch (err: any) {
+    console.warn("Error syncing task to DB (queued to outbox):", err);
+    enqueueOutbox({
+      dedupeKey: `task:${userId}:${task.id}`,
+      op: "upsert_task",
+      userId,
+      payload: { task },
+      lastError: err instanceof Error ? err.message : String(err),
+    });
   }
 }
 
@@ -127,9 +149,25 @@ export async function syncSubtasksToDb(subtasks: any[], taskId: string, userId: 
       xp: sub.xp || 10,
       done: sub.done || false
     }));
-    await safeUpsert("subtasks", subPayloads);
-  } catch (err) {
-    console.warn("Error syncing subtasks to DB:", err);
+    const { error } = await safeUpsert("subtasks", subPayloads);
+    if (error) {
+      enqueueOutbox({
+        dedupeKey: `subtasks:${userId}:${taskId}`,
+        op: "upsert_subtasks",
+        userId,
+        payload: { subtasks, taskId },
+        lastError: error.message,
+      });
+    }
+  } catch (err: any) {
+    console.warn("Error syncing subtasks to DB (queued to outbox):", err);
+    enqueueOutbox({
+      dedupeKey: `subtasks:${userId}:${taskId}`,
+      op: "upsert_subtasks",
+      userId,
+      payload: { subtasks, taskId },
+      lastError: err instanceof Error ? err.message : String(err),
+    });
   }
 }
 
@@ -314,16 +352,60 @@ export async function deleteMemoryNoteFromDb(noteId: string, userId: string) {
 export async function syncSessionToDb(session: any, userId: string) {
   try {
     const supabase = createClient();
-    await supabase.from("sessions").upsert({
+    const endedIso = new Date(session.endedAt).toISOString();
+
+    // Prevent duplicate inserts when local and cloud already share this session window
+    const windowStart = new Date(session.endedAt - 10_000).toISOString();
+    const windowEnd = new Date(session.endedAt + 10_000).toISOString();
+    const { data: existing } = await supabase
+      .from("sessions")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("task_title", session.taskTitle)
+      .eq("actual_minutes", session.actualMinutes)
+      .gte("ended_at", windowStart)
+      .lte("ended_at", windowEnd)
+      .limit(1);
+
+    if (existing && existing.length > 0) return;
+
+    const basePayload = {
       user_id: userId,
       task_id: session.taskId || null,
       task_title: session.taskTitle,
       planned_minutes: session.plannedMinutes,
       actual_minutes: session.actualMinutes,
-      ended_at: new Date(session.endedAt).toISOString()
+      ended_at: endedIso,
+    };
+
+    const { error } = await supabase.from("sessions").insert({
+      ...basePayload,
+      started_at: session.startedAt ? new Date(session.startedAt).toISOString() : null,
+      status: session.status || "completed",
+      lost_minutes: session.lostMinutes ?? 0,
     });
-  } catch (err) {
-    console.warn("Error syncing session to DB:", err);
+    if (error) {
+      // Queue full session payload so started_at/status/lost_minutes are never lost
+      const fallbackRes = await supabase.from("sessions").insert(basePayload);
+      if (fallbackRes.error) {
+        enqueueOutbox({
+          dedupeKey: `session:${userId}:${sessionSyncKey(session.taskId, session.endedAt, session.actualMinutes)}`,
+          op: "upsert_session",
+          userId,
+          payload: { session },
+          lastError: fallbackRes.error.message,
+        });
+      }
+    }
+  } catch (err: any) {
+    console.warn("Error syncing session to DB (queued to outbox):", err);
+    enqueueOutbox({
+      dedupeKey: `session:${userId}:${sessionSyncKey(session.taskId, session.endedAt, session.actualMinutes)}`,
+      op: "upsert_session",
+      userId,
+      payload: { session },
+      lastError: err instanceof Error ? err.message : String(err),
+    });
   }
 }
 
@@ -351,6 +433,62 @@ export async function syncAll(userId: string) {
   try {
     console.log("Synchronizing Focura with the Cloud...");
     const supabase = createClient();
+
+    // 0. Replay any queued offline writes before pulling cloud state
+    await flushOutbox(async (entry: OutboxEntry) => {
+      if (entry.op === "upsert_task") {
+        const res = await safeUpsert("tasks", {
+          id: entry.payload.task.id,
+          user_id: entry.userId,
+          title: entry.payload.task.title,
+          priority: entry.payload.task.priority,
+          energy: entry.payload.task.energy,
+          energy_level: entry.payload.task.energy,
+          tag: entry.payload.task.tag || null,
+          xp: entry.payload.task.xp || 25,
+          done: entry.payload.task.done || false,
+          is_boss: entry.payload.task.isBoss || false,
+          memory_note: entry.payload.task.memoryNote || null,
+          difficulty_before: entry.payload.task.difficultyBefore || null,
+          difficulty_after: entry.payload.task.difficultyAfter || null,
+          completed_at: entry.payload.task.completedAt
+            ? new Date(entry.payload.task.completedAt).toISOString()
+            : null,
+          created_at: entry.payload.task.createdAt
+            ? new Date(entry.payload.task.createdAt).toISOString()
+            : new Date().toISOString(),
+        });
+        if (res.error) throw new Error(res.error.message);
+      } else if (entry.op === "upsert_subtasks") {
+        const res = await safeUpsert(
+          "subtasks",
+          (entry.payload.subtasks || []).map((sub: any) => ({
+            id: sub.id,
+            task_id: entry.payload.taskId,
+            user_id: entry.userId,
+            label: sub.label || sub.text || "",
+            text: sub.label || sub.text || "",
+            xp: sub.xp || 10,
+            done: sub.done || false,
+          }))
+        );
+        if (res.error) throw new Error(res.error.message);
+      } else if (entry.op === "upsert_session") {
+        const s = entry.payload.session;
+        const { error } = await supabase.from("sessions").insert({
+          user_id: entry.userId,
+          task_id: s.taskId || null,
+          task_title: s.taskTitle,
+          planned_minutes: s.plannedMinutes,
+          actual_minutes: s.actualMinutes,
+          started_at: s.startedAt ? new Date(s.startedAt).toISOString() : null,
+          ended_at: new Date(s.endedAt).toISOString(),
+          status: s.status || "completed",
+          lost_minutes: s.lostMinutes ?? 0,
+        });
+        if (error) throw new Error(error.message);
+      }
+    }, userId);
 
     // 1. Sync Profile & XP
     const localXp = parseInt(localStorage.getItem(XP_KEY) || "0", 10);
@@ -706,36 +844,51 @@ export async function syncAll(userId: string) {
       localStorage.setItem(MEMORY_KEY, JSON.stringify(Array.from(mergedNotesMap.values())));
     }
 
-    // 8. Sync Focus Sessions
+    // 8. Sync Focus Sessions (use shared epoch-second normalized key so +00:00 vs Z never duplicates)
     const { data: dbSessions } = await supabase.from("sessions").select("*").eq("user_id", userId);
     const localSessionsRaw = localStorage.getItem(SESSIONS_KEY);
     const localSessions = localSessionsRaw ? JSON.parse(localSessionsRaw) : [];
 
     if (!dbSessions || dbSessions.length === 0) {
       if (localSessions.length > 0) {
-        for (const s of localSessions.slice(0, 100)) { // limit sync to top 100 to avoid request sizes
+        for (const s of localSessions.slice(0, 100)) {
           await syncSessionToDb(s, userId);
         }
       }
     } else {
       const mergedSessionsMap = new Map<string, any>();
       dbSessions.forEach((s: any) => {
-        const key = `${s.task_id || "null"}-${s.ended_at}`;
-        mergedSessionsMap.set(key, {
-          id: Math.random().toString(36).slice(2, 10),
-          taskId: s.task_id,
-          taskTitle: s.task_title || "Focus Session",
-          plannedMinutes: s.planned_minutes,
-          actualMinutes: s.actual_minutes,
-          endedAt: new Date(s.ended_at).getTime()
-        });
+        const endedMs = s.ended_at ? new Date(s.ended_at).getTime() : Date.now();
+        const key = sessionSyncKey(s.task_id, endedMs, s.actual_minutes);
+        if (!mergedSessionsMap.has(key)) {
+          mergedSessionsMap.set(key, {
+            id: String(s.id),
+            taskId: s.task_id,
+            taskTitle: s.task_title || "Focus Session",
+            plannedMinutes: s.planned_minutes,
+            actualMinutes: s.actual_minutes,
+            startedAt: s.started_at ? new Date(s.started_at).getTime() : undefined,
+            endedAt: endedMs,
+            status: s.status || "completed",
+            lostMinutes: s.lost_minutes ?? 0,
+          });
+        }
       });
 
       localSessions.forEach((s: any) => {
-        const key = `${s.taskId || "null"}-${new Date(s.endedAt).toISOString()}`;
+        const key = sessionSyncKey(s.taskId, s.endedAt, s.actualMinutes);
         if (!mergedSessionsMap.has(key)) {
           mergedSessionsMap.set(key, s);
           void syncSessionToDb(s, userId);
+        } else {
+          // Preserve local startedAt/status/lostMinutes if cloud row lacked those columns
+          const existing = mergedSessionsMap.get(key);
+          mergedSessionsMap.set(key, {
+            ...existing,
+            startedAt: existing.startedAt || s.startedAt,
+            status: existing.status && existing.status !== "completed" ? existing.status : (s.status || existing.status),
+            lostMinutes: existing.lostMinutes || s.lostMinutes,
+          });
         }
       });
 

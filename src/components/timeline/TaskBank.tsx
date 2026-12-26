@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { type Task } from "@/lib/tasks/types";
-import { type LifeCategory, LIFE_CATEGORIES, formatDuration, PRIORITY_BORDER_COLOR } from "@/lib/timeline/types";
+import {
+  type LifeCategory,
+  LIFE_CATEGORIES,
+  formatDuration,
+  PRIORITY_BORDER_COLOR,
+} from "@/lib/timeline/types";
 import CustomActivityModal from "./CustomActivityModal";
+import { IconClock, IconSparkles, IconPlus, IconCheck } from "@tabler/icons-react";
 
 interface TaskBankProps {
   tasks: Task[];
@@ -14,7 +20,9 @@ interface TaskBankProps {
 
 type CustomLifeCategory = LifeCategory & { isCustom?: boolean };
 
-// Draggable task card in the bank
+const CUSTOM_CATEGORIES_KEY = "focura.timeline.custom_categories";
+
+// Draggable task item in the backlog
 function DraggableTask({ task, isScheduled }: { task: Task; isScheduled: boolean }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `task-${task.id}`,
@@ -24,11 +32,19 @@ function DraggableTask({ task, isScheduled }: { task: Task; isScheduled: boolean
 
   const style = {
     transform: isDragging ? undefined : CSS.Translate.toString(transform),
-    opacity: isDragging ? 0.35 : isScheduled ? 0.35 : 1,
+    opacity: isDragging ? 0.35 : isScheduled ? 0.4 : 1,
     zIndex: isDragging ? 999 : undefined,
   };
 
-  const borderColor = PRIORITY_BORDER_COLOR[task.priority] ?? PRIORITY_BORDER_COLOR.medium;
+  const priorityColor =
+    task.priority === "critical"
+      ? "bg-[#D4846A]"
+      : task.priority === "high"
+      ? "bg-[#C8AE7D]"
+      : task.priority === "medium"
+      ? "bg-[#A794C8]"
+      : "bg-[#848F7F]";
+
   const est = task.calibrated_estimate ?? task.estimated_minutes;
 
   return (
@@ -37,50 +53,47 @@ function DraggableTask({ task, isScheduled }: { task: Task; isScheduled: boolean
       style={style}
       {...listeners}
       {...attributes}
-      className={`relative rounded-xl border border-[#3d2f25]/50 bg-[#1c1815]/90 px-3 py-2.5 space-y-1.5 cursor-grab active:cursor-grabbing select-none group hover:border-warm-amber/55 hover:shadow-[0_4px_12px_rgba(240,168,104,0.12)] hover:-translate-y-0.5 transition-all duration-200 ${
-        isDragging ? "shadow-2xl scale-[1.02] border-warm-amber/40" : ""
-      } ${isScheduled ? "pointer-events-none opacity-40" : ""}`}
-      title={isScheduled ? "Already scheduled" : "Drag to timeline"}
+      className={`relative rounded-xl border border-[#2F372B] bg-[#282F24]/90 p-3 select-none transition-all duration-150 ${
+        isScheduled
+          ? "cursor-default opacity-40 bg-[#1F241C]"
+          : "cursor-grab active:cursor-grabbing hover:border-[#A794C8]/40 hover:bg-[#2D3628] hover:shadow-md"
+      } ${isDragging ? "shadow-2xl border-[#A794C8] ring-1 ring-[#A794C8]/40" : ""}`}
+      title={isScheduled ? "Scheduled on timeline" : "Drag to timeline"}
     >
-      {/* Thicker visual Left border rail */}
-      <div
-        className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-xl"
-        style={{ background: borderColor }}
-      />
+      <div className="flex items-start gap-2.5">
+        {/* Priority indicator dot */}
+        <span className={`mt-1 h-2 w-2 rounded-full shrink-0 ${priorityColor}`} />
 
-      {/* Textured grab handle */}
-      {!isScheduled && (
-        <div className="absolute left-2 top-1/2 -translate-y-1/2 flex flex-col gap-0.5 opacity-20 group-hover:opacity-70 transition-opacity duration-150 pointer-events-none">
-          <div className="h-0.5 w-0.5 rounded-full bg-warm-amber/60" />
-          <div className="h-0.5 w-0.5 rounded-full bg-warm-amber/60" />
-          <div className="h-0.5 w-0.5 rounded-full bg-warm-amber/60" />
-        </div>
-      )}
+        <div className="flex-1 min-w-0">
+          <p className="font-sans font-medium text-xs text-[#ECEFE8] truncate leading-snug">
+            {task.title}
+          </p>
 
-      {/* Task name */}
-      <p className="font-quick font-semibold text-xs text-[#f5efe8] leading-tight pl-2.5">
-        {task.title}
-      </p>
+          <div className="flex items-center gap-3 mt-1.5 text-[11px] text-[#B4BDB0] font-sans">
+            {est ? (
+              <span className="flex items-center gap-1 font-mono tabular-nums text-[10px]">
+                <IconClock size={12} className="text-[#848F7F]" />
+                {formatDuration(est)}
+              </span>
+            ) : null}
 
-      {/* Meta row */}
-      <div className="flex items-center justify-between gap-2 pl-2.5">
-        <div className="flex items-center gap-1.5 text-[9px] text-warm-textMuted font-space font-medium">
-          {est && <span>⏱ ~{formatDuration(est)}</span>}
-          {task.due_date && (
-            <span className="text-warm-amber font-semibold">
-              📅 {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+            {task.due_date && (
+              <span className="text-[10px] text-[#B4BDB0] font-mono tabular-nums">
+                Due {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+              </span>
+            )}
+
+            <span className="ml-auto font-mono tabular-nums text-[10px] font-semibold text-[#C8AE7D]/90">
+              +{task.xp} XP
             </span>
-          )}
+          </div>
         </div>
-        <span className="font-mono text-[9px] font-extrabold text-[#f5efe8] shrink-0 bg-gradient-to-r from-amber-500/10 to-yellow-500/10 px-1.5 py-0.5 rounded border border-amber-500/30 shadow-[0_0_6px_rgba(245,158,11,0.15)] flex items-center gap-0.5">
-          🪙 +{task.xp} LP
-        </span>
       </div>
 
       {isScheduled && (
-        <div className="absolute inset-0 rounded-xl bg-warm-bg/50 backdrop-blur-[0.5px] flex items-center justify-center">
-          <span className="text-[9px] font-bold text-warm-textHint font-space tracking-wider uppercase bg-[#181614] border border-warm-border/50 px-2 py-0.5 rounded-full shadow-sm">
-            Scheduled ✓
+        <div className="absolute inset-0 rounded-xl bg-[#161A14]/60 backdrop-blur-[0.5px] flex items-center justify-center">
+          <span className="flex items-center gap-1 text-[10px] font-medium text-[#98A869] font-sans bg-[#1F241C] border border-[#2F372B] px-2.5 py-0.5 rounded-full">
+            <IconCheck size={11} /> Scheduled
           </span>
         </div>
       )}
@@ -88,7 +101,7 @@ function DraggableTask({ task, isScheduled }: { task: Task; isScheduled: boolean
   );
 }
 
-// Draggable life category chip
+// Draggable life activity chip
 function DraggableLifeChip({ cat }: { cat: CustomLifeCategory }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `life-${cat.id}`,
@@ -107,11 +120,14 @@ function DraggableLifeChip({ cat }: { cat: CustomLifeCategory }) {
       style={style}
       {...listeners}
       {...attributes}
-      className="flex items-center gap-1.5 rounded-full border border-[#854d0e]/20 bg-[#1a1613] px-3 py-1.5 text-[10px] font-space font-bold tracking-wide text-warm-textMuted cursor-grab active:cursor-grabbing select-none hover:border-warm-amber/60 hover:text-[#f5efe8] hover:bg-[#28211b] hover:shadow-[0_0_8px_rgba(240,168,104,0.15)] transition duration-200"
-      title={`Drag to add ${cat.label} (${formatDuration(cat.defaultDurationMinutes)})`}
+      className="flex items-center gap-1.5 rounded-lg border border-[#2F372B] bg-[#1F241C] px-2.5 py-1.5 text-xs font-sans font-medium text-[#B4BDB0] cursor-grab active:cursor-grabbing select-none hover:border-[#A794C8]/40 hover:text-[#ECEFE8] hover:bg-[#2D3628] transition"
+      title={`Drag to schedule ${cat.label} (${formatDuration(cat.defaultDurationMinutes)})`}
     >
-      <span className="text-xs group-hover:scale-110 transition-transform">{cat.emoji}</span>
-      <span>{cat.label}</span>
+      <span className="text-sm select-none">{cat.emoji}</span>
+      <span className="truncate">{cat.label}</span>
+      <span className="text-[10px] text-[#848F7F] font-mono tabular-nums ml-0.5">
+        {cat.defaultDurationMinutes}m
+      </span>
     </div>
   );
 }
@@ -120,31 +136,50 @@ export default function TaskBank({ tasks, scheduledTaskIds }: TaskBankProps) {
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [customCategories, setCustomCategories] = useState<CustomLifeCategory[]>([]);
 
+  // Load custom categories from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setCustomCategories(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const handleSaveCustom = (cat: any) => {
+    const updated = [...customCategories, { ...cat, isCustom: true }];
+    setCustomCategories(updated);
+    try {
+      localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(updated));
+    } catch {}
+    setShowCustomModal(false);
+  };
+
   const unscheduled = tasks.filter(t => !t.done && !scheduledTaskIds.has(t.id));
   const allCategories: CustomLifeCategory[] = [...LIFE_CATEGORIES, ...customCategories];
 
   return (
-    <div className="flex flex-col h-full gap-0 overflow-hidden">
-      {/* ── Unscheduled Quests ────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2 border-b border-[#d97706]/15">
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-warm-amber/65 font-space flex items-center gap-1.5 mb-3 pb-1 border-b border-[#d97706]/10 select-none">
-          <span>⚔️</span> Unscheduled Quests
-        </h3>
+    <div className="flex flex-col h-full overflow-hidden select-none">
+      {/* ── Unscheduled Tasks Header ────────────────────────────────── */}
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-2 border-b border-[#2F372B]">
+        <div className="flex items-center justify-between pb-1 select-none">
+          <h3 className="text-xs font-medium text-zinc-400 font-sans flex items-center gap-1.5">
+            <span>Unscheduled Tasks</span>
+            <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded-full bg-white/[0.06] text-zinc-300">
+              {unscheduled.length}
+            </span>
+          </h3>
+        </div>
 
         {unscheduled.length === 0 ? (
-          <div className="rounded-xl border border-[#d97706]/20 bg-[#151210] px-4 py-8 text-center space-y-3 relative overflow-hidden group select-none shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)]">
-            {/* Ambient warm amber drifting glow */}
-            <div className="absolute -inset-2 bg-gradient-to-r from-warm-amber/10 via-transparent to-orange-500/5 opacity-30 blur-md group-hover:opacity-60 transition duration-500" />
-            
-            <div className="text-3xl animate-bounce duration-1000 relative z-10">🏆</div>
-            <div className="space-y-1 relative z-10">
-              <p className="text-xs font-quick font-bold text-[#f5e6d3] leading-snug">
-                Thy Scroll is Clear, Knight!
-              </p>
-              <p className="text-[10px] font-space text-warm-amber/40 leading-normal">
-                Every quest is forged into today's timeline.
-              </p>
-            </div>
+          <div className="rounded-xl border border-[#2F372B] bg-white/[0.02] p-5 text-center space-y-1.5 my-2">
+            <p className="text-xs font-medium text-zinc-300">
+              Backlog Empty
+            </p>
+            <p className="text-[11px] text-zinc-500 font-sans">
+              All active tasks are scheduled on your timeline.
+            </p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -159,11 +194,14 @@ export default function TaskBank({ tasks, scheduledTaskIds }: TaskBankProps) {
         )}
       </div>
 
-      {/* ── Life Activities ────────────────────────────────────── */}
-      <div className="overflow-y-auto p-4 space-y-3" style={{ maxHeight: "45%" }}>
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-warm-amber/65 font-space flex items-center gap-1.5 pb-1 border-b border-[#d97706]/10 select-none">
-          <span>🌿</span> Life Activities
-        </h3>
+      {/* ── Life Activities & Routines ────────────────────────────────────── */}
+      <div className="overflow-y-auto p-3.5 space-y-2.5 shrink-0" style={{ maxHeight: "42%" }}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-medium text-zinc-400 font-sans">
+            Routines & Breaks
+          </h3>
+          <span className="text-[10px] text-zinc-500 font-sans">Drag to day</span>
+        </div>
 
         <div className="flex flex-wrap gap-1.5">
           {allCategories.map(cat => (
@@ -173,9 +211,10 @@ export default function TaskBank({ tasks, scheduledTaskIds }: TaskBankProps) {
 
         <button
           onClick={() => setShowCustomModal(true)}
-          className="mt-1 w-full rounded-xl border border-dashed border-[#854d0e]/30 bg-transparent px-3 py-2 text-[10px] font-space font-bold text-warm-textHint hover:border-warm-amber/60 hover:text-warm-amber hover:bg-[#1a1613]/30 transition"
+          className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#3E4839] bg-[#1F241C] px-3 py-1.5 text-xs font-sans text-[#B4BDB0] hover:border-[#A794C8]/40 hover:text-[#D6C7EB] hover:bg-[#A794C8]/10 transition mt-1"
         >
-          + Custom activity
+          <IconPlus size={13} />
+          <span>Add Custom Routine</span>
         </button>
       </div>
 
@@ -183,10 +222,7 @@ export default function TaskBank({ tasks, scheduledTaskIds }: TaskBankProps) {
       {showCustomModal && (
         <CustomActivityModal
           onClose={() => setShowCustomModal(false)}
-          onSave={(cat) => {
-            setCustomCategories(prev => [...prev, { ...cat, isCustom: true }]);
-            setShowCustomModal(false);
-          }}
+          onSave={handleSaveCustom}
         />
       )}
     </div>

@@ -3,17 +3,24 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { useTimer } from "@/components/providers/TimerProvider";
-import { formatHourLabel, timeToMinutes, type TimelineBlock, type TimelineUserPrefs, type TimelineLayer } from "@/lib/timeline/types";
+import {
+  formatHourLabel,
+  timeToMinutes,
+  type TimelineBlock,
+  type TimelineUserPrefs,
+  type TimelineLayer,
+  minutesToTime,
+} from "@/lib/timeline/types";
 import FocusBlock from "./FocusBlock";
 import LifeBlock from "./LifeBlock";
 
 const formatTimeMinutes = (mins: number) => {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  const ampm = h >= 12 ? "pm" : "am";
+  const ampm = h >= 12 ? "PM" : "AM";
   const displayH = h % 12 === 0 ? 12 : h % 12;
   const displayM = String(m).padStart(2, "0");
-  return `${displayH}:${displayM}${ampm}`;
+  return `${displayH}:${displayM} ${ampm}`;
 };
 
 // 1 hour = 80px, 15 min = 20px
@@ -29,6 +36,7 @@ interface TimelineGridProps {
   onDeleteBlock: (id: string) => Promise<void>;
   onStartFocus: (block: TimelineBlock) => void;
   onCompleteBlock: (blockId: string, actualMinutes: number) => Promise<{ overflow: string[]; overrun: number }>;
+  onSlotClick?: (startMinutes: number) => void;
   ghostBlock?: { startMinutes: number; durationMinutes: number; label: string } | null;
 }
 
@@ -44,6 +52,7 @@ export default function TimelineGrid({
   onDeleteBlock,
   onStartFocus,
   onCompleteBlock,
+  onSlotClick,
   ghostBlock,
 }: TimelineGridProps) {
   const timer = useTimer();
@@ -52,34 +61,25 @@ export default function TimelineGrid({
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasScrolled = useRef(false);
 
-  // Real-time tick update to stretch block height in real-time
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!timer.activeBlockId || !timer.running) return;
-    const interval = setInterval(() => {
-      setTick(t => t + 1);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [timer.activeBlockId, timer.running]);
-
-  // Update "now" indicator every 60 seconds
+  // Update "now" indicator every 30 seconds
   useEffect(() => {
     const updateNow = () => {
       const now = new Date();
       setCurrentMinutes(now.getHours() * 60 + now.getMinutes());
     };
     updateNow();
-    const interval = setInterval(updateNow, 60000);
+    const interval = setInterval(updateNow, 30000);
     return () => clearInterval(interval);
   }, []);
 
-  // Scroll to current time on first load (today) or wake time on other days
+  // Scroll to current time or wake time on mount
   useEffect(() => {
     if (hasScrolled.current || !scrollRef.current) return;
     hasScrolled.current = true;
-    const targetMinutes = isToday && currentMinutes !== null
-      ? Math.max(0, currentMinutes - 60)
-      : prefs.wake_hour * 60;
+    const targetMinutes =
+      isToday && currentMinutes !== null
+        ? Math.max(0, currentMinutes - 60)
+        : (prefs.wake_hour ?? 7) * 60;
     const scrollTop = targetMinutes * MIN_PX - 40;
     scrollRef.current.scrollTop = Math.max(0, scrollTop);
   }, [isToday, currentMinutes, prefs.wake_hour]);
@@ -88,11 +88,107 @@ export default function TimelineGrid({
 
   const totalHeight = TOTAL_HOURS * HOUR_PX;
 
-  const filteredBlocks = blocks.filter(b => {
+  const filteredBlocks = blocks.filter((b) => {
     if (layer === "plan") return b.layer === "plan" || !b.layer;
     if (layer === "actual") return b.layer === "actual";
     return true; // "both"
   });
+
+  // Live projection of running or paused timer session with strict single block guarantee
+  const displayBlocks = React.useMemo(() => {
+    if (!isToday || (timer.stage !== "session" && timer.stage !== "entrance")) {
+      return filteredBlocks;
+    }
+
+    // 1. Check if an active block already exists in filteredBlocks
+    const existingActiveIdx = filteredBlocks.findIndex(
+      (b) =>
+        (Boolean(timer.activeBlockId) && b.id === timer.activeBlockId) ||
+        b.status === "active"
+    );
+
+    if (existingActiveIdx !== -1) {
+      return filteredBlocks.map((b, i) =>
+        i === existingActiveIdx
+          ? {
+              ...b,
+              status: "active" as const,
+              task_title: b.task_title || (timer.taskId && b.task_id === timer.taskId ? timer.taskTitle : b.task_title),
+            }
+          : b
+      );
+    }
+
+    // 2. Check if a planned block for this taskId exists to transform into active
+    const plannedIdx = timer.taskId
+      ? filteredBlocks.findIndex((b) => b.task_id === timer.taskId && b.status === "planned")
+      : -1;
+
+    if (plannedIdx !== -1) {
+      return filteredBlocks.map((b, i) =>
+        i === plannedIdx
+          ? {
+              ...b,
+              status: "active" as const,
+              task_title: b.task_title || timer.taskTitle,
+            }
+          : b
+      );
+    }
+
+    // 3. Otherwise, synthesize a single live projection block at start time
+    const startMins = timer.sessionStartTime
+      ? (() => {
+          const d = new Date(timer.sessionStartTime);
+          return d.getHours() * 60 + d.getMinutes();
+        })()
+      : (currentMinutes ?? (new Date().getHours() * 60 + new Date().getMinutes()));
+
+    const activeProjectedBlock: TimelineBlock = {
+      id: timer.activeBlockId || "active-timer-session",
+      user_id: "local_user",
+      date: new Date().toLocaleDateString("sv-SE"),
+      block_type: "focus",
+      task_id: timer.taskId || null,
+      task_title: timer.taskTitle || "Focus Session",
+      start_time: minutesToTime(startMins),
+      planned_duration_minutes: timer.minutes,
+      actual_duration_minutes: Math.max(1, Math.ceil(timer.elapsed / 60)),
+      status: "active",
+      layer: "plan",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    return [...filteredBlocks, activeProjectedBlock].sort((a, b) =>
+      a.start_time.localeCompare(b.start_time)
+    );
+  }, [
+    filteredBlocks,
+    isToday,
+    timer.stage,
+    timer.activeBlockId,
+    timer.taskId,
+    timer.taskTitle,
+    timer.sessionStartTime,
+    timer.minutes,
+    timer.elapsed,
+    currentMinutes,
+  ]);
+
+  const wake = prefs.wake_hour ?? 7;
+  const sleep = prefs.sleep_hour ?? 23;
+
+  // Click on empty timeline grid to create block at clicked time
+  const handleGridClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!onSlotClick) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relativeY = e.clientY - rect.top;
+    const rawMinutes = relativeY / MIN_PX;
+    // Snap to nearest 15-minute slot
+    const snappedMinutes = Math.floor(rawMinutes / 15) * 15;
+    onSlotClick(Math.max(0, Math.min(24 * 60 - 30, snappedMinutes)));
+  };
 
   return (
     <div
@@ -101,21 +197,65 @@ export default function TimelineGrid({
         setDropRef(node);
       }}
       id="timeline-scroll-container"
-      className="flex-1 overflow-y-auto relative"
+      className="flex-1 overflow-y-auto relative bg-[#161A14]"
       style={{ height: "100%" }}
     >
       <div
-        className="relative mx-auto max-w-2xl"
-        style={{ height: `${totalHeight}px`, minWidth: "320px" }}
+        className="relative mx-auto w-full max-w-4xl px-4 select-none"
+        style={{ height: `${totalHeight}px`, minWidth: "340px" }}
+        onDoubleClick={handleGridClick}
       >
         {/* ── Vertical axis line ─────────────────────────────── */}
         <div
           className="absolute left-16 top-0 bottom-0 border-l pointer-events-none"
-          style={{ borderColor: "rgba(255,245,235,0.06)" }}
+          style={{ borderColor: "rgba(255,255,255,0.06)" }}
         />
 
+        {/* ── Rest / Night Windows (Subtle dark tint) ─────────── */}
+        {[
+          { start: 0, end: wake },
+          { start: sleep, end: 24 },
+        ].map(({ start, end }, idx) => {
+          if (end <= start) return null;
+          return (
+            <div
+              key={idx}
+              className="absolute left-16 right-0 pointer-events-none bg-zinc-950/40 border-l border-white/[0.03]"
+              style={{
+                top: `${start * HOUR_PX}px`,
+                height: `${(end - start) * HOUR_PX}px`,
+              }}
+            >
+              <div className="flex items-center gap-2 p-3 text-[10px] text-zinc-600 font-sans">
+                <span>Rest Window</span>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* ── Wake & Sleep Reference Lines ────────────────────── */}
+        <div
+          className="absolute left-16 right-0 pointer-events-none flex items-center z-10"
+          style={{ top: `${wake * HOUR_PX}px`, transform: "translateY(-50%)" }}
+        >
+          <div className="h-px flex-1 border-t border-dashed border-[#A794C8]/25" />
+          <span className="text-[10px] font-sans font-medium text-[#98A869]/80 bg-[#1F241C] px-2 py-0.5 border border-[#5C728E]/25 rounded-md shadow-sm ml-2">
+            Wake • {wake}:00 AM
+          </span>
+        </div>
+
+        <div
+          className="absolute left-16 right-0 pointer-events-none flex items-center z-10"
+          style={{ top: `${sleep * HOUR_PX}px`, transform: "translateY(-50%)" }}
+        >
+          <div className="h-px flex-1 border-t border-dashed border-[#5C728E]/25" />
+          <span className="text-[10px] font-sans font-medium text-[#98A869]/80 bg-[#1F241C] px-2 py-0.5 border border-[#5C728E]/25 rounded-md shadow-sm ml-2">
+            Sleep • {sleep > 12 ? sleep - 12 : sleep}:00 PM
+          </span>
+        </div>
+
         {/* ── Hour grid lines ─────────────────────────────────── */}
-        {HOURS.map(h => (
+        {HOURS.map((h) => (
           <div
             key={h}
             className="absolute left-0 right-0 flex items-start pointer-events-none"
@@ -126,7 +266,7 @@ export default function TimelineGrid({
               className="w-16 shrink-0 pr-3 text-right select-none"
               style={{ marginTop: "-9px" }}
             >
-              <span className="font-space text-[10px] font-bold text-warm-textHint">
+              <span className="font-mono text-[10px] font-medium text-zinc-500">
                 {h < 24 ? formatHourLabel(h) : ""}
               </span>
             </div>
@@ -134,165 +274,58 @@ export default function TimelineGrid({
             {/* Solid hour line */}
             <div
               className="flex-1 border-t"
-              style={{ borderColor: "rgba(255,245,235,0.04)" }}
+              style={{ borderColor: "rgba(255,255,255,0.04)" }}
             />
 
-            {/* 15-min snap markers next to vertical axis line */}
-            {h < 24 && [15, 30, 45].map(offset => (
-              <div
-                key={`${h}-${offset}`}
-                className="absolute left-16 h-1 w-1 rounded-full bg-warm-border/40 -ml-[2.5px] pointer-events-none"
-                style={{ top: `${offset * MIN_PX}px` }}
-              />
-            ))}
+            {/* 15-min subtle tick markers */}
+            {h < 24 &&
+              [15, 30, 45].map((offset) => (
+                <div
+                  key={`${h}-${offset}`}
+                  className="absolute left-16 h-1 w-1 rounded-full bg-white/[0.08] -ml-[2px] pointer-events-none"
+                  style={{ top: `${offset * MIN_PX}px` }}
+                />
+              ))}
           </div>
         ))}
 
-        {/* ── 30-min dashed lines ──────────────────────────────── */}
+        {/* ── 30-min subtle dashed lines ──────────────────────── */}
         {Array.from({ length: TOTAL_HOURS }, (_, h) => (
           <div
             key={`half-${h}`}
             className="absolute left-16 right-0 pointer-events-none"
             style={{
               top: `${h * HOUR_PX + HOUR_PX / 2}px`,
-              borderTop: "1px dashed rgba(255,245,235,0.02)",
+              borderTop: "1px dashed rgba(255,255,255,0.025)",
             }}
           />
         ))}
 
-        {/* ── Day-phase Landmark Background Bands ─────────────── */}
-        {(() => {
-          const wake = prefs.wake_hour;
-          const sleep = prefs.sleep_hour;
-          const morningStart = wake;
-          const morningEnd = Math.min(sleep, Math.max(wake, 12));
-          const afternoonStart = Math.min(sleep, Math.max(wake, 12));
-          const afternoonEnd = Math.min(sleep, Math.max(wake, 18));
-          const eveningStart = Math.min(sleep, Math.max(wake, 18));
-          const eveningEnd = sleep;
-
-          return (
-            <>
-              {/* Morning Band */}
-              {morningEnd > morningStart && (
-                <div
-                  className="absolute left-16 right-0 pointer-events-none border-l border-amber-500/10"
-                  style={{
-                    top: `${morningStart * HOUR_PX}px`,
-                    height: `${(morningEnd - morningStart) * HOUR_PX}px`,
-                    background: "linear-gradient(to right, rgba(245, 158, 11, 0.012) 0%, transparent 100%)",
-                  }}
-                >
-                  <span className="absolute top-2.5 left-3 text-[8px] font-bold tracking-widest uppercase text-warm-amber/35 font-space select-none">
-                    🌅 Morning Focus
-                  </span>
-                </div>
-              )}
-
-              {/* Afternoon Band */}
-              {afternoonEnd > afternoonStart && (
-                <div
-                  className="absolute left-16 right-0 pointer-events-none border-l border-orange-500/10"
-                  style={{
-                    top: `${afternoonStart * HOUR_PX}px`,
-                    height: `${(afternoonEnd - afternoonStart) * HOUR_PX}px`,
-                    background: "linear-gradient(to right, rgba(234, 88, 12, 0.012) 0%, transparent 100%)",
-                  }}
-                >
-                  <span className="absolute top-2.5 left-3 text-[8px] font-bold tracking-widest uppercase text-orange-400/35 font-space select-none">
-                    ☀️ Afternoon Flow
-                  </span>
-                </div>
-              )}
-
-              {/* Evening Band */}
-              {eveningEnd > eveningStart && (
-                <div
-                  className="absolute left-16 right-0 pointer-events-none border-l border-rose-500/10"
-                  style={{
-                    top: `${eveningStart * HOUR_PX}px`,
-                    height: `${(eveningEnd - eveningStart) * HOUR_PX}px`,
-                    background: "linear-gradient(to right, rgba(244, 63, 94, 0.012) 0%, transparent 100%)",
-                  }}
-                >
-                  <span className="absolute top-2.5 left-3 text-[8px] font-bold tracking-widest uppercase text-[#fda4af]/30 font-space select-none">
-                    🌌 Evening Routine
-                  </span>
-                </div>
-              )}
-
-              {/* Sleep / Night Bands (Rest Zone) */}
-              {[
-                { start: 0, end: wake },
-                { start: sleep, end: 24 }
-              ].map(({ start, end }, idx) => {
-                if (end <= start) return null;
-                return (
-                  <div
-                    key={idx}
-                    className="absolute left-16 right-0 pointer-events-none bg-rest-pattern"
-                    style={{
-                      top: `${start * HOUR_PX}px`,
-                      height: `${(end - start) * HOUR_PX}px`,
-                      borderLeft: "1px solid rgba(120, 113, 108, 0.04)",
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5 p-3 opacity-[0.12] select-none">
-                      <span className="text-[10px]">🌙</span>
-                      <span className="text-[8px] font-bold tracking-widest uppercase text-stone-500 font-space">
-                        Rest & Recharge
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Wake Boundary Badge */}
-              <div
-                className="absolute left-16 right-0 pointer-events-none flex items-center gap-2 z-10"
-                style={{ top: `${wake * HOUR_PX}px`, transform: "translateY(-50%)" }}
-              >
-                <div className="h-[1px] flex-1 bg-amber-500/20" />
-                <span className="text-[8px] font-space font-bold tracking-widest uppercase text-warm-amber bg-[#12100e] px-2 py-0.5 border border-amber-500/20 rounded-full shadow-sm">
-                  🌅 Wake & Rise
-                </span>
-                <div className="h-[1px] flex-1 bg-amber-500/20" />
-              </div>
-
-              {/* Sleep Boundary Badge */}
-              <div
-                className="absolute left-16 right-0 pointer-events-none flex items-center gap-2 z-10"
-                style={{ top: `${sleep * HOUR_PX}px`, transform: "translateY(-50%)" }}
-              >
-                <div className="h-[1px] flex-1 bg-[#b45309]/20" />
-                <span className="text-[8px] font-space font-bold tracking-widest uppercase text-[#fed7aa] bg-[#12100e] px-2 py-0.5 border border-[#b45309]/20 rounded-full shadow-sm">
-                  💤 Boundary of Rest
-                </span>
-                <div className="h-[1px] flex-1 bg-[#b45309]/20" />
-              </div>
-            </>
-          );
-        })()}
-
-        {/* ── Timeline blocks ──────────────────────────────────── */}
+        {/* ── Timeline Blocks Canvas ─────────────────────────── */}
         <div className="absolute left-16 right-2 top-0">
-          {filteredBlocks.map(block => {
+          {displayBlocks.map((block) => {
             const startMins = timeToMinutes(block.start_time);
             const topPx = startMins * MIN_PX;
 
-            // Dynamically calculate block duration if it is currently active
-            const isActive = timer.activeBlockId === block.id && block.status === "active";
-            const duration = isActive && timer.sessionStartTime
-              ? Math.max(1, Math.ceil((Date.now() - timer.sessionStartTime) / 60000))
+            // Live duration stretch if currently active
+            const isActive =
+              (timer.activeBlockId === block.id ||
+                (timer.taskId && block.task_id === timer.taskId) ||
+                block.id === "active-timer-session") &&
+              (block.status === "active" || timer.stage === "session");
+
+            const elapsedMinutes = Math.max(0, Math.ceil(timer.elapsed / 60));
+            const duration = isActive
+              ? Math.max(block.planned_duration_minutes, elapsedMinutes)
               : (block.actual_duration_minutes || block.planned_duration_minutes);
 
-            const heightPx = Math.max(20, duration * MIN_PX);
+            const heightPx = Math.max(26, duration * MIN_PX);
             const opacity = layer === "both" && block.layer === "plan" ? 0.7 : 1;
 
             return (
               <div
                 key={block.id}
-                className="absolute left-0 right-0"
+                className="absolute left-0 right-0 z-10"
                 style={{ top: `${topPx}px`, height: `${heightPx}px`, opacity }}
               >
                 {block.block_type === "focus" ? (
@@ -302,7 +335,12 @@ export default function TimelineGrid({
                     onUpdate={(updates) => onUpdateBlock(block.id, updates)}
                     onDelete={() => onDeleteBlock(block.id)}
                     onStart={() => onStartFocus(block)}
-                    onComplete={(actualMinutes) => onCompleteBlock(block.id, actualMinutes)}
+                    onComplete={async (actualMinutes) => {
+                      if (isActive) {
+                        timer.transitionToComplete(actualMinutes * 60);
+                      }
+                      return await onCompleteBlock(block.id, actualMinutes);
+                    }}
                     onResizeEnd={(newDuration) =>
                       onUpdateBlock(block.id, { planned_duration_minutes: newDuration })
                     }
@@ -322,46 +360,42 @@ export default function TimelineGrid({
             );
           })}
 
-          {/* ── Ghost block during drag ──────────────────────────── */}
+          {/* ── Drag Ghost Preview ─────────────────────────────── */}
           {ghostBlock && (
             <div
-              className="absolute left-0 right-0 rounded-xl border-2 border-warm-purple/50 bg-warm-purple/10 flex items-center justify-center pointer-events-none transition-none timeline-ghost"
+              className="absolute left-0 right-0 rounded-xl border border-[#A794C8]/50 bg-[#A794C8]/15 flex items-center px-4 pointer-events-none z-20 backdrop-blur-sm"
               style={{
                 top: `${ghostBlock.startMinutes * MIN_PX}px`,
-                height: `${Math.max(20, ghostBlock.durationMinutes * MIN_PX)}px`,
+                height: `${Math.max(22, ghostBlock.durationMinutes * MIN_PX)}px`,
               }}
             >
-              <span className="text-xs font-quick font-bold text-warm-purple/80 px-2 text-center truncate">
+              <span className="text-xs font-sans font-medium text-[#D6C7EB] truncate">
                 {ghostBlock.label}
               </span>
             </div>
           )}
         </div>
 
-        {/* ── Current time indicator (today only) ──────────────── */}
+        {/* ── Clean Precision Current Time Marker (Today Only) ── */}
         {isToday && currentMinutes !== null && (
           <div
-            className="absolute left-0 right-0 flex items-center pointer-events-none z-20"
-            style={{ top: `${currentMinutes * MIN_PX}px`, transform: "translateY(-50%)" }}
+            className="absolute left-0 right-0 flex items-center pointer-events-none z-30"
+            style={{
+              top: `${currentMinutes * MIN_PX}px`,
+              transform: "translateY(-50%)",
+            }}
           >
-            {/* Digital Clock pill on left */}
+            {/* Timestamp Badge */}
             <div className="w-16 pr-2.5 text-right flex justify-end">
-              <span className="bg-gradient-to-r from-orange-500 to-amber-500 text-black text-[9px] font-bold font-mono px-1.5 py-0.5 rounded shadow-[0_2px_8px_rgba(234,88,12,0.35)] select-none">
+              <span className="bg-[#D4846A] text-[#161A14] text-[10px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded shadow-sm">
                 {formatTimeMinutes(currentMinutes)}
               </span>
             </div>
-            {/* Laser Line and Pulse Ring */}
+
+            {/* Razor Line & Dot */}
             <div className="flex-1 flex items-center relative">
-              <div
-                className="h-[1.5px] flex-1 now-laser-line"
-                style={{ background: "linear-gradient(to right, #ea580c 30%, rgba(240,168,104,0.15) 100%)" }}
-              />
-              <div className="absolute left-0 -ml-1 flex items-center justify-center">
-                {/* Double ring pulse */}
-                <div className="absolute h-5 w-5 rounded-full bg-orange-500/25 now-pulse-ring" />
-                <div className="absolute h-3 w-3 rounded-full bg-amber-500/30 now-pulse-ring" style={{ animationDelay: "0.5s" }} />
-                <div className="h-2 w-2 rounded-full bg-orange-500 shadow-[0_0_8px_#ea580c] relative z-10" />
-              </div>
+              <div className="h-[1.5px] flex-1 bg-[#D4846A]/80" />
+              <div className="absolute left-0 -ml-1 h-2 w-2 rounded-full bg-[#D4846A] shadow-[0_0_6px_#D4846A]" />
             </div>
           </div>
         )}

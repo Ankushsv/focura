@@ -20,6 +20,8 @@ import TaskBank from "@/components/timeline/TaskBank";
 import DayNavBar from "@/components/timeline/DayNavBar";
 import SummaryBar from "@/components/timeline/SummaryBar";
 import TimelineSetupModal from "@/components/timeline/TimelineSetupModal";
+import QuickAddSlotModal from "@/components/timeline/QuickAddSlotModal";
+import { type LifeCategory, minutesToTime } from "@/lib/timeline/types";
 
 // ── Conflict confirmation toast (inline) ──────────────────────────────────
 function ConflictToast({
@@ -32,19 +34,19 @@ function ConflictToast({
   onCancel: () => void;
 }) {
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-2xl border border-warm-border bg-warm-surface px-5 py-4 shadow-2xl animate-fade-in flex items-center gap-4 max-w-sm">
-      <p className="text-sm font-quick font-bold text-warm-text flex-1">
-        ⚠️ Overlaps <span className="text-warm-amber">&ldquo;{label}&rdquo;</span> — swap?
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-2xl border border-[#3E4839] bg-[#1F241C]/95 backdrop-blur-xl px-5 py-4 shadow-2xl animate-fade-in flex items-center gap-4 max-w-sm">
+      <p className="text-sm font-sans font-medium text-[#ECEFE8] flex-1">
+        Overlaps <span className="text-[#A794C8] font-semibold">&ldquo;{label}&rdquo;</span> — swap?
       </p>
       <button
         onClick={onSwap}
-        className="rounded-xl bg-warm-amber/20 border border-warm-amber/40 px-3 py-1.5 text-xs font-bold font-quick text-warm-amber hover:bg-warm-amber/30 transition"
+        className="rounded-xl bg-[#A794C8]/15 border border-[#A794C8]/40 px-3 py-1.5 text-xs font-semibold font-sans text-[#D6C7EB] hover:bg-[#B8A6D9]/30 transition"
       >
         Swap
       </button>
       <button
         onClick={onCancel}
-        className="rounded-xl border border-warm-border px-3 py-1.5 text-xs font-bold font-quick text-warm-textMuted hover:text-warm-text transition"
+        className="rounded-xl border border-[#2F372B] bg-[#282F24] px-3 py-1.5 text-xs font-semibold font-sans text-[#B4BDB0] hover:text-[#ECEFE8] transition"
       >
         Cancel
       </button>
@@ -65,18 +67,18 @@ function OverflowToast({
   onDrop: () => void;
 }) {
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-2xl border border-priority-critical/40 bg-warm-surface px-5 py-4 shadow-2xl animate-fade-in max-w-sm w-full">
-      <p className="text-sm font-quick font-bold text-warm-text mb-3">
-        ⚠️ The day is full — <span className="text-warm-amber">&ldquo;{taskName}&rdquo;</span> can&apos;t fit today.
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-2xl border border-[#D4846A]/35 bg-[#1F241C]/95 backdrop-blur-xl px-5 py-4 shadow-2xl animate-fade-in max-w-sm w-full">
+      <p className="text-sm font-sans font-medium text-[#ECEFE8] mb-3">
+        Day is full — <span className="text-[#D4846A] font-semibold">&ldquo;{taskName}&rdquo;</span> cannot fit today.
       </p>
       <div className="flex gap-2">
-        <button onClick={onTomorrow} className="flex-1 rounded-xl bg-warm-teal/5 border border-warm-teal/20 py-1.5 text-xs font-bold font-quick text-warm-teal/40 hover:bg-warm-teal/10 transition">
-          Move to Tomorrow
+        <button onClick={onTomorrow} className="flex-1 rounded-xl bg-[#5C728E]/15 border border-[#5C728E]/30 py-1.5 text-xs font-semibold font-sans text-[#ECEFE8] hover:bg-[#5C728E]/25 transition">
+          Move Tomorrow
         </button>
-        <button onClick={onKeep} className="flex-1 rounded-xl bg-warm-amber text-warm-bg py-1.5 text-xs font-bold font-quick hover:shadow-[0_0_15px_rgba(232,151,90,0.15)] transition">
+        <button onClick={onKeep} className="flex-1 rounded-xl bg-[#A794C8] text-[#161A14] py-1.5 text-xs font-semibold font-sans hover:bg-[#B8A6D9] transition">
           Keep It
         </button>
-        <button onClick={onDrop} className="flex-1 rounded-xl border border-warm-border py-1.5 text-xs font-bold font-quick text-warm-textMuted hover:text-warm-text transition">
+        <button onClick={onDrop} className="flex-1 rounded-xl border border-[#2F372B] bg-[#282F24] py-1.5 text-xs font-semibold font-sans text-[#B4BDB0] hover:text-[#ECEFE8] transition">
           Drop It
         </button>
       </div>
@@ -98,27 +100,27 @@ function SaveTemplatePrompt({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onCancel}>
       <div
-        className="w-80 rounded-2xl border border-warm-border bg-warm-surface p-6 shadow-2xl space-y-4"
+        className="w-80 rounded-2xl border border-[#2F372B] bg-[#1F241C] p-6 shadow-2xl space-y-4"
         onClick={e => e.stopPropagation()}
       >
-        <h3 className="font-quick font-bold text-sm text-warm-text">Name This Template</h3>
+        <h3 className="font-sans font-semibold text-sm text-[#ECEFE8]">Save Routine Template</h3>
         <input
           type="text"
           value={name}
           onChange={e => setName(e.target.value)}
           autoFocus
-          className="w-full rounded-xl border border-warm-border bg-warm-surface2 px-4 py-2.5 text-sm font-space text-warm-text focus:border-warm-amber/50 focus:outline-none transition"
+          className="w-full rounded-xl border border-[#2F372B] bg-[#282F24] px-4 py-2.5 text-sm font-sans text-[#ECEFE8] placeholder:text-[#848F7F] focus:border-[#A794C8]/50 focus:outline-none transition"
         />
         <div className="flex gap-2">
-          <button onClick={onCancel} className="flex-1 rounded-xl border border-warm-border py-2 text-xs font-quick font-bold text-warm-textMuted hover:text-warm-text transition">
+          <button onClick={onCancel} className="flex-1 rounded-xl border border-[#2F372B] bg-[#282F24] py-2 text-xs font-sans font-semibold text-[#B4BDB0] hover:text-[#ECEFE8] transition">
             Cancel
           </button>
           <button
             onClick={() => onSave(name)}
             disabled={!name.trim()}
-            className="flex-1 rounded-xl bg-warm-amber py-2 text-xs font-quick font-bold text-warm-bg hover:shadow-[0_0_15px_rgba(232,151,90,0.15)] disabled:opacity-40 transition"
+            className="flex-1 rounded-xl bg-[#A794C8] hover:bg-[#B8A6D9] py-2 text-xs font-sans font-semibold text-[#161A14] disabled:opacity-40 transition shadow-sm"
           >
             Save
           </button>
@@ -141,6 +143,7 @@ export default function TimelinePage() {
     label: string;
     resolve: (swap: boolean) => void;
   } | null>(null);
+  const [quickAddMinutes, setQuickAddMinutes] = useState<number | null>(null);
 
   const dateStr = toDateString(selectedDate);
 
@@ -169,30 +172,20 @@ export default function TimelinePage() {
   const [showSetup, setShowSetup] = useState(false);
   useEffect(() => {
     if (!loading && !prefs.timeline_setup_done) {
-      setShowSetup(true);
+      let isDoneLocally = false;
+      try {
+        isDoneLocally =
+          localStorage.getItem("focura_timeline_setup_done") === "true" ||
+          Boolean(JSON.parse(localStorage.getItem("focura.timeline.prefs") || "{}")?.timeline_setup_done);
+      } catch {}
+
+      if (!isDoneLocally) {
+        setShowSetup(true);
+      }
+    } else if (prefs.timeline_setup_done) {
+      setShowSetup(false);
     }
   }, [loading, prefs.timeline_setup_done]);
-
-  // ── Maximize vertical height ────────────────────────────────────────────
-  useEffect(() => {
-    const mainEl = document.querySelector("main");
-    const layoutEl = mainEl?.parentElement;
-    if (mainEl && layoutEl) {
-      mainEl.classList.remove("py-10");
-      mainEl.classList.add("py-3");
-
-      layoutEl.classList.remove("pb-20");
-      layoutEl.classList.add("pb-4");
-
-      return () => {
-        mainEl.classList.add("py-10");
-        mainEl.classList.remove("py-3");
-
-        layoutEl.classList.add("pb-20");
-        layoutEl.classList.remove("pb-4");
-      };
-    }
-  }, []);
 
   const handleSetupComplete = async (wakeHour: number, sleepHour: number) => {
     await savePrefs({ wake_hour: wakeHour, sleep_hour: sleepHour, timeline_setup_done: true });
@@ -209,30 +202,30 @@ export default function TimelinePage() {
     if (!isToday) return; // Only show context messages for today
 
     if (blocks.length === 0) {
-      bus.emit("pet:react", { message: "The day is unwritten, knight. Place your first mission." });
+      bus.emit("pet:react", { message: "Your day is open. Place your first focus block when ready." });
     } else {
       const focusBlocks = blocks.filter(b => b.block_type === "focus");
-      const freeMins = summary.freeMinutes;
-      const plannedFocus = summary.focusMinutes;
+      const freeMins = summary.unallocatedMinutes ?? summary.freeMinutes;
+      const plannedFocus = summary.focusPlannedMinutes ?? summary.focusMinutes;
 
       if (plannedFocus > 0 && freeMins > 60) {
         bus.emit("pet:react", {
-          message: `${Math.round(plannedFocus / 60 * 10) / 10}h planned. The Fog fills unguarded time.`
+          message: `${Math.round(plannedFocus / 60 * 10) / 10}h planned. Open time can drift without a light structure.`
         });
       }
 
       if (hour >= 20) {
         const done = focusBlocks.every(b => b.status === "completed" || b.status === "skipped");
         if (done) {
-          bus.emit("pet:react", { message: "The day is won. Rest well — tomorrow we ride." });
+          bus.emit("pet:react", { message: "Today's plan is complete. Rest well for tomorrow." });
         } else {
-          bus.emit("pet:react", { message: "Some battles remain. They will wait for tomorrow's knight." });
+          bus.emit("pet:react", { message: "A few blocks remain. They can wait for tomorrow." });
         }
       }
     }
   }, [loading, blocks.length, selectedDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 15-min pre-battle warning
+  // 15-min upcoming block reminder
   useEffect(() => {
     const interval = setInterval(() => {
       const now = new Date();
@@ -251,8 +244,8 @@ export default function TimelinePage() {
       if (upcoming) {
         const [h, m] = upcoming.start_time.split(":").map(Number);
         const diff = h * 60 + m - (new Date().getHours() * 60 + new Date().getMinutes());
-        const title = (upcoming as any).task_title || "your next mission";
-        bus.emit("pet:react", { message: `Your next battle begins soon — "${title}" in ~${Math.ceil(diff)} minutes.` });
+        const title = (upcoming as any).task_title || "your next focus block";
+        bus.emit("pet:react", { message: `Upcoming focus block — "${title}" in ~${Math.ceil(diff)} minutes.` });
       }
     }, 60000);
     return () => clearInterval(interval);
@@ -274,33 +267,24 @@ export default function TimelinePage() {
 
   // ── Start focus block ────────────────────────────────────────────────────
   const handleStartFocus = useCallback(async (block: TimelineBlock) => {
-    if (!block.task_id) return;
-
-    // Find the task's expected duration
-    const task = tasks.find(t => t.id === block.task_id);
+    // Find the task's expected duration if linked
+    const task = block.task_id ? tasks.find(t => t.id === block.task_id) : null;
     const estimate = task ? (task.calibrated_estimate || task.estimated_minutes) : null;
     const hasEstimate = estimate && estimate > 0;
     const duration = hasEstimate ? estimate : block.planned_duration_minutes;
 
     // Pre-load timer with this task + expected duration
     timer.setActiveBlockId(block.id);
-    timer.setTaskId(block.task_id);
+    timer.setTaskId(block.task_id || null);
     timer.setMinutes(duration);
 
-    if (hasEstimate) {
-      // Automatically start focus session if estimation exists
-      timer.begin();
-      await updateBlock(block.id, {
-        status: "active",
-        start_time: new Date().toTimeString().split(" ")[0],
-        planned_duration_minutes: duration,
-      });
-      bus.emit("pet:react", { message: "Focus session active. Let's do this! 🚀" });
-    } else {
-      // Set to setup mode so user can choose duration
-      timer.setStage("setup");
-      timer.setRunning(false);
-    }
+    timer.begin();
+    await updateBlock(block.id, {
+      status: "active",
+      start_time: new Date().toTimeString().split(" ")[0],
+      planned_duration_minutes: duration,
+    });
+    bus.emit("pet:react", { message: "Focus session active. Let's do this! 🚀" });
 
     // Redirect to timer page
     router.push("/app/timer");
@@ -313,7 +297,7 @@ export default function TimelinePage() {
   ) => {
     const result = await completeSession(blockId, actualMinutes);
     if (result.overflow.length > 0) {
-      bus.emit("pet:react", { message: "The battle ran long. I've adjusted the rest of the day." });
+      bus.emit("pet:react", { message: "The session ran long. The rest of your schedule has been adjusted." });
       setShowOverflowToast(result.overflow);
     }
     return result;
@@ -336,22 +320,56 @@ export default function TimelinePage() {
     await applyTemplate(template, handleConflictConfirm);
   }, [applyTemplate, handleConflictConfirm]);
 
+  // ── Quick Add Slot Handlers ───────────────────────────────────────────
+  const handleQuickAddFocus = useCallback(async (
+    taskId: string | null,
+    customTitle: string,
+    durationMinutes: number
+  ) => {
+    if (quickAddMinutes === null) return;
+    await createBlock({
+      date: toDateString(selectedDate),
+      block_type: "focus",
+      task_id: taskId,
+      task_title: customTitle,
+      start_time: minutesToTime(quickAddMinutes),
+      planned_duration_minutes: durationMinutes,
+      status: "planned",
+      position_order: 0,
+      layer: "plan",
+    } as any);
+  }, [quickAddMinutes, selectedDate, createBlock]);
+
+  const handleQuickAddLife = useCallback(async (cat: LifeCategory) => {
+    if (quickAddMinutes === null) return;
+    await createBlock({
+      date: toDateString(selectedDate),
+      block_type: "life",
+      task_id: null,
+      life_category: cat.id,
+      life_label: cat.label,
+      life_emoji: cat.emoji,
+      start_time: minutesToTime(quickAddMinutes),
+      planned_duration_minutes: cat.defaultDurationMinutes,
+      status: "planned",
+      position_order: 0,
+      layer: "plan",
+    });
+  }, [quickAddMinutes, selectedDate, createBlock]);
+
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="text-3xl animate-pulse">📅</div>
-          <p className="text-sm font-quick font-bold text-warm-textMuted">Loading the Chronicle...</p>
+          <div className="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-[#A794C8]/30 border-t-[#A794C8]" />
+          <p className="text-sm font-sans font-medium text-[#848F7F]">Loading Timeline Schedule...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      className="flex flex-col"
-      style={{ height: "calc(100vh - 128px)", overflow: "hidden" }}
-    >
+    <div className="flex flex-col h-full w-full overflow-hidden bg-[#161A14]">
       {/* ── Setup modal (first visit) ────────────────────────────────── */}
       <AnimatePresence>
         {showSetup && (
@@ -427,24 +445,24 @@ export default function TimelinePage() {
         setGhostBlock={setGhostBlock}
         onConflictConfirm={handleConflictConfirm}
       >
-        <div className="flex flex-1 overflow-hidden relative px-4 pt-4 pb-2 gap-4 bg-warm-bg/10">
-          {/* ── Left panel: Task bank (The Armory Card) ───────────── */}
+        <div className="flex flex-1 overflow-hidden relative px-4 pt-4 pb-2 gap-4 bg-[#161A14]">
+          {/* ── Left panel: Task bank Card ───────────── */}
           <div
-            className="hidden md:flex flex-col border border-[#d97706]/20 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-warm-surface via-warm-surface2 to-warm-bg rounded-2xl overflow-hidden shrink-0 shadow-xl"
-            style={{ width: "290px", minWidth: "290px" }}
+            className="hidden md:flex flex-col border border-[#2F372B] bg-[#1F241C] rounded-2xl overflow-hidden shrink-0 shadow-2xl"
+            style={{ width: "300px", minWidth: "300px" }}
           >
-            <div className="px-4 py-3.5 border-b border-[#d97706]/20 bg-white/[0.01]">
-              <h2 className="font-quick font-bold text-xs text-[#f5e6d3] flex items-center gap-1.5">
-                <span>⚔️</span> The Armory
+            <div className="px-4 py-3.5 border-b border-[#2F372B] bg-white/[0.02]">
+              <h2 className="font-sans font-semibold text-xs text-[#ECEFE8] flex items-center gap-1.5">
+                Task Bank &amp; Unscheduled
               </h2>
-              <p className="text-[9px] text-warm-amber/60 font-space mt-0.5 uppercase tracking-wider font-semibold">Quest & Activity Bank</p>
+              <p className="text-[10px] text-[#848F7F] font-mono mt-0.5 uppercase tracking-wider font-medium">Drag items to plan your day</p>
             </div>
             <TaskBank tasks={tasks} scheduledTaskIds={scheduledTaskIds} />
           </div>
 
-          {/* ── Right column: Timeline (Today's Map Card) ─────────── */}
+          {/* ── Right column: Timeline Card ─────────── */}
           <div
-            className="flex-1 flex flex-col border border-warm-border/45 bg-gradient-to-b from-warm-surface2/40 to-warm-bg/40 rounded-2xl overflow-hidden shadow-xl"
+            className="flex-1 flex flex-col border border-[#2F372B] bg-[#1F241C] rounded-2xl overflow-hidden shadow-2xl"
             data-scroll-container="true"
           >
             <div id="timeline-drop-zone" className="flex-1 overflow-hidden">
@@ -457,19 +475,31 @@ export default function TimelinePage() {
                 onDeleteBlock={deleteBlock}
                 onStartFocus={handleStartFocus}
                 onCompleteBlock={handleCompleteBlock}
+                onSlotClick={setQuickAddMinutes}
                 ghostBlock={ghostBlock}
               />
             </div>
           </div>
+
+          {/* Quick Add Slot Modal (Double-click or click empty timeline grid) */}
+          {quickAddMinutes !== null && (
+            <QuickAddSlotModal
+              startMinutes={quickAddMinutes}
+              unscheduledTasks={tasks.filter(t => !t.done && !scheduledTaskIds.has(t.id))}
+              onClose={() => setQuickAddMinutes(null)}
+              onAddFocus={handleQuickAddFocus}
+              onAddLife={handleQuickAddLife}
+            />
+          )}
 
           {/* ── Mobile: Task bank drawer ──────────────────────────── */}
           <div className="md:hidden">
             {/* Drawer handle */}
             <button
               onClick={() => setMobileDrawerOpen(p => !p)}
-              className="fixed bottom-16 right-4 z-40 flex items-center gap-2 rounded-full border border-warm-border bg-warm-surface px-4 py-2.5 text-xs font-bold font-quick text-warm-text shadow-xl"
+              className="fixed bottom-16 right-4 z-40 flex items-center gap-2 rounded-full border border-[#3E4839] bg-[#282F24] px-4 py-2.5 text-xs font-semibold font-sans text-[#ECEFE8] shadow-xl"
             >
-              ⚔️ {mobileDrawerOpen ? "Close" : "Armory"}
+              {mobileDrawerOpen ? "Close" : "Tasks"}
             </button>
 
             {/* Drawer */}
@@ -480,11 +510,11 @@ export default function TimelinePage() {
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  className="fixed bottom-0 left-0 right-0 z-40 rounded-t-2xl border-t border-[#d97706]/35 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-warm-surface via-warm-surface2 to-warm-bg shadow-2xl"
+                  className="fixed bottom-0 left-0 right-0 z-40 rounded-t-2xl border-t border-[#3E4839] bg-[#1F241C] shadow-2xl"
                   style={{ maxHeight: "65vh" }}
                 >
                   <div className="flex justify-center pt-3 pb-2">
-                    <div className="w-10 h-1 rounded-full bg-warm-border/50" />
+                    <div className="w-10 h-1 rounded-full bg-white/10" />
                   </div>
                   <TaskBank tasks={tasks} scheduledTaskIds={scheduledTaskIds} />
                 </motion.div>

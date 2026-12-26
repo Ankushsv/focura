@@ -1,18 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
+import { useDraggable } from "@dnd-kit/core";
 import {
   type TimelineBlock,
-  PRIORITY_BORDER_COLOR,
-  PRIORITY_TAG_COLOR,
   formatDuration,
-  formatCountdown,
   snapToQuarter,
 } from "@/lib/timeline/types";
 import { MIN_PX } from "./TimelineGrid";
 import { useTimer } from "@/components/providers/TimerProvider";
 import { useTasks } from "@/hooks/useTasks";
+import {
+  IconPlayerPlay,
+  IconPlayerPause,
+  IconCheck,
+  IconTrash,
+  IconDotsVertical,
+  IconExternalLink,
+} from "@tabler/icons-react";
 
 interface FocusBlockProps {
   block: TimelineBlock;
@@ -23,13 +29,6 @@ interface FocusBlockProps {
   onComplete: (actualMinutes: number) => Promise<{ overflow: string[]; overrun: number }>;
   onResizeEnd: (newDurationMinutes: number) => Promise<void>;
 }
-
-const priorityLabel: Record<string, string> = {
-  critical: "⚠️ Critical",
-  high:     "🔥 High",
-  medium:   "⚡ Medium",
-  low:      "💤 Low",
-};
 
 const formatBlockTimeRange = (startTimeStr: string, durationMinutes: number) => {
   if (!startTimeStr) return "";
@@ -46,7 +45,7 @@ const formatBlockTimeRange = (startTimeStr: string, durationMinutes: number) => 
     return `${displayH}:${displayM}${ampm}`;
   };
 
-  return `${formatClock(startMins)} - ${formatClock(endMins)}`;
+  return `${formatClock(startMins)} – ${formatClock(endMins)}`;
 };
 
 export default function FocusBlock({
@@ -58,45 +57,36 @@ export default function FocusBlock({
   onComplete,
   onResizeEnd,
 }: FocusBlockProps) {
+  const router = useRouter();
   const timer = useTimer();
   const { tasks } = useTasks();
   const matchedTask = tasks.find((t) => t.id === block.task_id);
-  const totalFocusedMinutes = matchedTask?.actual_minutes_history?.reduce((a, b) => a + b, 0) || 0;
-  const priority = (block as any).task_priority || "medium";
-  const borderColor = PRIORITY_BORDER_COLOR[priority] ?? PRIORITY_BORDER_COLOR.medium;
+  const priority = (block as any).task_priority || matchedTask?.priority || "medium";
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const [deleting, setDeleting] = useState(false);
 
-  const isActive = timer.activeBlockId === block.id && block.status === "active";
+  // Active & Paused precision detection
+  const isActive =
+    (timer.activeBlockId === block.id ||
+      (timer.taskId && block.task_id === timer.taskId) ||
+      block.id === "active-timer-session") &&
+    (block.status === "active" || timer.stage === "session");
 
-  // Consolidate pauses list (either from active timer or persisted database array)
-  const pausesToRender = (() => {
-    const list = [...(block.pauses || [])];
-    if (isActive) {
-      list.length = 0; // Use live timer as source of truth when active
-      list.push(...timer.pauses);
-      if (timer.currentPauseStartTime && timer.sessionStartTime) {
-        const offset = Math.round((timer.currentPauseStartTime - timer.sessionStartTime) / 1000);
-        const duration = Math.round((Date.now() - timer.currentPauseStartTime) / 1000);
-        if (duration > 0) {
-          list.push({ startOffsetSeconds: offset, durationSeconds: duration });
-        }
-      }
-    }
-    return list;
-  })();
+  const isPaused = isActive && timer.stage === "session" && !timer.running;
+  const isRunning = isActive && timer.stage === "session" && timer.running;
+  const currentElapsed = isActive ? timer.elapsed : 0;
+  const sessionProgress = Math.min(
+    100,
+    (currentElapsed / Math.max(1, block.planned_duration_minutes * 60)) * 100
+  );
 
-  // ── Active timer countdown ────────────────────────────────────────────
-  useEffect(() => {
-    if (block.status !== "active") { setElapsed(0); return; }
-    const i = setInterval(() => setElapsed(e => e + 1), 1000);
-    return () => clearInterval(i);
-  }, [block.status]);
+  // Draggable support to move block across timeline (disabled while actively in focus)
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: block.id,
+    data: { type: "block", block },
+    disabled: isActive,
+  });
 
-  const sessionProgress = Math.min(100, (elapsed / (block.planned_duration_minutes * 60)) * 100);
-
-  // ── Resize drag handle ────────────────────────────────────────────────
+  // Resize handle
   const resizeRef = useRef<HTMLDivElement>(null);
   const dragStartY = useRef<number>(0);
   const dragStartDuration = useRef<number>(block.planned_duration_minutes);
@@ -125,325 +115,330 @@ export default function FocusBlock({
     await onResizeEnd(snapped);
   }, [onResizeEnd]);
 
-  // ── Delete handler ────────────────────────────────────────────────────
-  const handleDelete = useCallback(async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    setDeleting(true);
-    try {
-      await onDelete();
-    } finally {
-      setDeleting(false);
-    }
-  }, [onDelete]);
+  // Priority color accents
+  const priorityBorder =
+    priority === "critical"
+      ? "#D4846A"
+      : priority === "high"
+      ? "#C8AE7D"
+      : priority === "medium"
+      ? "#A794C8"
+      : "#848F7F";
 
-  // ── Status & Priority styles ───────────────────────────────────────────
-  const getStyles = () => {
-    const priorityColors: Record<string, { border: string }> = {
-      critical: { border: "#e11d48" },
-      high:     { border: "#ea580c" },
-      medium:   { border: "#d97706" },
-      low:      { border: "#78716c" },
+  const getStatusStyles = () => {
+    if (isPaused) {
+      return {
+        background: "rgba(200, 174, 125, 0.08)",
+        border: "1.5px dashed rgba(200, 174, 125, 0.55)",
+        borderLeft: "3.5px solid #C8AE7D",
+        boxShadow: "0 4px 20px rgba(200, 174, 125, 0.12)",
+      };
+    }
+    if (isActive) {
+      return {
+        background: "rgba(167, 148, 200, 0.12)",
+        border: "1px solid rgba(167, 148, 200, 0.55)",
+        borderLeft: `3.5px solid ${priorityBorder}`,
+        boxShadow: "0 4px 20px rgba(167, 148, 200, 0.18)",
+      };
+    }
+    if (block.status === "completed") {
+      return {
+        background: "rgba(255, 255, 255, 0.02)",
+        border: "1px solid rgba(255, 255, 255, 0.04)",
+        borderLeft: "3.5px solid #A794C8",
+        opacity: 0.55,
+      };
+    }
+    if (block.status === "skipped") {
+      return {
+        background: "rgba(0, 0, 0, 0.3)",
+        border: "1px solid rgba(255, 255, 255, 0.02)",
+        borderLeft: "3.5px solid #3f3f46",
+        opacity: 0.35,
+      };
+    }
+    return {
+      background: "#282F24",
+      border: "1px solid rgba(255, 255, 255, 0.08)",
+      borderLeft: `3.5px solid ${priorityBorder}`,
     };
-
-    const pc = priorityColors[priority] ?? priorityColors.medium;
-
-    switch (block.status) {
-      case "active":
-        return {
-          background: "#281e18",
-          border: "1px solid #ea580c",
-          borderLeft: `4px solid ${pc.border}`,
-          opacity: 1,
-          boxShadow: "0 0 20px rgba(234,88,12,0.25)",
-          animation: undefined,
-        };
-      case "completed":
-        return {
-          background: "#12100f",
-          border: "1px solid rgba(240, 168, 104, 0.04)",
-          borderLeft: "4px solid #443e38",
-          opacity: 0.5,
-          boxShadow: undefined,
-          animation: undefined,
-        };
-      case "overran":
-        return {
-          background: "#20150e",
-          border: "1px solid #ea580c",
-          borderLeft: `4px solid ${pc.border}`,
-          opacity: 1,
-          boxShadow: "0 0 15px rgba(234, 88, 12, 0.2)",
-          animation: undefined,
-        };
-      case "skipped":
-        return {
-          background: "#12100f",
-          border: "1px solid rgba(240, 168, 104, 0.02)",
-          borderLeft: "4px solid #2c2520",
-          opacity: 0.35,
-          boxShadow: undefined,
-          animation: undefined,
-        };
-      case "planned":
-      default:
-        return {
-          background: "#1c1815",
-          border: "1px solid rgba(240, 168, 104, 0.08)",
-          borderLeft: `4px solid ${pc.border}`,
-          opacity: 1,
-          boxShadow: undefined,
-          animation: undefined,
-        };
-    }
   };
 
-  const s = getStyles();
-  const overrunMinutes = block.actual_duration_minutes
-    ? block.actual_duration_minutes - block.planned_duration_minutes
-    : 0;
-  const timeLeft = block.planned_duration_minutes * 60 - elapsed;
-  const isSmall = heightPx < 52;
+  const st = getStatusStyles();
+  const title = (block as any).task_title || matchedTask?.title || "Focus Mission";
+  const timeRange = formatBlockTimeRange(block.start_time, block.planned_duration_minutes);
+  const isCompact = heightPx < 48;
 
   return (
-    <motion.div
-      layout
-      whileHover={{ y: -2, scale: 1.01, zIndex: 30 }}
-      transition={{ type: "spring", stiffness: 400, damping: 25 }}
-      className="focus-block-wrapper relative h-full rounded-xl overflow-visible cursor-pointer group select-none transition-shadow hover:shadow-[0_8px_25px_rgba(0,0,0,0.5)]"
+    <div
+      ref={setNodeRef}
       style={{
-        background: s.background,
-        border: s.border,
-        borderLeft: s.borderLeft,
-        opacity: s.opacity,
-        boxShadow: s.boxShadow,
-        animation: s.animation,
+        ...st,
+        opacity: isDragging ? 0.35 : st.opacity ?? 1,
       }}
-      onClick={() => setPopoverOpen(p => !p)}
+      className={`focus-block-wrapper relative h-full rounded-xl select-none group transition-all duration-150 hover:shadow-lg ${
+        isActive ? "cursor-default" : "cursor-grab active:cursor-grabbing"
+      }`}
+      {...listeners}
+      {...attributes}
+      onClick={() => setPopoverOpen((p) => !p)}
     >
-      {/* Progress bar (active state) */}
-      {block.status === "active" && (
+      {/* Active progress indicator bar */}
+      {isActive && (
         <div
-          className="absolute left-0 bottom-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-1000 rounded-br-xl rounded-bl-xl overflow-hidden shadow-[0_0_8px_rgba(240,168,104,0.6)]"
+          className={`absolute left-0 bottom-0 h-1 transition-all duration-1000 rounded-b-xl ${
+            isPaused
+              ? "bg-[#C8AE7D]"
+              : "bg-[#A794C8] shadow-[0_0_8px_rgba(167,148,200,0.6)]"
+          }`}
           style={{ width: `${sessionProgress}%` }}
         />
       )}
 
-      {/* ── Always-visible delete button ─────────────────────────────── */}
-      <button
-        onClick={handleDelete}
-        disabled={deleting}
-        title="Remove from timeline"
-        className={`
-          absolute top-1 right-1 z-30
-          flex items-center justify-center
-          h-5 w-5 rounded-full
-          text-[10px] font-bold leading-none
-          bg-black/40 text-warm-textHint
-          opacity-0 group-hover:opacity-100
-          hover:bg-red-500/80 hover:text-white
-          transition-all duration-150 shadow-md
-          ${deleting ? "opacity-50 cursor-not-allowed" : ""}
-        `}
-      >
-        ✕
-      </button>
-
-      {/* ── Content ───────────────────────────────────────────────────── */}
-      <div className="flex flex-col h-full px-2.5 py-1.5 gap-0.5 relative z-10 overflow-hidden">
-        {/* Pause overlays */}
-        {pausesToRender.map((pause, index) => {
-          const startMins = pause.startOffsetSeconds / 60;
-          const durationMins = pause.durationSeconds / 60;
-          const topPx = startMins * MIN_PX;
-          const hPx = durationMins * MIN_PX;
-
-          return (
-            <div
-              key={index}
-              className="absolute left-0 right-0 pointer-events-none flex flex-col items-center justify-center border-t border-b border-red-500/30 overflow-hidden z-0"
+      {/* Main card content */}
+      <div className="flex flex-col justify-center h-full px-3 py-1.5 overflow-hidden">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className="h-1.5 w-1.5 rounded-full shrink-0"
               style={{
-                top: `${topPx}px`,
-                height: `${hPx}px`,
+                backgroundColor: isPaused ? "#C8AE7D" : priorityBorder,
               }}
+            />
+            <p
+              className={`font-sans font-medium text-xs text-zinc-100 truncate ${
+                block.status === "completed" ? "line-through text-zinc-500" : ""
+              }`}
             >
-              {/* Repeating SVG Zigzag Pattern */}
-              <svg className="absolute inset-0 w-full h-full pointer-events-none">
-                <defs>
-                  <pattern
-                    id={`zigzag-${block.id}-${index}`}
-                    width="12"
-                    height="12"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 0 6 L 3 3 L 6 6 L 9 3 L 12 6 L 9 9 L 6 6 L 3 9 Z"
-                      fill="rgba(239, 68, 68, 0.12)"
-                      stroke="#ef4444"
-                      strokeWidth="1.2"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill={`url(#zigzag-${block.id}-${index})`} />
-              </svg>
-
-              {hPx > 18 && (
-                <span className="relative z-10 text-[8px] font-space font-bold uppercase tracking-widest text-red-400 bg-black/85 px-1.5 py-0.5 rounded border border-red-500/30 shadow-md animate-pulse">
-                  Paused {Math.round(durationMins)}m
-                </span>
-              )}
-            </div>
-          );
-        })}
-        {/* Time range + XP reward */}
-        {!isSmall && (
-          <div className="flex items-center justify-between gap-1.5 shrink-0 text-[9px] font-mono text-warm-textHint font-semibold">
-            <span>{formatBlockTimeRange(block.start_time, block.planned_duration_minutes)}</span>
-            <span className="text-warm-amber font-bold flex items-center gap-0.5">
-              🪙 +{(block as any).task_xp ?? 30} LP
-            </span>
+              {title}
+            </p>
           </div>
-        )}
 
-        {/* Task name */}
-        <p
-          className={`font-quick font-bold leading-tight text-warm-text flex-1 min-h-0 flex items-center gap-1.5 ${
-            isSmall ? "text-[11px]" : "text-xs"
-          } ${block.status === "skipped" || block.status === "completed" ? "line-through opacity-60" : ""}`}
-          style={{ wordBreak: "break-word", overflow: "hidden" }}
-        >
-          {block.status === "completed" && (
-            <span className="text-warm-amber shrink-0 text-[10px] font-bold">✓</span>
-          )}
-          <span>{(block as any).task_title || block.life_label || "Focus Block"}</span>
-          {totalFocusedMinutes > 0 && (
-            <span className="text-[9px] text-warm-amber font-mono font-bold shrink-0 ml-1">
-              (⏱️{totalFocusedMinutes}m)
-            </span>
-          )}
-        </p>
+          {/* Quick Actions / Hover Pill */}
+          <div className="flex items-center gap-1 shrink-0">
+            {/* If Paused: Quick Resume Pill */}
+            {isPaused && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  timer.setRunning(true);
+                }}
+                className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#C8AE7D] text-[#161A14] text-[10px] font-semibold font-sans hover:bg-[#C8AE7D]/90 transition shadow-sm"
+                title="Resume focus session"
+              >
+                <IconPlayerPlay size={10} className="fill-current" />
+                <span>Resume</span>
+              </button>
+            )}
 
-        {/* Dynamic status/countdown details */}
-        {!isSmall && (
-          <div className="flex items-center justify-between gap-1 shrink-0 mt-0.5">
-            {block.status === "active" ? (
-              <span className="text-[9px] font-space font-bold text-warm-amber animate-pulse flex items-center gap-1">
-                ⚡ {timeLeft <= 0 ? "⏰ Overtime!" : `T-minus ${formatCountdown(timeLeft)}`}
-              </span>
-            ) : block.status === "completed" ? (
-              <span className="text-[9px] font-space text-warm-amber/80 flex items-center gap-0.5 font-semibold">
-                ✓ Completed
-              </span>
-            ) : block.status === "overran" ? (
-              <span className="text-[9px] font-space text-warm-amber font-bold flex items-center gap-1">
-                ⚠️ +{overrunMinutes}m overrun
-              </span>
-            ) : block.status === "skipped" ? (
-              <span className="text-[9px] font-space text-warm-textHint">
-                ⤼ Skipped
-              </span>
-            ) : (
-              <span className="rounded-full px-1.5 py-0.2 text-[8px] font-bold font-space uppercase tracking-wider bg-white/5 text-warm-textMuted border border-white/5">
-                {priorityLabel[priority] ?? "Task"}
+            {/* If Running: Quick Pause & Finish Pills */}
+            {isRunning && (
+              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    timer.setRunning(false);
+                  }}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#282F24] hover:bg-[#2D3628] border border-[#3E4839] text-[#ECEFE8] text-[10px] font-medium font-sans transition shadow-sm"
+                  title="Pause focus session"
+                >
+                  <IconPlayerPause size={10} />
+                  <span>Pause</span>
+                </button>
+                <button
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    const actualMinutes = Math.max(1, Math.ceil(currentElapsed / 60));
+                    await onComplete(actualMinutes);
+                  }}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#98A869]/20 hover:bg-[#98A869]/30 border border-[#98A869]/30 text-[#98A869] text-[10px] font-medium font-sans transition"
+                  title="Complete session early"
+                >
+                  <IconCheck size={10} />
+                  <span>Finish</span>
+                </button>
+              </div>
+            )}
+
+            {/* If Planned: Start Button */}
+            {!isActive && block.status === "planned" && (
+              <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStart();
+                  }}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#A794C8] text-[#161A14] text-[10px] font-medium font-sans hover:bg-[#B8A6D9] transition shadow-sm"
+                  title="Start focus timer"
+                >
+                  <IconPlayerPlay size={10} />
+                  <span>Start</span>
+                </button>
+              </div>
+            )}
+
+            {/* Open full Timer page button if active */}
+            {isActive && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  router.push("/app/timer");
+                }}
+                className="p-1 rounded text-[#B4BDB0] hover:text-[#ECEFE8] hover:bg-[#2D3628] transition"
+                title="Open full timer page"
+              >
+                <IconExternalLink size={12} />
+              </button>
+            )}
+
+            {/* Dots Menu */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setPopoverOpen((p) => !p);
+              }}
+              className="p-1 rounded text-[#B4BDB0] hover:text-[#ECEFE8] hover:bg-[#2D3628] transition"
+            >
+              <IconDotsVertical size={13} />
+            </button>
+          </div>
+        </div>
+
+        {/* Subtitle with exact time range and duration */}
+        {!isCompact && (
+          <div className="flex items-center gap-2 mt-0.5 text-[10px] font-mono text-zinc-400">
+            <span>{timeRange}</span>
+            <span className="text-zinc-600">•</span>
+            <span>{formatDuration(block.planned_duration_minutes)}</span>
+
+            {/* Live Status Indicators */}
+            {isPaused && (
+              <span className="flex items-center gap-1 text-[#C8AE7D] font-sans font-medium ml-auto bg-[#C8AE7D]/10 px-1.5 py-0.2 rounded border border-[#C8AE7D]/20">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C8AE7D]" />
+                Paused • {Math.floor(currentElapsed / 60)}m
               </span>
             )}
 
-            {/* Time duration pill for planned blocks */}
-            {block.status === "planned" && (
-              <span className="text-[9px] font-mono text-warm-textMuted shrink-0">
-                ⏱️ {formatDuration(block.planned_duration_minutes)}
+            {isRunning && (
+              <span className="flex items-center gap-1 text-[#D6C7EB] font-sans font-medium ml-auto bg-[#A794C8]/10 px-1.5 py-0.2 rounded border border-[#A794C8]/20">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#98A869]" />
+                Focusing • {Math.floor(currentElapsed / 60)}m
               </span>
             )}
-          </div>
-        )}
-
-        {/* Overrun badge overlay for overran */}
-        {block.status === "overran" && overrunMinutes > 0 && isSmall && (
-          <div className="absolute right-1 bottom-1 text-[8px] font-bold text-warm-amber font-mono bg-black/40 px-1 rounded">
-            +{overrunMinutes}m
-          </div>
-        )}
-
-        {/* Time-up warning in active state (pulsing) */}
-        {block.status === "active" && timeLeft <= 0 && isSmall && (
-          <div className="absolute right-1 bottom-1 text-[8px] font-bold text-warm-amber animate-pulse font-mono bg-black/40 px-1 rounded">
-            ⏰ UP!
           </div>
         )}
       </div>
 
-      {/* ── Start / quick-action bar (hover, planned only) ──────────── */}
-      {block.status === "planned" && (
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 h-8 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-150 rounded-b-xl z-20">
-          <button
-            onClick={(e) => { e.stopPropagation(); onStart(); }}
-            className="rounded-full bg-warm-amber px-2.5 py-1 text-[10px] font-bold font-quick text-black shadow-lg hover:bg-warm-amber/85 transition"
-          >
-            ▶ Start
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); setPopoverOpen(p => !p); }}
-            className="rounded-full bg-white/10 px-2 py-1 text-[10px] text-warm-textMuted hover:text-warm-text transition"
-          >
-            ···
-          </button>
-        </div>
-      )}
-
-      {/* ── Popover (right-click / ··· menu) ─────────────────────────── */}
+      {/* Safe Context Menu */}
       {popoverOpen && (
         <div
-          className="absolute left-full ml-2 top-0 z-50 w-44 rounded-xl border border-warm-border bg-warm-surface shadow-2xl p-2 space-y-1 animate-fade-in"
-          style={{ minWidth: "176px" }}
+          className="absolute right-2 top-2 z-50 w-44 rounded-xl border border-[#3E4839] bg-[#282F24] shadow-2xl p-1 space-y-0.5 backdrop-blur-xl animate-fade-in"
           onClick={(e) => e.stopPropagation()}
         >
-          {block.status === "planned" && (
+          {!isActive && block.status === "planned" && (
             <button
-              onClick={() => { onStart(); setPopoverOpen(false); }}
-              className="w-full rounded-lg px-3 py-2 text-left text-xs font-quick font-bold text-warm-textMuted hover:bg-white/5 hover:text-warm-text transition"
-            >
-              ▶ Start Session
-            </button>
-          )}
-          {block.status === "active" && (
-            <button
-              onClick={async () => {
-                const actualMinutes = Math.max(1, Math.ceil(elapsed / 60));
-                await onComplete(actualMinutes);
+              onClick={() => {
+                onStart();
                 setPopoverOpen(false);
               }}
-              className="w-full rounded-lg px-3 py-2 text-left text-xs font-quick font-bold text-warm-amber hover:bg-warm-amber/10 transition"
+              className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs font-sans font-medium text-[#ECEFE8] hover:bg-[#2D3628] rounded-lg transition"
             >
-              ✓ Mark Complete
+              <IconPlayerPlay size={13} className="text-[#A794C8]" />
+              <span>Start Timer</span>
             </button>
           )}
+
+          {isActive && (
+            <>
+              {isRunning ? (
+                <button
+                  onClick={() => {
+                    timer.setRunning(false);
+                    setPopoverOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs font-sans font-medium text-[#C8AE7D] hover:bg-[#C8AE7D]/10 rounded-lg transition"
+                >
+                  <IconPlayerPause size={13} />
+                  <span>Pause Timer</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    timer.setRunning(true);
+                    setPopoverOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs font-sans font-medium text-[#98A869] hover:bg-[#98A869]/10 rounded-lg transition"
+                >
+                  <IconPlayerPlay size={13} />
+                  <span>Resume Timer</span>
+                </button>
+              )}
+
+              <button
+                onClick={() => {
+                  router.push("/app/timer");
+                  setPopoverOpen(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs font-sans font-medium text-[#ECEFE8] hover:bg-[#2D3628] rounded-lg transition"
+              >
+                <IconExternalLink size={13} className="text-[#A794C8]" />
+                <span>Go to Timer Page</span>
+              </button>
+
+              <button
+                onClick={async () => {
+                  const actualMinutes = Math.max(1, Math.ceil(currentElapsed / 60));
+                  await onComplete(actualMinutes);
+                  setPopoverOpen(false);
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs font-sans font-medium text-[#98A869] hover:bg-[#98A869]/10 rounded-lg transition"
+              >
+                <IconCheck size={13} />
+                <span>Mark Completed</span>
+              </button>
+            </>
+          )}
+
           <button
-            onClick={async () => { await onUpdate({ status: "skipped" }); setPopoverOpen(false); }}
-            className="w-full rounded-lg px-3 py-2 text-left text-xs font-quick font-bold text-warm-textMuted hover:bg-white/5 hover:text-warm-text transition"
+            onClick={async () => {
+              await onUpdate({ status: "skipped" });
+              setPopoverOpen(false);
+            }}
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs font-sans font-medium text-[#B4BDB0] hover:bg-[#2D3628] hover:text-[#ECEFE8] rounded-lg transition"
           >
-            ⤼ Skip
+            <span>Skip Session</span>
           </button>
-          <div className="h-px bg-warm-border/30 my-1" />
+
+          <div className="h-px bg-[#2F372B] my-1" />
+
           <button
-            onClick={async (e) => { e.stopPropagation(); await onDelete(); setPopoverOpen(false); }}
-            className="w-full rounded-lg px-3 py-2 text-left text-xs font-quick font-bold text-red-400/90 hover:bg-red-500/10 transition flex items-center gap-2"
+            onClick={async (e) => {
+              e.stopPropagation();
+              await onDelete();
+              setPopoverOpen(false);
+            }}
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-xs font-sans font-medium text-[#D4846A] hover:bg-[#D4846A]/10 rounded-lg transition"
           >
-            <span className="text-sm">🗑</span> Remove from Timeline
+            <IconTrash size={13} />
+            <span>Remove</span>
           </button>
         </div>
       )}
 
-      {/* ── Resize handle ─────────────────────────────────────────────── */}
-      <div
-        ref={resizeRef}
-        className="absolute bottom-0 left-0 right-0 h-3 flex items-center justify-center cursor-ns-resize opacity-0 group-hover:opacity-100 transition-opacity z-30"
-        onPointerDown={handleResizePointerDown}
-        onPointerMove={handleResizePointerMove}
-        onPointerUp={handleResizePointerUp}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w-8 h-0.5 rounded-full bg-warm-textHint/50" />
-      </div>
-    </motion.div>
+      {/* Resize drag handle at bottom edge (disabled while active) */}
+      {!isActive && (
+        <div
+          ref={resizeRef}
+          className="absolute bottom-0 left-0 right-0 h-2.5 flex items-center justify-center cursor-ns-resize opacity-0 group-hover:opacity-100 transition-opacity z-20"
+          onPointerDown={handleResizePointerDown}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={handleResizePointerUp}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="w-6 h-0.5 rounded-full bg-white/30" />
+        </div>
+      )}
+    </div>
   );
 }

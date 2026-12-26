@@ -5,14 +5,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { XpProvider, useXp } from "@/components/providers/XpProvider";
 import { PetProvider } from "@/components/providers/PetProvider";
-import PetCompanion from "@/components/pet/PetCompanion";
-import SetupWizard from "@/components/onboarding/SetupWizard";
-import OnboardingTour from "@/components/onboarding/OnboardingTour";
-import { TimerProvider } from "@/components/providers/TimerProvider";
+import Mascot from "@/components/pet/Mascot";
+import ProfessionalWalkthrough from "@/components/onboarding/ProfessionalWalkthrough";
+import { TimerProvider, useTimer } from "@/components/providers/TimerProvider";
+import { SpoonModeProvider, useSpoonMode } from "@/components/providers/SpoonModeProvider";
 import FloatingTimerOverlay from "@/components/timer/FloatingTimerOverlay";
 import FloatingAICoach from "@/components/coach/FloatingAICoach";
 import CelestialBackground from "@/components/ui/CelestialBackground";
 import RewardOverlay from "@/components/rewards/RewardOverlay";
+import DistractionInterventionModal from "@/components/discipline/DistractionInterventionModal";
+import AbsenceReturnModal from "@/components/discipline/AbsenceReturnModal";
 import { bus } from "@/lib/events";
 import { levelFromXp } from "@/lib/xp/levels";
 import {
@@ -20,7 +22,21 @@ import {
   IconSettings,
   IconCalendar,
   IconChartBar,
-  IconGift
+  IconGift,
+  IconLayoutDashboard,
+  IconChecklist,
+  IconPlayerPlay,
+  IconPlayerPause,
+  IconCalendarTime,
+  IconShieldCheck,
+  IconCompass,
+  IconBrain,
+  IconHeadphones,
+  IconSparkles,
+  IconAppWindow,
+  IconLogout,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
 } from "@tabler/icons-react";
 
 function UserTitleBadge() {
@@ -35,56 +51,550 @@ function UserTitleBadge() {
               "Master";
 
   return (
-    <span className="font-quick font-bold text-xs uppercase tracking-wider text-warm-amber">
-      {userTitle}
+    <span className="font-sans font-semibold text-xs uppercase tracking-wider text-[#C8AE7D]">
+      Level {currentLevel} • {userTitle}
     </span>
   );
 }
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+const fmt = (s: number) => {
+  const m = Math.floor(s / 60);
+  const sec = Math.max(0, s) % 60;
+  return `${m}:${String(sec).padStart(2, "0")}`;
+};
+
+function DesktopTitleBar({
+  user,
+  name,
+  avatar,
+  handleLogout,
+  morphEnabled,
+  onToggleMorph,
+  labsEnabled,
+}: {
+  user: any;
+  name: string;
+  avatar: string;
+  handleLogout: () => void;
+  morphEnabled: boolean;
+  onToggleMorph: () => void;
+  labsEnabled: boolean;
+}) {
   const pathname = usePathname();
+  const { running, remaining, isBreakMode, setRunning } = useTimer();
+  const { isGentleMode, toggleSpoonMode } = useSpoonMode();
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const isMorphing = morphEnabled && running && !isBreakMode && pathname.startsWith("/app/timer");
+
+  // Format active section name
+  const pageTitle = useMemo(() => {
+    if (pathname === "/app" || pathname === "/app/") return "Dashboard";
+    if (pathname.startsWith("/app/tasks")) return "Task Board";
+    if (pathname.startsWith("/app/timer")) return "Focus Timer";
+    if (pathname.startsWith("/app/timeline")) return "Timeline & Planner";
+    if (pathname.startsWith("/app/contracts")) return "Consistency & Streaks";
+    if (pathname.startsWith("/app/paths")) return "Mastery Paths";
+    if (pathname.startsWith("/app/memory")) return "Focus Memory";
+    if (pathname.startsWith("/app/music")) return "Soundscapes";
+    if (pathname.startsWith("/app/coach")) return "AI Coach";
+    if (pathname.startsWith("/app/stats")) return "Chronicle & Stats";
+    if (pathname.startsWith("/app/rewards")) return "Rewards Store";
+    if (pathname.startsWith("/app/settings")) return "Settings";
+    return "Workspace";
+  }, [pathname]);
+
+  const toggleOverlay = () => {
+    const electron = (window as unknown as { electronAPI?: { toggleOverlay: () => void } }).electronAPI;
+    if (electron?.toggleOverlay) {
+      electron.toggleOverlay();
+    } else {
+      window.open(
+        "/timer-popup",
+        "focura-timer-popup",
+        "width=210,height=64,resizable=no,scrollbars=no"
+      );
+    }
+  };
+
+  return (
+    <header className="h-[44px] bg-[#1F241C] border-b border-[#2F372B] flex items-center justify-between px-4 select-none app-drag-region sticky top-0 z-50">
+      {/* Left: App Brand & Breadcrumb */}
+      <div className="flex items-center gap-2.5 app-no-drag">
+        <Link href="/app" className="flex items-center gap-2 group">
+          <div className="w-5 h-5 rounded-[6px] bg-[#A794C8] flex items-center justify-center text-[11px] font-display font-semibold text-[#161A14]">
+            F
+          </div>
+          <span className="font-display font-semibold text-[14px] tracking-tight text-[#ECEFE8] group-hover:text-[#D6C7EB] transition-colors duration-150">
+            Focura
+          </span>
+        </Link>
+        <span className="text-[#3E4839] text-xs">/</span>
+        <span className="text-[13px] font-medium text-[#B4BDB0] font-sans">
+          {pageTitle}
+        </span>
+      </div>
+
+      {/* Center: Live Focus Status Pill */}
+      <div className="app-no-drag flex items-center">
+        {running ? (
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[rgba(167,148,200,0.12)] border border-[#A794C8]/30 text-xs">
+            <span className="inline-flex rounded-full h-2 w-2 bg-[#98A869]" />
+            <span className="font-mono font-medium text-[#D6C7EB] text-[12px] tabular-nums">
+              {isBreakMode ? "Rest" : "Focus"} · {fmt(remaining)}
+            </span>
+            <button
+              onClick={() => setRunning(false)}
+              title="Pause Focus Session"
+              className="text-[#B4BDB0] hover:text-[#ECEFE8] transition-colors p-0.5"
+            >
+              <IconPlayerPause size={12} />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 px-3 py-0.5 rounded-full bg-[#282F24] border border-[#2F372B] text-[12px] text-[#848F7F]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#848F7F]" />
+            <span className="font-sans font-medium">Ready</span>
+            <span className="text-[11px] font-mono opacity-75 ml-1">Ctrl+Shift+Space</span>
+          </div>
+        )}
+      </div>
+
+      {/* Right: Morph Toggle + Spoon Mode + Floating HUD Trigger + User Profile + Space for Windows Caption Buttons */}
+      <div
+        className={`flex items-center gap-2 app-no-drag pr-36 transition-opacity duration-300 ${
+          isMorphing ? "opacity-45 hover:opacity-100" : "opacity-100"
+        }`}
+      >
+        {/* Workspace Morph Toggle */}
+        <button
+          onClick={onToggleMorph}
+          title={
+            morphEnabled
+              ? "Workspace Morph ON: collapses sidebar and dims chrome during active focus sessions"
+              : "Workspace Morph OFF: keep full layout during focus sessions"
+          }
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-sans font-semibold transition-colors duration-150 border ${
+            morphEnabled
+              ? "bg-[rgba(167,148,200,0.12)] border-[#A794C8]/35 text-[#D6C7EB]"
+              : "bg-[#282F24] hover:border-[#8E7AA6] border-[#3E4839] text-[#848F7F]"
+          }`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${morphEnabled ? "bg-[#A794C8]" : "bg-[#848F7F]"}`} />
+          <span className="hidden md:inline">Morph</span>
+        </button>
+
+        {/* Spoon Theory Mode Toggle */}
+        <button
+          onClick={toggleSpoonMode}
+          title={isGentleMode ? "Switch to High Flow Mode" : "Switch to Gentle / Low Spoons Mode"}
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-sans font-semibold transition-colors duration-150 border ${
+            isGentleMode
+              ? "bg-[rgba(200,174,125,0.12)] border-[#C8AE7D]/40 text-[#C8AE7D]"
+              : "bg-[#282F24] hover:border-[#8E7AA6] border-[#3E4839] text-[#ECEFE8]"
+          }`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${isGentleMode ? "bg-[#C8AE7D]" : "bg-[#98A869]"}`} />
+          <span>{isGentleMode ? "Gentle" : "Flow"}</span>
+        </button>
+
+        {/* Toggle Floating Overlay HUD */}
+        <button
+          onClick={toggleOverlay}
+          title="Toggle Floating Desktop HUD (Ctrl+Shift+F)"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-[8px] bg-[#282F24] hover:border-[#8E7AA6] border border-[#3E4839] text-[#ECEFE8] text-[12px] font-sans font-semibold transition-colors duration-150"
+        >
+          <IconAppWindow size={13} className="text-[#5C728E]" />
+          <span className="hidden sm:inline">Overlay HUD</span>
+        </button>
+
+        {/* User Avatar Menu */}
+        <div className="relative">
+          <button
+            onClick={() => setUserDropdownOpen((prev) => !prev)}
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] hover:bg-[#282F24] border border-transparent hover:border-[#2F372B] text-[#ECEFE8] transition-colors"
+          >
+            <span className="text-sm">{avatar}</span>
+            <span className="text-[13px] font-medium max-w-[80px] truncate">{name}</span>
+          </button>
+
+          {userDropdownOpen && (
+            <div className="absolute top-[38px] right-0 bg-[#1F241C] border border-[#3E4839] rounded-[12px] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.28)] w-56 space-y-3 z-50 text-left">
+              <div className="border-b border-[#2F372B] pb-2">
+                <p className="text-[13px] font-semibold text-[#ECEFE8] truncate">{name}</p>
+                <div className="mt-0.5">
+                  <UserTitleBadge />
+                </div>
+              </div>
+
+              <div className="space-y-0.5 text-[13px] font-sans">
+                <Link
+                  href="/app/stats"
+                  onClick={() => setUserDropdownOpen(false)}
+                  className="flex items-center gap-2 w-full rounded-[8px] px-2.5 py-1.5 text-[#B4BDB0] hover:bg-[#282F24] hover:text-[#ECEFE8] transition-colors"
+                >
+                  <IconChartBar size={14} className="text-[#A794C8]" />
+                  Chronicle &amp; Stats
+                </Link>
+                {labsEnabled && (
+                  <Link
+                    href="/app/rewards"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="flex items-center gap-2 w-full rounded-[8px] px-2.5 py-1.5 text-[#B4BDB0] hover:bg-[#282F24] hover:text-[#ECEFE8] transition-colors"
+                  >
+                    <IconGift size={14} className="text-[#C8AE7D]" />
+                    Rewards Store
+                  </Link>
+                )}
+                <Link
+                  href="/app/settings"
+                  onClick={() => setUserDropdownOpen(false)}
+                  className="flex items-center gap-2 w-full rounded-[8px] px-2.5 py-1.5 text-[#B4BDB0] hover:bg-[#282F24] hover:text-[#ECEFE8] transition-colors"
+                >
+                  <IconSettings size={14} className="text-[#848F7F]" />
+                  Settings
+                </Link>
+
+                {user ? (
+                  <button
+                    onClick={() => {
+                      setUserDropdownOpen(false);
+                      handleLogout();
+                    }}
+                    className="flex items-center gap-2 w-full rounded-[8px] px-2.5 py-1.5 text-[#D4846A] hover:bg-[rgba(212,132,106,0.12)] transition-colors text-left"
+                  >
+                    <IconLogout size={14} />
+                    Logout
+                  </button>
+                ) : (
+                  <Link
+                    href="/login"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="flex items-center gap-2 w-full rounded-[8px] px-2.5 py-1.5 text-[#D6C7EB] hover:bg-[rgba(167,148,200,0.12)] transition-colors"
+                  >
+                    <IconUser size={14} />
+                    Login / Sync Account
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function DesktopSidebar({
+  morphEnabled,
+  labsEnabled,
+}: {
+  morphEnabled: boolean;
+  labsEnabled: boolean;
+}) {
+  const pathname = usePathname();
+  const { running, isBreakMode } = useTimer();
+  const [collapsed, setCollapsed] = useState(false);
+  const isMorphing = morphEnabled && running && !isBreakMode && pathname.startsWith("/app/timer");
+  const effectiveCollapsed = collapsed || isMorphing;
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("focura.sidebar_collapsed");
+      if (saved === "1") setCollapsed(true);
+    }
+    const unsub = bus.on("sidebar:toggle", () => {
+      setCollapsed((prev) => {
+        const next = !prev;
+        if (typeof window !== "undefined") {
+          localStorage.setItem("focura.sidebar_collapsed", next ? "1" : "0");
+        }
+        return next;
+      });
+    });
+    return () => unsub();
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("focura.sidebar_collapsed", next ? "1" : "0");
+      }
+      return next;
+    });
+  };
+
+  const navigationGroups = [
+    {
+      group: "WORKSPACE",
+      items: [
+        { href: "/app", label: "Dashboard", icon: IconLayoutDashboard, matchExact: true },
+        { href: "/app/tasks", label: "Tasks", icon: IconChecklist },
+        { href: "/app/timer", label: "Focus Timer", icon: IconPlayerPlay },
+        { href: "/app/timeline", label: "Timeline", icon: IconCalendarTime },
+      ],
+    },
+    ...(labsEnabled
+      ? [
+          {
+            group: "LABS · DISCIPLINE",
+            items: [
+              { href: "/app/contracts", label: "Consistency", icon: IconShieldCheck },
+              { href: "/app/paths", label: "Mastery Paths", icon: IconCompass },
+              { href: "/app/memory", label: "Focus Memory", icon: IconBrain },
+            ],
+          },
+        ]
+      : []),
+    {
+      group: "ENVIRONMENT",
+      items: [
+        { href: "/app/music", label: "Soundscapes", icon: IconHeadphones },
+        ...(labsEnabled ? [{ href: "/app/coach", label: "AI Coach", icon: IconSparkles }] : []),
+      ],
+    },
+  ];
+
+  if (effectiveCollapsed) {
+    return (
+      <aside className={`w-14 bg-[#1F241C] border-r border-[#2F372B] flex flex-col items-center justify-between shrink-0 select-none py-3 px-1.5 z-20 transition-all duration-300 ease-out ${isMorphing ? "opacity-60 hover:opacity-100" : running ? "opacity-75 hover:opacity-100" : ""}`}>
+        {/* Top: Expand Sidebar Button & Timer Launch */}
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            title="Expand Sidebar"
+            className="w-9 h-9 rounded-[8px] bg-[#282F24] hover:border-[#8E7AA6] text-[#B4BDB0] hover:text-[#ECEFE8] flex items-center justify-center transition-colors border border-[#3E4839]"
+          >
+            <IconLayoutSidebarLeftExpand size={16} />
+          </button>
+
+          <Link
+            href="/app/timer"
+            title="Focus Timer"
+            className="w-9 h-9 rounded-[8px] bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] flex items-center justify-center transition-colors"
+          >
+            <IconPlayerPlay size={14} className="fill-current" />
+          </Link>
+        </div>
+
+        {/* Middle: Compact Navigation Icons */}
+        <div className="flex flex-col items-center gap-1.5 overflow-y-auto max-h-[50vh] no-scrollbar pr-0.5">
+          {navigationGroups.flatMap((g) => g.items).map((item) => {
+            const isActive = item.matchExact
+              ? pathname === item.href
+              : pathname.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={item.label}
+                className={`w-9 h-9 rounded-[8px] flex items-center justify-center transition-colors ${
+                  isActive
+                    ? "bg-[#2D3628] text-[#ECEFE8] border border-[#3E4839]"
+                    : "text-[#848F7F] hover:text-[#ECEFE8] hover:bg-[#282F24]"
+                }`}
+              >
+                <Icon size={16} className={isActive ? "text-[#A794C8]" : undefined} />
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Bottom: Mona Mascot */}
+        <div title="Mona Companion">
+          <Mascot size={28} state={running ? (isBreakMode ? "rest" : "focus") : "idle"} />
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className={`w-56 bg-[#1F241C] border-r border-[#2F372B] flex flex-col shrink-0 select-none py-3 px-2.5 z-20 transition-all duration-300 ease-out ${running ? "opacity-75 hover:opacity-100" : ""}`}>
+      {/* Quick Action Button & Collapse Trigger */}
+      <div className="px-1 mb-4 flex items-center justify-between gap-1.5">
+        <Link
+          href="/app/timer"
+          className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-[8px] bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] text-[13px] font-sans font-semibold transition-colors duration-150"
+        >
+          <IconPlayerPlay size={13} className="fill-current" />
+          <span>Start Focus Block</span>
+        </Link>
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          title="Collapse Sidebar into Zen rail"
+          className="w-8 h-8 rounded-[8px] bg-[#282F24] hover:border-[#8E7AA6] text-[#B4BDB0] hover:text-[#ECEFE8] flex items-center justify-center transition-colors shrink-0 border border-[#3E4839]"
+        >
+          <IconLayoutSidebarLeftCollapse size={15} />
+        </button>
+      </div>
+
+      {/* Navigation Sections */}
+      <div className="flex-1 space-y-5 overflow-y-auto pr-1 no-scrollbar">
+        {navigationGroups.map((grp) => (
+          <div key={grp.group} className="space-y-1">
+            <span className="px-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[#848F7F] font-mono">
+              {grp.group}
+            </span>
+            <div className="space-y-0.5">
+              {grp.items.map((item) => {
+                const isActive = item.matchExact
+                  ? pathname === item.href
+                  : pathname.startsWith(item.href);
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] text-[13px] font-sans font-medium transition-colors duration-150 ${
+                      isActive
+                        ? "bg-[#2D3628] text-[#ECEFE8] border border-[#3E4839]"
+                        : "text-[#B4BDB0] hover:text-[#ECEFE8] hover:bg-[#282F24] border border-transparent"
+                    }`}
+                  >
+                    <Icon
+                      size={15}
+                      className={isActive ? "text-[#A794C8]" : "text-[#848F7F]"}
+                    />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Single Iconic Companion: Mona */}
+      <div className="mx-1 mb-2 p-2.5 rounded-[10px] bg-[#282F24] border border-[#2F372B] flex items-center gap-2.5">
+        <Mascot size={34} state={running ? (isBreakMode ? "rest" : "focus") : "idle"} />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[12px] font-semibold text-[#ECEFE8] truncate">Mona</span>
+            <span className={`w-1.5 h-1.5 rounded-full ${running ? (isBreakMode ? "bg-[#C8AE7D]" : "bg-[#98A869]") : "bg-[#848F7F]"}`} />
+          </div>
+          <p className="text-[11px] text-[#B4BDB0] truncate">
+            {running ? (isBreakMode ? "Taking a rest" : "Deep in focus") : "Desk companion"}
+          </p>
+        </div>
+      </div>
+
+      {/* Bottom Shortcuts */}
+      <div className="border-t border-[#2F372B] pt-3 px-1 space-y-1">
+        {labsEnabled && (
+          <Link
+            href="/app/rewards"
+            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] text-[13px] font-sans font-medium transition-colors ${
+              pathname === "/app/rewards"
+                ? "bg-[#2D3628] text-[#ECEFE8] border border-[#3E4839]"
+                : "text-[#B4BDB0] hover:text-[#ECEFE8] hover:bg-[#282F24] border border-transparent"
+            }`}
+          >
+            <IconGift size={15} className="text-[#C8AE7D]" />
+            <span>Rewards Store</span>
+          </Link>
+        )}
+        <Link
+          href="/app/settings"
+          className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-[8px] text-[13px] font-sans font-medium transition-colors ${
+            pathname === "/app/settings"
+              ? "bg-[#2D3628] text-[#ECEFE8] border border-[#3E4839]"
+              : "text-[#B4BDB0] hover:text-[#ECEFE8] hover:bg-[#282F24] border border-transparent"
+          }`}
+        >
+          <IconSettings size={15} className="text-[#848F7F]" />
+          <span>Settings</span>
+        </Link>
+      </div>
+    </aside>
+  );
+}
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const isHome = pathname === "/app" || pathname === "/app/";
+  const pathname = usePathname();
+  const isTimeline = pathname?.startsWith("/app/timeline");
 
   // Global Header States
   const [user, setUser] = useState<any>(null);
   const [name, setName] = useState("Adventurer");
   const [avatar, setAvatar] = useState("🧗");
-  const [isLight, setIsLight] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [equippedTheme, setEquippedTheme] = useState<string | null>(null);
-  // Use localStorage cache so returning users skip the blocking sync screen
-  const [onboardingStep, setOnboardingStep] = useState<"idle" | "wizard" | "tour" | "done">(() => {
-    if (typeof window !== "undefined" && localStorage.getItem("focura.onboarded") === "1") return "done";
-    return "idle";
+  const [morphEnabled, setMorphEnabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("focura.workspace_morph") !== "0";
+  });
+  const [labsEnabled, setLabsEnabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("focura.labs_enabled") === "1";
+  });
+
+  useEffect(() => {
+    const unsub = bus.on("labs:changed", (payload: any) => {
+      if (typeof payload?.enabled === "boolean") {
+        setLabsEnabled(payload.enabled);
+      } else if (typeof window !== "undefined") {
+        setLabsEnabled(localStorage.getItem("focura.labs_enabled") === "1");
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const handleToggleMorph = () => {
+    setMorphEnabled((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("focura.workspace_morph", next ? "1" : "0");
+      }
+      return next;
+    });
+  };
+
+  const [showWalkthrough, setShowWalkthrough] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const completed =
+      localStorage.getItem("focura.walkthrough_completed_v1") === "true" ||
+      localStorage.getItem("focura.onboarded") === "1";
+    return !completed;
   });
   const [syncing, setSyncing] = useState(() => {
-    if (typeof window !== "undefined" && localStorage.getItem("focura.onboarded") === "1") return false;
+    if (typeof window !== "undefined") {
+      const completed =
+        localStorage.getItem("focura.walkthrough_completed_v1") === "true" ||
+        localStorage.getItem("focura.onboarded") === "1";
+      if (completed) return false;
+    }
     return true;
   });
-  const [showSyncPrompt, setShowSyncPrompt] = useState(false);
-  const [pendingUser, setPendingUser] = useState<any>(null);
-
-
-
-  // Load Date
-  const currentDate = useMemo(() => {
-    return new Date().toLocaleDateString("en-US", {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  }, []);
 
   // Load User Preferences
   useEffect(() => {
+    let active = true;
+
     async function loadUser() {
       try {
         const { createClient } = await import("@/lib/supabase/client");
         const supabase = createClient();
-        const { data: { user: supabaseUser } } = await supabase.auth.getUser();
+        let { data: { user: supabaseUser } } = await supabase.auth.getUser();
+
+        if (!supabaseUser) {
+          // Check if an OAuth session was bridged from the browser
+          try {
+            const bridgeRes = await fetch("/api/auth/session-bridge");
+            const bridgeJson = await bridgeRes.json();
+            if (bridgeJson?.session) {
+              await supabase.auth.setSession(bridgeJson.session);
+              const refreshed = await supabase.auth.getUser();
+              supabaseUser = refreshed.data.user;
+            }
+          } catch {}
+        }
+
+        if (!active) return;
+
         if (supabaseUser) {
           setUser(supabaseUser);
 
@@ -94,44 +604,62 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             .eq("id", supabaseUser.id)
             .single();
 
-          if (profile) {
+          if (profile && active) {
             const profileName = profile.name || profile.username || supabaseUser.email?.split("@")[0] || "Adventurer";
             setName(profileName);
             if (profile.avatar_emoji) setAvatar(profile.avatar_emoji);
 
-            // Onboarding step — localStorage cache wins to avoid re-showing wizard
-            const alreadyOnboarded = localStorage.getItem("focura.onboarded") === "1";
+            const alreadyOnboarded =
+              localStorage.getItem("focura.walkthrough_completed_v1") === "true" ||
+              localStorage.getItem("focura.onboarded") === "1";
             if (profile.onboarding_complete || alreadyOnboarded) {
+              localStorage.setItem("focura.walkthrough_completed_v1", "true");
               localStorage.setItem("focura.onboarded", "1");
-              setOnboardingStep("done");
+              setShowWalkthrough(false);
             } else {
-              setOnboardingStep("wizard");
-            }
-
-            // Theme
-            const isProfileLight = profile.theme === "light";
-            setIsLight(isProfileLight);
-            if (isProfileLight) {
-              document.documentElement.classList.add("light-theme");
-            } else {
-              document.documentElement.classList.remove("light-theme");
+              setShowWalkthrough(true);
             }
           }
         } else {
           setUser(null);
-          setOnboardingStep("done");
+          const alreadyOnboarded =
+            localStorage.getItem("focura.walkthrough_completed_v1") === "true" ||
+            localStorage.getItem("focura.onboarded") === "1";
+          setShowWalkthrough(!alreadyOnboarded);
         }
       } catch (err) {
         console.warn("Failed to load user profile:", err);
-        setUser(null);
-        setOnboardingStep("done");
+        if (active) {
+          setUser(null);
+          const alreadyOnboarded =
+            localStorage.getItem("focura.walkthrough_completed_v1") === "true" ||
+            localStorage.getItem("focura.onboarded") === "1";
+          setShowWalkthrough(!alreadyOnboarded);
+        }
       } finally {
-        setSyncing(false);
+        if (active) setSyncing(false);
       }
     }
     loadUser();
 
-    // Load Equipped Theme from DB
+    // Listen to Supabase auth state transitions
+    let authUnsub: (() => void) | undefined;
+    void (async () => {
+      try {
+        const { createClient } = await import("@/lib/supabase/client");
+        const supabase = createClient();
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+          if (session?.user && active) {
+            setUser(session.user);
+            loadUser();
+          } else if (!session && active) {
+            setUser(null);
+          }
+        });
+        authUnsub = () => subscription.unsubscribe();
+      } catch {}
+    })();
+
     const loadEquippedTheme = async () => {
       try {
         const { createClient } = await import("@/lib/supabase/client");
@@ -157,49 +685,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     loadEquippedTheme();
 
     window.addEventListener("focura:rewards-updated", loadEquippedTheme);
-
     return () => {
+      active = false;
+      if (authUnsub) authUnsub();
       window.removeEventListener("focura:rewards-updated", loadEquippedTheme);
     };
   }, [router]);
 
-  // Handle Theme Toggle
-  const toggleTheme = (light: boolean) => {
-    setIsLight(light);
-    if (light) {
-      document.documentElement.classList.add("light-theme");
-      // Save theme to profiles table
-      void (async () => {
-        const { createClient } = await import("@/lib/supabase/client");
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          await supabase.from("profiles").update({ theme: "light" }).eq("id", user.id);
-        }
-      })();
-    } else {
-      document.documentElement.classList.remove("light-theme");
-      void (async () => {
-        const { createClient } = await import("@/lib/supabase/client");
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          await supabase.from("profiles").update({ theme: "dark" }).eq("id", user.id);
-        }
-      })();
-    }
-    bus.emit("theme:changed", { theme: light ? "light" : "dark" });
-  };
-
-  // Handle Logout
   const handleLogout = async () => {
     try {
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       await supabase.auth.signOut();
       setUser(null);
-      setUserDropdownOpen(false);
-      router.push("/");
+      router.push("/login");
     } catch (e) {
       console.error("Error signing out:", e);
     }
@@ -207,18 +706,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (syncing) {
     return (
-      <div className="min-h-screen bg-warm-bg text-warm-text font-space select-none flex flex-col items-center justify-center relative overflow-hidden">
-        {/* Background Ambient Glowing Orbs */}
-        <div className="pointer-events-none absolute -left-[10%] top-[-10%] h-[500px] w-[500px] rounded-full bg-warm-purple/8 blur-[120px] animate-pulse" style={{ animationDuration: '8s' }} />
-        <div className="pointer-events-none absolute right-[-5%] top-[15%] h-[450px] w-[450px] rounded-full bg-warm-teal/6 blur-[100px]" />
-
-        <div className="text-center space-y-6 max-w-sm px-6 z-10">
-          <div className="h-16 w-16 mx-auto rounded-full border border-warm-border flex items-center justify-center text-warm-text text-4xl shadow-lg animate-spin" style={{ animationDuration: '3s' }}>
-            ⚡
-          </div>
-          <h2 className="font-quick font-bold text-xl tracking-wider text-warm-text animate-pulse">SYNCHRONIZING DATA</h2>
-          <p className="font-quick text-sm text-warm-textMuted font-bold">Updating your tasks and focus metrics with the database...</p>
-        </div>
+      <div className="h-screen w-screen bg-[#161A14] text-[#ECEFE8] flex flex-col items-center justify-center select-none">
+        <div className="w-8 h-8 rounded-full border-2 border-[#A794C8]/25 border-t-[#A794C8] animate-spin mb-4" />
+        <h2 className="text-xs font-mono uppercase tracking-widest text-[#B4BDB0]">Launching Focura...</h2>
       </div>
     );
   }
@@ -226,240 +716,66 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <XpProvider>
       <PetProvider>
-        <TimerProvider>
-          <div className={`min-h-screen bg-warm-bg text-warm-text font-space select-none pb-20 relative overflow-hidden ${equippedTheme === "r3" ? "theme-emerald" : equippedTheme === "r7" ? "theme-sunset" : ""
-            }`}>
-            {/* Celestial animated runic backdrop & background glow orbs */}
+        <SpoonModeProvider>
+          <TimerProvider>
+          <div className={`h-screen w-screen bg-[#161A14] text-[#ECEFE8] select-none flex flex-col overflow-hidden relative ${
+            equippedTheme === "r3" ? "theme-emerald" : equippedTheme === "r7" ? "theme-sunset" : ""
+          }`}>
+            {/* Crisp Cool-Obsidian Ambient Lighting */}
             <CelestialBackground />
 
-            {/* ── GLOBAL TOP NAV ── */}
-            <header className="border-b border-warm-border bg-warm-bg/70 backdrop-blur-md sticky top-0 z-40">
-              <div className="mx-auto max-w-[1400px] flex items-center justify-between px-8 py-5">
-                <div className="flex items-center gap-8">
-                  <Link href="/app" className="group font-quick font-bold text-xl tracking-wider text-[#f5efe8]">
-                    focura<span className="text-warm-amber">.</span>
-                  </Link>
+            {/* Desktop Draggable Top Titlebar */}
+            <DesktopTitleBar
+              user={user}
+              name={name}
+              avatar={avatar}
+              handleLogout={handleLogout}
+              morphEnabled={morphEnabled}
+              onToggleMorph={handleToggleMorph}
+              labsEnabled={labsEnabled}
+            />
 
-                  {/* Pill Navigation Tab Group */}
-                  <nav className="flex items-center gap-1.5 rounded-full bg-warm-surface2 border border-warm-border p-1.5 relative overflow-x-auto max-w-full no-scrollbar">
-                    {[
-                      { href: "/app", label: "📊 Dashboard" },
-                      { href: "/app/tasks", label: "📋 Tasks" },
-                      { href: "/app/timer", label: "⏱️ Focus Timer" },
-                      { href: "/app/timeline", label: "📅 Timeline" },
-                      {
-                        href: "/app/paths",
-                        label: "🛡️ Progression",
-                        activePaths: ["/app/paths", "/app/contracts"]
-                      },
-                      { href: "/app/memory", label: "🧠 Focus Memory" },
-                      { href: "/app/music", label: "🎵 Focus Music" },
-                    ].map(tab => {
-                      const active = tab.activePaths
-                        ? tab.activePaths.includes(pathname)
-                        : pathname === tab.href;
-                      return (
-                        <Link
-                          key={tab.label}
-                          href={tab.href}
-                          className={`rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-quick font-bold transition duration-200 shrink-0 ${active
-                            ? "bg-warm-surface text-warm-text shadow-sm"
-                            : "text-warm-textMuted hover:text-warm-text"
-                            }`}
-                        >
-                          {tab.label}
-                        </Link>
-                      );
-                    })}
-                  </nav>
+            {/* Desktop Workspace Body: Dark Sage Sidebar (#1F241C) + Deep Forest Canvas (#161A14) */}
+            <div className="flex flex-1 h-[calc(100vh-44px)] w-full overflow-hidden relative z-10">
+              <DesktopSidebar morphEnabled={morphEnabled} labsEnabled={labsEnabled} />
+
+              {/* Main Content Viewport */}
+              <main
+                className={
+                  isTimeline
+                    ? "flex-1 h-full overflow-hidden p-0 relative bg-[#161A14]"
+                    : "flex-1 h-full overflow-y-auto px-8 py-7 relative bg-[#161A14]"
+                }
+              >
+                <div className={isTimeline ? "h-full w-full" : "max-w-[1360px] mx-auto"}>
+                  {children}
                 </div>
+              </main>
+            </div>
 
-                {/* User Dropdown Section */}
-                <div className="relative">
-                  <button
-                    onClick={() => setUserDropdownOpen(prev => !prev)}
-                    className={`h-10 w-10 rounded-full border bg-warm-surface2/60 flex items-center justify-center text-warm-text hover:border-warm-amber/40 hover:scale-105 transition ${userDropdownOpen ? "border-warm-amber/60 ring-1 ring-warm-amber/35" : "border-warm-border"
-                      }`}
-                    title="User Menu"
-                    type="button"
-                  >
-                    <IconUser size={18} />
-                  </button>
-
-                  {userDropdownOpen && (
-                    <div className="absolute top-[48px] right-0 bg-warm-surface border border-warm-border rounded-2xl p-4 shadow-2xl w-64 space-y-4 z-50 animate-fade-in text-left">
-                      {/* Adventure / Profile Section */}
-                      <div className="flex items-center gap-3 border-b border-warm-border pb-3">
-                        <span className="text-2xl shrink-0">{avatar}</span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-warm-cream truncate">
-                            {name} {!user && <span className="text-[10px] text-warm-amber font-mono ml-1 font-normal">(Demo)</span>}
-                          </p>
-                          <div className="mt-0.5">
-                            <UserTitleBadge />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Date & Info */}
-                      <div className="space-y-2 text-xs text-warm-textMuted font-space">
-                        <div className="flex items-center gap-1.5">
-                          <IconCalendar size={14} className="text-warm-amber" />
-                          <span>{currentDate}</span>
-                        </div>
-                      </div>
-
-                      {/* Action links */}
-                      <div className="space-y-1 font-space">
-                        {/* Statistics link */}
-                        <Link
-                          href="/app/stats"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 w-full rounded-xl px-3 py-2 text-xs font-bold text-warm-textMuted hover:bg-white/5 hover:text-warm-text transition animate-fade-in"
-                        >
-                          <IconChartBar size={14} className="text-warm-teal" />
-                          Statistics
-                        </Link>
-
-                        {/* Rewards link */}
-                        <Link
-                          href="/app/rewards"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 w-full rounded-xl px-3 py-2 text-xs font-bold text-warm-textMuted hover:bg-white/5 hover:text-warm-text transition animate-fade-in"
-                        >
-                          <IconGift size={14} className="text-warm-purple" />
-                          Rewards
-                        </Link>
-
-                        {/* Settings link */}
-                        <Link
-                          href="/app/settings"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 w-full rounded-xl px-3 py-2 text-xs font-bold text-warm-textMuted hover:bg-white/5 hover:text-warm-text transition"
-                        >
-                          <IconSettings size={14} className="text-warm-amber" />
-                          Settings
-                        </Link>
-
-                        {/* Login or Logout link */}
-                        {user ? (
-                          <button
-                            onClick={handleLogout}
-                            className="flex items-center gap-2.5 w-full rounded-xl px-3 py-2 text-xs font-bold text-warm-textMuted hover:bg-white/5 hover:text-warm-text transition text-left"
-                            type="button"
-                          >
-                            <IconUser size={14} className="text-[#ea580c]" />
-                            Logout
-                          </button>
-                        ) : (
-                          <Link
-                            href="/login"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 w-full rounded-xl px-3 py-2 text-xs font-bold text-warm-textMuted hover:bg-white/5 hover:text-warm-text transition"
-                          >
-                            <IconUser size={14} className="text-warm-teal" />
-                            Login
-                          </Link>
-                        )}
-                      </div>
-
-                      <div className="h-px bg-warm-border" />
-
-                      {/* Theme Selector */}
-                      <div className="space-y-2 font-space">
-                        <span className="text-[10px] font-mono uppercase tracking-widest text-warm-textMuted">Theme</span>
-                        <div className="space-y-1">
-                          {/* Warm Option */}
-                          <button
-                            onClick={() => {
-                              toggleTheme(true);
-                              setUserDropdownOpen(false);
-                            }}
-                            className={`flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-xs font-bold transition duration-200 ${isLight
-                              ? "bg-warm-amber/10 border border-warm-amber/30 text-warm-text"
-                              : "text-warm-textMuted hover:bg-white/5 hover:text-warm-text border border-transparent"
-                              }`}
-                            type="button"
-                          >
-                            <span
-                              className="h-5 w-5 rounded-full border border-black/10 shrink-0 shadow-inner"
-                              style={{ background: "#C4C3B6" }}
-                            />
-                            <div className="text-left">
-                              <span className="block">Warm</span>
-                              <span className="text-[9px] font-normal opacity-60">Sage putty · #C4C3B6</span>
-                            </div>
-                            {isLight && (
-                              <span className="ml-auto text-warm-amber text-sm">✓</span>
-                            )}
-                          </button>
-
-                          {/* Dark Option */}
-                          <button
-                            onClick={() => {
-                              toggleTheme(false);
-                              setUserDropdownOpen(false);
-                            }}
-                            className={`flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-xs font-bold transition duration-200 ${!isLight
-                              ? "bg-warm-amber/10 border border-warm-amber/30 text-warm-text"
-                              : "text-warm-textMuted hover:bg-white/5 hover:text-warm-text border border-transparent"
-                              }`}
-                            type="button"
-                          >
-                            <span
-                              className="h-5 w-5 rounded-full border border-white/10 shrink-0 shadow-inner"
-                              style={{ background: "#151210" }}
-                            />
-                            <div className="text-left">
-                              <span className="block">Dark</span>
-                              <span className="text-[9px] font-normal opacity-60">Warm Cocoa · #151210</span>
-                            </div>
-                            {!isLight && (
-                              <span className="ml-auto text-warm-amber text-sm">✓</span>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Sub-navigation for Progression */}
-              {["/app/paths", "/app/contracts"].includes(pathname) && (
-                <div className="border-t border-warm-border/40 bg-warm-surface2/30 py-2.5 px-8 flex justify-center gap-6 text-xs font-quick font-bold animate-fade-in">
-                  <Link href="/app/paths" className={`transition duration-150 flex items-center gap-1 ${pathname === "/app/paths" ? "text-warm-amber" : "text-warm-textMuted hover:text-warm-text"}`}>
-                    🛣️ Mastery Paths
-                  </Link>
-                  <span className="text-warm-border/60">|</span>
-                  <Link href="/app/contracts" className={`transition duration-150 flex items-center gap-1 ${pathname === "/app/contracts" ? "text-warm-amber" : "text-warm-textMuted hover:text-warm-text"}`}>
-                    🤝 Consistency Contracts
-                  </Link>
-                </div>
-              )}
-            </header>
-
-            {/* ── MAIN CONTENT AREA ── */}
-            <main className="mx-auto max-w-[1400px] px-6 py-10 relative z-10">
-              {children}
-            </main>
-
-            {/* Global Floating Companion */}
-            <PetCompanion />
+            {/* Overlay Systems */}
             <FloatingTimerOverlay />
             <FloatingAICoach />
             <RewardOverlay />
+            <DistractionInterventionModal />
+            <AbsenceReturnModal />
           </div>
 
-          {/* Onboarding Flow */}
-          {onboardingStep === "wizard" && (
-            <SetupWizard onComplete={() => setOnboardingStep("tour")} />
-          )}
-          {onboardingStep === "tour" && (
-            <OnboardingTour onComplete={() => setOnboardingStep("done")} />
+          {/* Single Unified Professional Walkthrough (Shown once on initial setup) */}
+          {showWalkthrough && (
+            <ProfessionalWalkthrough
+              initialName={name}
+              initialAvatar={avatar}
+              onUpdateUser={(newName, newAvatar) => {
+                setName(newName);
+                setAvatar(newAvatar);
+              }}
+              onComplete={() => setShowWalkthrough(false)}
+            />
           )}
         </TimerProvider>
-      </PetProvider>
-    </XpProvider>
+      </SpoonModeProvider>
+    </PetProvider>
+  </XpProvider>
   );
 }

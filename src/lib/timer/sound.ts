@@ -5,6 +5,19 @@
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private ambient: { osc: OscillatorNode; gain: GainNode } | null = null;
+  private masterVolume: number = 0.7;
+
+  setAmbientVolume(vol: number) {
+    this.masterVolume = Math.max(0, Math.min(1, vol));
+    if (this.ambient && this.ctx) {
+      const targetGain = 0.15 * this.masterVolume;
+      this.ambient.gain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.1);
+    }
+  }
+
+  getAmbientVolume(): number {
+    return this.masterVolume;
+  }
 
   private ensure(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -26,8 +39,9 @@ class SoundEngine {
     const gain = ctx.createGain();
     osc.type = "sine";
     osc.frequency.value = freq;
+    const effectiveVol = vol * this.masterVolume;
     gain.gain.setValueAtTime(0, ctx.currentTime + at);
-    gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + at + 0.03);
+    gain.gain.linearRampToValueAtTime(effectiveVol, ctx.currentTime + at + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + dur);
     osc.connect(gain).connect(ctx.destination);
     osc.start(ctx.currentTime + at);
@@ -44,6 +58,28 @@ class SoundEngine {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.note(f, i * 0.15, 0.5, 0.14));
   }
 
+  /** Gentle 2-note meditation bowl chime for the 50% halfway mark. */
+  halfwayChime() {
+    this.note(528, 0, 0.6, 0.1);
+    this.note(660, 0.18, 0.7, 0.08);
+  }
+
+  /** Soft 432Hz ambient pulse for the 5-minute landing horizon. */
+  landingHorizonPulse() {
+    this.note(432, 0, 0.8, 0.08);
+  }
+
+  /** Urgent pulsing alert for 30s remaining in Challenge Mode pause countdown. */
+  urgentWarning() {
+    this.note(880, 0, 0.1, 0.18);
+    this.note(740, 0.12, 0.15, 0.2);
+  }
+
+  /** Minor descending collapse sting when Challenge Mode progress is wiped. */
+  collapseSting() {
+    [440, 415.3, 370, 311.1].forEach((f, i) => this.note(f, i * 0.14, 0.45, 0.22));
+  }
+
   startAmbient(freq: number) {
     const ctx = this.ensure();
     if (!ctx || this.ambient) return;
@@ -52,7 +88,8 @@ class SoundEngine {
     osc.type = "triangle";
     osc.frequency.value = freq;
     gain.gain.value = 0;
-    gain.gain.linearRampToValueAtTime(0.02, ctx.currentTime + 2);
+    const targetGain = 0.15 * this.masterVolume;
+    gain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 2);
     osc.connect(gain).connect(ctx.destination);
     osc.start();
     this.ambient = { osc, gain };

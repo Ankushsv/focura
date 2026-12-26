@@ -26,19 +26,19 @@ export default function Vessel({
   if (mini) {
     const activeColors =
       theme === "jungle"
-        ? (["#15803d", "#22c55e"] as [string, string])
+        ? (["#2D3628", "#98A869"] as [string, string])
         : theme === "future"
-        ? (["#06b6d4", "#8b5cf6"] as [string, string])
+        ? (["#5C728E", "#A794C8"] as [string, string])
         : theme === "hourglass"
-        ? (["#78350f", "#d97706"] as [string, string])
+        ? (["#78350f", "#C8AE7D"] as [string, string])
         : colors;
     const activeGlow =
       theme === "jungle"
-        ? "#22c55e"
+        ? "#98A869"
         : theme === "future"
-        ? "#06b6d4"
+        ? "#5C728E"
         : theme === "hourglass"
-        ? "#d97706"
+        ? "#C8AE7D"
         : glow;
 
     return (
@@ -65,19 +65,19 @@ export default function Vessel({
   const isHourglass = theme === "hourglass";
 
   const themeColors: [string, string] = isJungle
-    ? ["#14532d", "#22c55e"]
+    ? ["#2D3628", "#98A869"]
     : isFuture
-    ? ["#0891b2", "#8b5cf6"]
+    ? ["#5C728E", "#A794C8"]
     : isHourglass
-    ? ["#78350f", "#f59e0b"]
+    ? ["#78350f", "#C8AE7D"]
     : colors;
 
   const themeGlow = isJungle
-    ? "#22c55e"
+    ? "#98A869"
     : isFuture
-    ? "#06b6d4"
+    ? "#5C728E"
     : isHourglass
-    ? "#f59e0b"
+    ? "#C8AE7D"
     : glow;
 
   // Hourglass sand levels logic (0 to 42 units inside the 120x120 viewBox)
@@ -209,11 +209,11 @@ export default function Vessel({
       {isFuture && (
         <div className="absolute inset-0 flex items-center justify-center">
           {/* Viewfinder Target Brackets */}
-          <div className="absolute -inset-3 border border-cyan-500/10 rounded-2xl pointer-events-none">
-            <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-cyan-500/50" />
-            <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-cyan-500/50" />
-            <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-cyan-500/50" />
-            <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-cyan-500/50" />
+          <div className="absolute -inset-3 border border-[#5C728E]/10 rounded-2xl pointer-events-none">
+            <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[#5C728E]/50" />
+            <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#5C728E]/50" />
+            <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-[#5C728E]/50" />
+            <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-[#5C728E]/50" />
           </div>
 
           {/* Concentric rotating tech circles */}
@@ -223,7 +223,7 @@ export default function Vessel({
               cy={size / 2}
               r={size / 2 - 8}
               fill="none"
-              stroke="rgba(6, 182, 212, 0.4)"
+              stroke="rgba(92, 114, 142, 0.4)"
               strokeWidth="2"
               strokeDasharray="100 40 10 40"
               className="cyber-cw"
@@ -233,7 +233,7 @@ export default function Vessel({
               cy={size / 2}
               r={size / 2 - 14}
               fill="none"
-              stroke="rgba(139, 92, 246, 0.3)"
+              stroke="rgba(167, 148, 200, 0.3)"
               strokeWidth="1.5"
               strokeDasharray="25 15 50 10"
               className="cyber-ccw"
@@ -241,35 +241,35 @@ export default function Vessel({
             {/* Viewfinder Crosshair Ticks */}
             {[0, 90, 180, 270].map((angle, idx) => (
               <g key={idx} transform={`translate(${size / 2}, ${size / 2}) rotate(${angle}) translate(0, ${-(size / 2 - 6)})`}>
-                <line x1="-6" y1="0" x2="6" y2="0" stroke="#06b6d4" strokeWidth="2" />
-                <line x1="0" y1="0" x2="0" y2="6" stroke="#06b6d4" strokeWidth="1" />
+                <line x1="-6" y1="0" x2="6" y2="0" stroke="#5C728E" strokeWidth="2" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#5C728E" strokeWidth="1" />
               </g>
             ))}
           </svg>
 
           {/* Fusion Core Hologram cylinder */}
           <div
-            className="absolute inset-0 overflow-hidden rounded-full border border-cyan-500/25 bg-slate-950/50"
-            style={{ boxShadow: `0 0 50px rgba(6, 182, 212, 0.15), inset 0 0 25px rgba(6, 182, 212, 0.08)` }}
+            className="absolute inset-0 overflow-hidden rounded-full border border-[#5C728E]/25 bg-slate-950/50"
+            style={{ boxShadow: `0 0 50px rgba(92, 114, 142, 0.15), inset 0 0 25px rgba(92, 114, 142, 0.08)` }}
           >
             {/* Cyber Grid backdrop */}
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(6,182,212,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(6,182,212,0.04)_1px,transparent_1px)] bg-[size:12px_12px]" />
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(92,114,142,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(92,114,142,0.06)_1px,transparent_1px)] bg-[size:12px_12px]" />
 
             {/* Glowing Energy core level */}
             <div
               className="absolute inset-x-0 bottom-0 transition-[height] duration-1000 ease-out"
               style={{
                 height: `${Math.min(progress, 100)}%`,
-                background: `linear-gradient(0deg, rgba(139, 92, 246, 0.35) 0%, rgba(6, 182, 212, 0.6) 100%)`,
-                borderTop: "2px solid #06b6d4",
-                boxShadow: "0 0 25px rgba(6, 182, 212, 0.4)",
+                background: `linear-gradient(0deg, rgba(167, 148, 200, 0.35) 0%, rgba(92, 114, 142, 0.6) 100%)`,
+                borderTop: "2px solid #5C728E",
+                boxShadow: "0 0 25px rgba(92, 114, 142, 0.35)",
               }}
             >
               {/* Horizontal scanline overlays */}
               <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.1)_50%,transparent_50%)] bg-[size:100%_4px]" />
               {/* Spark particles */}
-              <div className="absolute top-0 left-[15%] w-8 h-[2px] bg-cyan-300 animate-pulse" />
-              <div className="absolute top-0 right-[25%] w-12 h-[2px] bg-violet-400 animate-pulse" style={{ animationDelay: "0.4s" }} />
+              <div className="absolute top-0 left-[15%] w-8 h-[2px] bg-[#5C728E]" />
+              <div className="absolute top-0 right-[25%] w-12 h-[2px] bg-[#A794C8]" style={{ animationDelay: "0.4s" }} />
             </div>
           </div>
         </div>
@@ -298,7 +298,7 @@ export default function Vessel({
               </linearGradient>
               <linearGradient id="gold-accent" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="#b45309" />
-                <stop offset="50%" stopColor="#fbbf24" />
+                <stop offset="50%" stopColor="#C8AE7D" />
                 <stop offset="100%" stopColor="#78350f" />
               </linearGradient>
               <linearGradient id="sand-gradient" x1="0" y1="0" x2="0" y2="1">
@@ -344,7 +344,7 @@ export default function Vessel({
                 cy={102 - bottomSandHeight}
                 rx="6"
                 ry="3"
-                fill="#f59e0b"
+                fill="#C8AE7D"
                 opacity="0.8"
                 clipPath="url(#bottom-sand-clip)"
               />
@@ -378,7 +378,7 @@ export default function Vessel({
                 y1="60"
                 x2="60"
                 y2={Math.min(100, 102 - bottomSandHeight)}
-                stroke="#f59e0b"
+                stroke="#C8AE7D"
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
                 className="sand-flow-line"
@@ -434,9 +434,9 @@ export default function Vessel({
       <div className="absolute inset-0 flex flex-col items-center justify-center select-none pointer-events-none z-20">
         <span
           className={`font-black drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] tabular-nums transition-all duration-300 ${
-            isFuture ? "text-7xl font-mono text-cyan-400 tracking-tight" : "text-7xl text-[#f5efe8]"
+            isFuture ? "text-7xl font-mono text-[#5C728E] tracking-tight" : "text-7xl text-[#ECEFE8]"
           }`}
-          style={isFuture ? { textShadow: "0 0 10px rgba(6,182,212,0.6)" } : undefined}
+          style={isFuture ? { textShadow: "0 0 10px rgba(92,114,142,0.5)" } : undefined}
         >
           {Math.round(progress)}%
         </span>
@@ -444,12 +444,12 @@ export default function Vessel({
           <span
             className={`font-bold mt-1.5 drop-shadow-[0_1.5px_6px_rgba(0,0,0,0.85)] tracking-widest ${
               isFuture
-                ? "text-xs font-mono text-violet-400 uppercase"
+                ? "text-xs font-mono text-[#A794C8] uppercase"
                 : isHourglass
-                ? "text-xs font-serif text-amber-100/80 uppercase"
-                : "text-sm font-mono text-[#f5efe8]/70"
+                ? "text-xs font-serif text-[#C8AE7D]/80 uppercase"
+                : "text-sm font-mono text-[#ECEFE8]/70"
             }`}
-            style={isFuture ? { textShadow: "0 0 8px rgba(139,92,246,0.6)" } : undefined}
+            style={isFuture ? { textShadow: "0 0 8px rgba(167,148,200,0.5)" } : undefined}
           >
             {timeLabel}
           </span>

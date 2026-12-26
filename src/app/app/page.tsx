@@ -11,6 +11,7 @@ import { useMorningBriefing } from "@/hooks/useMorningBriefing";
 import { levelProgress } from "@/lib/xp/levels";
 import { fireConfetti } from "@/lib/confetti";
 import { bus } from "@/lib/events";
+import { dedupeSessions, getLocalDateKey, getSessionLocalDateKey } from "@/lib/sessions";
 import type { Task, Energy } from "@/lib/tasks/types";
 import { CATEGORY_ICONS } from "@/lib/paths/types";
 import DayVessel from "@/components/dashboard/DayVessel";
@@ -18,6 +19,7 @@ import RitualOverlay from "@/components/ritual/RitualOverlay";
 import { useStuckDetection } from "@/hooks/useStuckDetection";
 import { logUserEvent } from "@/lib/userEvents";
 import { useTimer } from "@/components/providers/TimerProvider";
+import Mascot from "@/components/pet/Mascot";
 
 // Daily Quotes Pool
 const QUOTES = [
@@ -201,20 +203,27 @@ function DashboardInner() {
             })));
           }
 
-          // 3. Load Sessions
+          // 3. Load Sessions (deduplicated)
           const { data: dbSessions } = await supabase
             .from("sessions")
             .select("*")
             .eq("user_id", supabaseUser.id);
           if (dbSessions) {
-            setSessions(dbSessions.map((s: any) => ({
-              id: s.id,
-              taskId: s.task_id,
-              taskTitle: s.task_title || "Free focus",
-              plannedMinutes: s.planned_minutes,
-              actualMinutes: s.actual_minutes,
-              endedAt: s.ended_at ? new Date(s.ended_at).getTime() : Date.now(),
-            })));
+            setSessions(
+              dedupeSessions(
+                dbSessions.map((s: any) => ({
+                  id: String(s.id),
+                  taskId: s.task_id,
+                  taskTitle: s.task_title || "Free focus",
+                  plannedMinutes: s.planned_minutes,
+                  actualMinutes: s.actual_minutes,
+                  startedAt: s.started_at ? new Date(s.started_at).getTime() : undefined,
+                  endedAt: s.ended_at ? new Date(s.ended_at).getTime() : Date.now(),
+                  status: s.status || "completed",
+                  lostMinutes: s.lost_minutes ?? 0,
+                }))
+              )
+            );
           }
 
           // 4. Load Mastery Paths with nodes
@@ -332,12 +341,12 @@ function DashboardInner() {
     }
   };
 
-  // Today's Completed Focus Sessions (endedAt is timestamp of today)
+  // Today's Completed/Aborted Focus Sessions (attributed to start date so overnight sessions count on start day)
   const todaySessions = useMemo(() => {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const startMs = todayStart.getTime();
-    return sessions.filter(s => s.endedAt >= startMs);
+    const todayKey = getLocalDateKey();
+    return sessions.filter(
+      (s) => s.status !== "cancelled" && getSessionLocalDateKey(s) === todayKey
+    );
   }, [sessions]);
 
   const todayCount = todaySessions.length;
@@ -441,11 +450,11 @@ function DashboardInner() {
     const currentHour = now.getHours() + now.getMinutes() / 60;
     const remainingDayHours = Math.max(0, sleepHour - currentHour);
     
-    // Focus sessions actual minutes focused today
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const startMs = todayStart.getTime();
-    const todaySess = sessions.filter(s => s.endedAt >= startMs);
+    // Focus sessions actual minutes focused today (attributed to start date)
+    const todayKey = getLocalDateKey();
+    const todaySess = sessions.filter(
+      (s) => s.status !== "cancelled" && getSessionLocalDateKey(s) === todayKey
+    );
     const timeSpentMinutes = todaySess.reduce((sum: number, s: any) => sum + (s.actualMinutes || 0), 0);
     const spentHours = timeSpentMinutes / 60;
     
@@ -522,14 +531,14 @@ function DashboardInner() {
       }
     }
     if (todayCount >= focusGoal) return "Goal achieved! We're legendary today! 🏆";
-    if (activeTasks.length === 0) return "Quests cleared! Rest up, partner ☕";
+    if (activeTasks.length === 0) return "Tasks cleared! Rest up.";
     if (petStats.energy < 30) return "A bit tired, but ready whenever you are 💤";
     return "Ready when you are — I'm here 🔥";
   }, [todayCount, activeTasks.length, petStats.energy, focusGoal, todayTasks, tomorrowTasks]);
 
-  // Small solid dot color per priority (replaces emoji indicators)
+  // Small solid dot color per priority (focura_design_system.md earthy semantic tones)
   const priorityColor = (p: string) =>
-    p === "critical" ? "#f43f5e" : p === "high" ? "#f97316" : "#38bdf8";
+    p === "critical" ? "#D4846A" : p === "high" ? "#C8AE7D" : "#5C728E";
 
   const theOneThing = useMemo(() => {
     // 1. Session active
@@ -588,7 +597,7 @@ function DashboardInner() {
       )}
     </AnimatePresence>
 
-    <div className={`mx-auto max-w-[1400px] w-full px-4 sm:px-8 py-3 space-y-6 animate-fade-in transition-opacity duration-500 ${showRitual ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
+    <div className={`mx-auto max-w-[1400px] w-full space-y-6 animate-fade-in transition-opacity duration-500 ${showRitual ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
 
       {/* ── Morning Briefing Modal ── */}
       <MorningBriefingModal
@@ -600,129 +609,115 @@ function DashboardInner() {
         availableFocusHours={availableFocusHours}
       />
 
-      {/* ── The One Thing Strip ── */}
-      {theOneThing && (
-        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border border-realm-border bg-warm-surface/20 px-5 py-3.5 rounded-xl backdrop-blur-sm animate-fade-in relative z-20">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-realm-gold animate-pulse shrink-0" />
-            <p className="text-xs font-bold text-warm-text tracking-wide uppercase font-space mr-1 shrink-0">
-              The One Thing
-            </p>
-            <span className="text-warm-border/60 hidden sm:inline">|</span>
-            <p className="text-sm text-warm-text font-medium truncate">
-              {theOneThing.text}
-            </p>
-          </div>
-          <Link
-            href={theOneThing.href}
-            className="self-start sm:self-auto rounded-lg border border-realm-border/80 hover:border-realm-gold hover:text-realm-gold text-warm-text px-4 py-1.5 text-xs font-bold transition-all duration-200 shrink-0 font-quick"
-          >
-            {theOneThing.btnText}
-          </Link>
-        </div>
-      )}
-
       {/* ── TOP BAR: greeting + date + level ── */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 animate-card-rise">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-warm-textMuted">
+          <p className="text-[12px] font-mono font-normal uppercase tracking-[0.04em] text-[#848F7F]">
             {currentDate}
           </p>
-          <h1 className="font-space text-2xl sm:text-3xl font-bold text-warm-text tracking-tight">
-            {greetingLabel}, <span className="bg-gradient-to-r from-warm-amber to-warm-cream bg-clip-text text-transparent">{name}</span>
+          <h1 className="font-display text-[28px] leading-[36px] font-semibold text-[#ECEFE8] tracking-[-0.025em]">
+            {greetingLabel}, <span className="text-[#D6C7EB]">{name}</span>
           </h1>
         </div>
 
         {/* Level chip */}
-        <div className="flex items-center gap-3 bg-warm-surface/60 backdrop-blur-md border border-warm-border rounded-xl px-4 py-2.5 shrink-0 shadow-md">
+        <div className="flex items-center gap-3 bg-[#1F241C] border border-[#2F372B] rounded-[12px] px-4 py-2.5 shrink-0">
           <div className="relative h-10 w-10 shrink-0 flex items-center justify-center">
             <svg className="absolute inset-0 h-full w-full" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="16" fill="none" stroke="var(--color-warm-border)" strokeWidth="2.5" />
+              <circle cx="18" cy="18" r="16" fill="none" stroke="#282F24" strokeWidth="2.5" />
               <circle
                 cx="18"
                 cy="18"
                 r="16"
                 fill="none"
-                stroke="var(--color-warm-amber)"
+                stroke="#C8AE7D"
                 strokeWidth="2.5"
                 strokeDasharray="100"
                 strokeDashoffset={100 - pct}
                 strokeLinecap="round"
-                className="transition-all duration-1000 ease-out"
+                className="transition-all duration-500 ease-out"
                 style={{ transform: "rotate(-90deg)", transformOrigin: "18px 18px" }}
               />
             </svg>
-            <span className="text-xs font-mono font-bold text-warm-amber">{level}</span>
+            <span className="text-xs font-mono font-medium text-[#C8AE7D] tabular-nums">{level}</span>
           </div>
           <div className="leading-tight">
-            <p className="text-xs font-semibold text-warm-text">Level {level}</p>
-            <p className="text-[11px] text-warm-textMuted mt-0.5">{pct}% · {totalXp} XP</p>
+            <p className="text-[13px] font-semibold text-[#ECEFE8]">Level {level}</p>
+            <p className="text-[12px] font-mono text-[#848F7F] mt-0.5 tabular-nums">{pct}% · {totalXp} XP</p>
           </div>
         </div>
       </header>
 
       {/* ── MAIN + SIDEBAR GRID ── */}
-      <div className="grid gap-6 grid-cols-1 lg:grid-cols-12">
+      <div className="grid gap-4 grid-cols-1 lg:grid-cols-12">
 
         {/* ── MAIN COLUMN (focal point) ── */}
-        <div className="col-span-12 lg:col-span-8 space-y-6">
+        <div className="col-span-12 lg:col-span-8 space-y-4">
 
-          {/* Focus next — the single clear thing to do */}
-          <section className="relative overflow-hidden time-pausing-card rounded-2xl p-5 sm:p-6 space-y-4 animate-card-rise" style={{ animationDelay: "0.05s" }}>
-            <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-warm-amber/10 blur-3xl" />
+          {/* Focus next — Section 5.2 Hero Card */}
+          <section
+            className="relative overflow-hidden rounded-[12px] border border-[#3E4839] p-6 space-y-4"
+            style={{ background: "linear-gradient(135deg, #242B20 0%, #1F241C 65%)" }}
+          >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-warm-amber">
-                Focus next
+              <p className="text-[12px] font-sans font-semibold uppercase tracking-[0.06em] text-[#D6C7EB]">
+                Focus Next
               </p>
               {recommendedMission && (
-                <span className="text-xs font-mono text-warm-textMuted">
+                <span className="text-[12px] font-mono text-[#848F7F] tabular-nums">
                   ~{recommendedMission.calibrated_estimate ?? recommendedMission.estimated_minutes ?? 30} min
                 </span>
               )}
             </div>
 
             {recommendedMission ? (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: priorityColor(recommendedMission.priority) }}
-                    />
-                    <h2 className="font-space text-lg sm:text-2xl font-bold text-warm-text truncate">
-                      {recommendedMission.title}
-                    </h2>
-                  </div>
-
-                  <Link
-                    href={`/app/timer?task=${recommendedMission.id}`}
-                    className="group relative flex items-center justify-center gap-2 overflow-hidden bg-warm-amber text-warm-bg font-quick font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl text-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] shrink-0 shadow-md"
-                  >
-                    Start focus →
-                  </Link>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="h-2 w-2 rounded-full bg-[#A794C8] shrink-0" />
+                  <h2 className="font-display text-[24px] leading-[32px] font-semibold text-[#ECEFE8] tracking-[-0.02em] truncate">
+                    {recommendedMission.title}
+                  </h2>
                 </div>
+
+                <Link
+                  href={`/app/timer?task=${recommendedMission.id}`}
+                  className="flex items-center justify-center gap-2 bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] font-sans font-semibold text-[13px] px-[18px] py-[10px] rounded-[8px] transition-colors duration-150 shrink-0"
+                >
+                  Start focus →
+                </Link>
               </div>
             ) : (
               <div className="py-3 text-center">
-                <p className="text-warm-textMuted text-xs sm:text-sm">Nothing queued right now. You're all caught up.</p>
+                <p className="text-[#B4BDB0] text-[14px]">Nothing queued right now. You&apos;re all caught up.</p>
               </div>
             )}
           </section>
 
-          {/* Tasks list */}
-          <section className="time-pausing-card rounded-2xl p-4 sm:p-5 space-y-3 animate-card-rise" style={{ animationDelay: "0.1s" }}>
+          {/* Tasks list — Section 5.3 */}
+          <section className="rounded-[12px] border border-[#2F372B] bg-[#1F241C] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-space font-semibold text-base sm:text-lg text-warm-text">Tasks</h2>
-              <Link href="/app/tasks" className="text-xs sm:text-sm text-warm-amber hover:underline font-medium">
-                View all →
-              </Link>
+              <h2 className="font-sans font-semibold text-[16px] leading-[24px] text-[#ECEFE8] tracking-[-0.01em]">
+                Tasks
+              </h2>
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/app/tasks?spotlight=true"
+                  className="text-[12px] font-sans font-semibold text-[#D6C7EB] bg-[rgba(167,148,200,0.12)] hover:bg-[rgba(167,148,200,0.2)] px-3 py-1 rounded-full border border-[#A794C8]/30 transition-colors"
+                  title="Open ADHD Tunnel Vision Spotlight Mode"
+                >
+                  Spotlight
+                </Link>
+                <Link href="/app/tasks" className="text-[13px] text-[#D6C7EB] hover:underline font-medium">
+                  View all →
+                </Link>
+              </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {activeTasks.length === 0 ? (
-                <div className="border border-dashed border-warm-border bg-warm-surface2/30 rounded-xl p-6 text-center">
-                  <p className="text-xs text-warm-textMuted">No active tasks right now.</p>
-                  <Link href="/app/tasks" className="text-xs text-warm-amber underline font-medium mt-1.5 inline-block">
+                <div className="border border-dashed border-[#2F372B] bg-[#282F24]/50 rounded-[10px] p-6 text-center">
+                  <p className="text-[13px] text-[#B4BDB0]">No active tasks right now.</p>
+                  <Link href="/app/tasks" className="text-[13px] text-[#D6C7EB] underline font-medium mt-1.5 inline-block">
                     Create your first task
                   </Link>
                 </div>
@@ -732,23 +727,25 @@ function DashboardInner() {
                   return (
                     <div
                       key={task.id}
-                      className="group flex items-center justify-between gap-3 border border-warm-border/60 bg-warm-surface2/40 rounded-xl p-3 transition-all duration-200 hover:border-warm-amber/30 hover:bg-warm-surface2/70"
+                      className="group flex items-center justify-between gap-3 border border-[#2F372B] bg-[#282F24] hover:border-[#3E4839] rounded-[10px] px-4 py-3.5 transition-colors duration-150"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          className="h-2 w-2 rounded-full shrink-0"
                           style={{ backgroundColor: priorityColor(task.priority) }}
                         />
                         <div className="min-w-0">
-                          <h4 className="font-medium text-xs sm:text-sm text-warm-text truncate">{task.title}</h4>
-                          <span className="text-[11px] text-warm-textMuted block truncate mt-0.5">
+                          <h4 className="font-sans font-medium text-[14px] leading-[20px] text-[#ECEFE8] truncate">
+                            {task.title}
+                          </h4>
+                          <span className="text-[12px] font-mono text-[#848F7F] block truncate mt-0.5 tabular-nums">
                             {deadline ? deadline.label : `${task.energy} energy · +${task.xp} XP`}
                           </span>
                         </div>
                       </div>
                       <Link
                         href={`/app/timer?task=${task.id}`}
-                        className="rounded-lg border border-warm-border bg-warm-surface hover:border-warm-amber/40 hover:text-warm-amber text-warm-text px-3 py-1.5 text-xs font-medium transition-colors duration-200 shrink-0"
+                        className="rounded-[8px] border border-[#3E4839] bg-[#1F241C] hover:border-[#8E7AA6] text-[#ECEFE8] px-3 py-1.5 text-[13px] font-sans font-semibold transition-colors duration-150 shrink-0"
                       >
                         Focus
                       </Link>
@@ -759,27 +756,29 @@ function DashboardInner() {
             </div>
           </section>
 
-          {/* Today's capacity */}
-          <section className="time-pausing-card rounded-xl p-3 space-y-2 animate-card-rise" style={{ animationDelay: "0.15s" }}>
+          {/* Today's capacity — Section 5.4 */}
+          <section className="rounded-[12px] border border-[#2F372B] bg-[#1F241C] p-5 sm:p-6 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-space font-semibold text-lg text-warm-text">Today's capacity</h2>
-              <span className="text-sm text-warm-textMuted font-mono">
+              <h2 className="font-sans font-semibold text-[16px] leading-[24px] text-[#ECEFE8]">
+                Today&apos;s capacity
+              </h2>
+              <span className="text-[13px] text-[#B4BDB0] font-mono tabular-nums">
                 {(plannedMinutes / 60).toFixed(1)}h / {displayEnergyHours.toFixed(1)}h
               </span>
             </div>
 
-            <div className="h-2.5 w-full bg-warm-surface2 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-[#282F24] rounded-full overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-700 ${
+                className={`h-full rounded-full transition-all duration-300 ${
                   isOvercapacity
-                    ? "bg-gradient-to-r from-[#f0a868] to-[#f87171] shadow-[0_0_12px_rgba(248,113,113,0.4)]"
-                    : "bg-gradient-to-r from-warm-teal via-warm-amber to-warm-cream shadow-[0_0_12px_rgba(240,168,104,0.3)]"
+                    ? "bg-[#D4846A]"
+                    : "bg-gradient-to-r from-[#8E7AA6] to-[#A794C8]"
                 }`}
                 style={{ width: `${fillPercentage}%` }}
               />
             </div>
 
-            <p className="text-sm text-warm-textMuted">
+            <p className="text-[13px] text-[#B4BDB0]">
               {isOvercapacity
                 ? "You've planned more than fits in your remaining focus time today. Consider moving a task to tomorrow."
                 : `${displayEnergyHours.toFixed(1)}h of focus time left today.`}
@@ -787,60 +786,51 @@ function DashboardInner() {
           </section>
         </div>
 
-        {/* ── SIDEBAR ── */}
+        {/* ── RIGHT RAIL ── */}
         <div className="col-span-12 lg:col-span-4 space-y-4">
 
           {/* Today stats */}
-          <section className="time-pausing-card rounded-xl p-3 space-y-2 animate-card-rise" style={{ animationDelay: "0.2s" }}>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Today</h3>
+          <section className="rounded-[12px] border border-[#2F372B] bg-[#1F241C] p-5 space-y-3">
+            <h3 className="text-[12px] font-mono font-medium uppercase tracking-[0.04em] text-[#848F7F]">Today</h3>
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-warm-surface2/50 border border-warm-border/60 rounded-lg p-2 transition-colors duration-200 hover:border-warm-amber/30">
-                <p className="text-[10px] text-warm-textMuted">Streak</p>
-                <p className="text-lg font-mono font-semibold text-warm-amber mt-0.5">{streakDays}</p>
-                <p className="text-[10px] text-warm-textMuted">{streakDays === 1 ? "day" : "days"}</p>
+              <div className="bg-[#282F24] border border-[#2F372B] rounded-[10px] p-3">
+                <p className="text-[11px] font-mono text-[#848F7F] uppercase">Streak</p>
+                <p className="text-[22px] leading-[28px] font-mono font-medium text-[#ECEFE8] mt-0.5 tabular-nums">{streakDays}</p>
+                <p className="text-[11px] text-[#B4BDB0]">{streakDays === 1 ? "day" : "days"}</p>
               </div>
-              <div className="bg-warm-surface2/50 border border-warm-border/60 rounded-lg p-2 transition-colors duration-200 hover:border-warm-amber/30">
-                <p className="text-[10px] text-warm-textMuted">Focus left</p>
-                <p className="text-lg font-mono font-semibold text-warm-amber mt-0.5">{displayEnergyHours.toFixed(1)}</p>
-                <p className="text-[10px] text-warm-textMuted">hours</p>
+              <div className="bg-[#282F24] border border-[#2F372B] rounded-[10px] p-3">
+                <p className="text-[11px] font-mono text-[#848F7F] uppercase">Focus left</p>
+                <p className="text-[22px] leading-[28px] font-mono font-medium text-[#ECEFE8] mt-0.5 tabular-nums">{displayEnergyHours.toFixed(1)}</p>
+                <p className="text-[11px] text-[#B4BDB0]">hours</p>
               </div>
-            </div>
-          </section>
-
-          {/* Companion */}
-          <section className="time-pausing-card rounded-xl p-2.5 flex gap-2.5 items-start animate-card-rise" style={{ animationDelay: "0.25s" }}>
-            <span className="text-xl shrink-0" aria-hidden>{activePet?.emoji ?? "🦉"}</span>
-            <div className="space-y-1">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Companion</h3>
-              <p className="text-sm text-warm-text leading-relaxed">{familiarMessage.text}</p>
             </div>
           </section>
 
           {/* Active path */}
-          <section className="time-pausing-card rounded-xl p-3 space-y-1.5 animate-card-rise" style={{ animationDelay: "0.3s" }}>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Active path</h3>
+          <section className="rounded-[12px] border border-[#2F372B] bg-[#1F241C] p-5 space-y-2.5">
+            <h3 className="text-[12px] font-mono font-medium uppercase tracking-[0.04em] text-[#848F7F]">Active path</h3>
             {primaryPath ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex justify-between items-center gap-2">
-                  <span className="font-medium text-sm text-warm-text flex items-center gap-2 min-w-0">
+                  <span className="font-sans font-medium text-[13px] text-[#ECEFE8] flex items-center gap-2 min-w-0">
                     <span aria-hidden>{CATEGORY_ICONS[primaryPath.category as keyof typeof CATEGORY_ICONS]}</span>
                     <span className="truncate">{primaryPath.title}</span>
                   </span>
-                  <span className="font-mono text-sm text-warm-teal/40 font-semibold shrink-0">
+                  <span className="font-mono text-[12px] text-[#D6C7EB] font-medium shrink-0 tabular-nums">
                     {primaryPath.percent}%
                   </span>
                 </div>
-                <div className="h-2 bg-warm-surface2 rounded-full overflow-hidden">
+                <div className="h-2 bg-[#282F24] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-warm-teal/40 transition-all duration-700"
+                    className="h-full bg-[#A794C8] rounded-full transition-all duration-300"
                     style={{ width: `${primaryPath.percent}%` }}
                   />
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-warm-textMuted">
+              <p className="text-[13px] text-[#B4BDB0]">
                 No active paths.{" "}
-                <Link href="/app/paths" className="text-warm-amber underline font-medium">
+                <Link href="/app/paths" className="text-[#D6C7EB] hover:underline font-medium">
                   Start one
                 </Link>
               </p>
@@ -849,45 +839,45 @@ function DashboardInner() {
 
           {/* Get started */}
           {!quickstartDismissed && !quickstartCompleted && (
-            <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 space-y-4 relative shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.35s" }}>
+            <section className="rounded-[12px] border border-[#2F372B] bg-[#1F241C] p-5 space-y-3 relative">
               <button
                 onClick={dismissQuickstart}
-                className="absolute top-5 right-5 text-warm-textMuted hover:text-warm-text transition-colors text-xs font-medium"
+                className="absolute top-4 right-4 text-[#848F7F] hover:text-[#ECEFE8] transition-colors text-[12px] font-medium"
                 aria-label="Dismiss"
               >
                 Dismiss
               </button>
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Get started</h3>
-                <p className="text-sm text-warm-text mt-1">{completedCount} of 3 done</p>
+                <h3 className="text-[12px] font-mono font-medium uppercase tracking-[0.04em] text-[#848F7F]">Get started</h3>
+                <p className="text-[13px] text-[#B4BDB0] mt-0.5 font-mono tabular-nums">{completedCount} of 3 done</p>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {[
-                  { id: "plan", title: "Create your first task", done: hasPlanned, href: "/app/tasks", btnText: "Go to Tasks" },
-                  { id: "run", title: "Complete a focus session", done: hasRun, href: "/app/timer", btnText: "Start timer" },
-                  { id: "tick", title: "Create a contract", done: hasTicked, href: "/app/contracts", btnText: "View contracts" },
+                  { id: "plan", title: "Create your first task", done: hasPlanned, href: "/app/tasks", btnText: "Tasks" },
+                  { id: "run", title: "Complete a focus session", done: hasRun, href: "/app/timer", btnText: "Timer" },
+                  { id: "tick", title: "Create a contract", done: hasTicked, href: "/app/contracts", btnText: "Contracts" },
                 ].map(item => (
                   <div
                     key={item.id}
-                    className={`flex items-center justify-between gap-3 border border-warm-border/60 bg-warm-surface2/30 rounded-xl p-3.5 ${item.done ? "opacity-50" : ""}`}
+                    className={`flex items-center justify-between gap-3 border border-[#2F372B] bg-[#282F24] rounded-[10px] p-3 ${item.done ? "opacity-50" : ""}`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 text-xs font-bold ${
-                          item.done ? "bg-warm-teal border-warm-teal text-warm-bg" : "border-warm-border text-warm-textMuted"
+                        className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 text-[10px] font-bold ${
+                          item.done ? "bg-[rgba(152,168,105,0.16)] border-[#98A869] text-[#98A869]" : "border-[#3E4839] text-[#848F7F]"
                         }`}
                       >
                         {item.done ? "✓" : ""}
                       </div>
-                      <h4 className={`text-sm text-warm-text truncate ${item.done ? "line-through text-warm-textMuted" : ""}`}>
+                      <h4 className={`text-[13px] font-sans text-[#ECEFE8] truncate ${item.done ? "line-through text-[#848F7F]" : ""}`}>
                         {item.title}
                       </h4>
                     </div>
                     {!item.done && (
                       <Link
                         href={item.href}
-                        className="rounded-lg border border-warm-border text-warm-text px-3 py-1.5 text-xs font-medium hover:border-warm-amber/40 hover:text-warm-amber transition-colors duration-200 shrink-0"
+                        className="rounded-[6px] bg-[#1F241C] hover:border-[#8E7AA6] border border-[#3E4839] text-[#ECEFE8] px-2.5 py-1 text-[12px] font-semibold transition-colors shrink-0"
                       >
                         {item.btnText}
                       </Link>
@@ -898,42 +888,21 @@ function DashboardInner() {
             </section>
           )}
 
-          {/* Quick shortcuts */}
-          <section className="time-pausing-card rounded-xl p-3 space-y-1.5 animate-card-rise" style={{ animationDelay: "0.4s" }}>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Shortcuts</h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { href: "/app/timer", label: "Timer" },
-                { href: "/app/music", label: "Music" },
-                { href: "/app/coach", label: "AI Coach" },
-                { href: "/app/challenges", label: "Challenges" },
-              ].map(s => (
-                <Link
-                  key={s.href}
-                  href={s.href}
-                  className="rounded-lg bg-warm-surface2/50 border border-warm-border/60 px-2.5 py-1.5 text-xs font-medium text-warm-text hover:border-warm-amber/40 hover:text-warm-amber hover:-translate-y-0.5 transition-all duration-200 text-center"
-                >
-                  {s.label}
-                </Link>
-              ))}
-            </div>
-          </section>
-
           {/* Demo Lab */}
           {!user && (
-            <section className="bg-warm-surface/70 backdrop-blur-md border border-warm-border rounded-2xl p-6 space-y-3 shadow-lg shadow-black/20 animate-card-rise" style={{ animationDelay: "0.45s" }}>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-warm-textMuted">Demo</h3>
+            <section className="rounded-[12px] border border-[#2F372B] bg-[#1F241C] p-5 space-y-2.5">
+              <h3 className="text-[12px] font-mono font-medium uppercase tracking-[0.04em] text-[#848F7F]">Demo</h3>
               <div className="flex justify-between items-center gap-2">
-                <p className="text-sm text-warm-text">{totalXp} XP earned</p>
+                <p className="text-[13px] text-[#ECEFE8] font-mono tabular-nums">{totalXp} XP earned</p>
                 <button
                   onClick={() => {
                     awardXp(50, "demo");
                     fireConfetti();
                     bus.emit("pet:react", { message: "Practice completed! +50 XP!" });
                   }}
-                  className="rounded-lg bg-warm-purple text-warm-bg px-4 py-2 text-xs font-medium hover:opacity-90 transition-opacity duration-200"
+                  className="rounded-[8px] bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] px-3 py-1.5 text-[12px] font-semibold transition-colors"
                 >
-                  Earn demo XP
+                  +50 Demo XP
                 </button>
               </div>
             </section>

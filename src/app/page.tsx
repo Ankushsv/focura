@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import Landing from "@/components/landing/Landing";
 
-export default function LandingPage({
+export default function RootPage({
   searchParams,
 }: {
   searchParams?: { code?: string };
@@ -10,5 +9,6 @@ export default function LandingPage({
     redirect(`/auth/callback?code=${searchParams.code}`);
   }
 
-  return <Landing />;
+  // Redirect directly to the app workspace — bypass website marketing landing page
+  redirect("/app");
 }

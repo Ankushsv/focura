@@ -25,7 +25,7 @@ export default function Logo({
   const currentSize = sizeMap[size];
 
   // Colors
-  const dotColor = theme === "ember" ? "#ff6b2b" : theme === "purple" ? "#22d3ee" : "#ffffff";
+  const dotColor = theme === "ember" ? "#D4846A" : theme === "purple" ? "#A794C8" : "#ECEFE8";
 
   return (
     <div className={`flex items-center gap-2.5 group cursor-pointer ${className}`}>
@@ -39,38 +39,38 @@ export default function Logo({
         className="shrink-0"
       >
         <defs>
-          {/* Ember Gradients */}
+          {/* Ember (Terracotta / Sand) Gradients */}
           <linearGradient id="logoSegEmber1" x1="11" y1="9" x2="11" y2="31" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#ff8a4e" />
-            <stop offset="100%" stopColor="#ff500b" />
+            <stop stopColor="#C8AE7D" />
+            <stop offset="100%" stopColor="#D4846A" />
           </linearGradient>
           <linearGradient id="logoSegEmber2" x1="18.5" y1="9" x2="29.5" y2="9" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#ff9a5c" />
-            <stop offset="100%" stopColor="#ff6b2b" />
+            <stop stopColor="#C8AE7D" />
+            <stop offset="100%" stopColor="#D4846A" />
           </linearGradient>
           <linearGradient id="logoSegEmber3" x1="18.5" y1="17.5" x2="25.5" y2="17.5" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#ff9a5c" />
-            <stop offset="100%" stopColor="#ff6b2b" />
+            <stop stopColor="#C8AE7D" />
+            <stop offset="100%" stopColor="#D4846A" />
           </linearGradient>
 
-          {/* Purple Gradients */}
+          {/* Primary Lavender Gradients */}
           <linearGradient id="logoSegPurple1" x1="11" y1="9" x2="11" y2="31" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#a78bfa" />
-            <stop offset="100%" stopColor="#7c3aed" />
+            <stop stopColor="#B8A6D9" />
+            <stop offset="100%" stopColor="#8E7AA6" />
           </linearGradient>
           <linearGradient id="logoSegPurple2" x1="18.5" y1="9" x2="29.5" y2="9" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#8b5cf6" />
-            <stop offset="100%" stopColor="#22d3ee" />
+            <stop stopColor="#A794C8" />
+            <stop offset="100%" stopColor="#98A869" />
           </linearGradient>
           <linearGradient id="logoSegPurple3" x1="18.5" y1="17.5" x2="25.5" y2="17.5" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#8b5cf6" />
-            <stop offset="100%" stopColor="#22d3ee" />
+            <stop stopColor="#A794C8" />
+            <stop offset="100%" stopColor="#98A869" />
           </linearGradient>
 
-          {/* White Gradients */}
+          {/* Primary Ink Gradients */}
           <linearGradient id="logoSegWhite" x1="0" y1="9" x2="40" y2="31" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#d4d4d8" />
+            <stop stopColor="#ECEFE8" />
+            <stop offset="100%" stopColor="#B4BDB0" />
           </linearGradient>
         </defs>
 
@@ -129,11 +129,11 @@ export default function Logo({
       {/* Logo Text */}
       {showText && (
         <span
-          className={`font-quicksand font-bold tracking-tight text-white/95 ${currentSize.text}`}
+          className={`font-display font-semibold tracking-tight text-[#ECEFE8] ${currentSize.text}`}
         >
           focura
           <span
-            className="font-black transition-all duration-300"
+            className="font-bold transition-all duration-300"
             style={{ color: dotColor }}
           >
             .

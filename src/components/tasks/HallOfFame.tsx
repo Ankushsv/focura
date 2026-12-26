@@ -1,8 +1,7 @@
 "use client";
 
-import Card from "@/components/ui/Card";
 import type { Task } from "@/lib/tasks/types";
-import { IconBook } from "@tabler/icons-react";
+import { IconCheck, IconBook } from "@tabler/icons-react";
 
 export default function HallOfLegends({ tasks }: { tasks: Task[] }) {
   const completed = tasks
@@ -11,45 +10,47 @@ export default function HallOfLegends({ tasks }: { tasks: Task[] }) {
     .slice(0, 8);
 
   return (
-    <Card className="p-5 bg-warm-surface border border-warm-border">
-      <h2 className="text-xs font-quick font-bold uppercase tracking-widest text-warm-amber flex items-center gap-1.5 mb-4">
-        🏆 Completed Tasks
-      </h2>
+    <div className="rounded-2xl border border-[#2F372B] bg-[#1F241C] p-5 space-y-4">
+      <div className="flex items-center justify-between border-b border-[#2F372B] pb-3">
+        <h3 className="text-xs font-display font-bold uppercase tracking-widest text-[#98A869] flex items-center gap-1.5">
+          <IconCheck size={14} />
+          <span>Recently Completed</span>
+        </h3>
+        <span className="text-[10px] font-mono tabular-nums text-[#848F7F]">{completed.length} tasks</span>
+      </div>
+
       {completed.length === 0 ? (
-        <p className="text-xs font-quick text-warm-textMuted leading-relaxed">
-          Your completed tasks will appear here. Complete a task to start.
+        <p className="text-xs text-[#848F7F] leading-relaxed font-sans">
+          Your finished tasks will appear here. Complete a task to start your completion log.
         </p>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-2.5">
           {completed.map((t) => (
             <li
               key={t.id}
-              className="relative border-l-2 border-warm-amber bg-warm-surface2 rounded-r-xl p-3 shadow-sm"
-              style={{
-                backgroundImage: "linear-gradient(to right, rgba(240, 168, 104, 0.03), transparent)",
-              }}
+              className="relative border-l-2 border-[#98A869] bg-[#161A14] border border-[#2F372B] rounded-r-xl p-3 shadow-sm space-y-1"
             >
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-[10px] font-quick font-bold text-warm-amber uppercase tracking-wider">
-                  {t.isBoss ? "⚡ milestone" : "✓ completed"}
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[10px] font-mono text-[#98A869] font-bold uppercase">
+                  {t.isBoss ? "Milestone" : "Finished"}
                 </span>
-                <span className="ml-auto font-mono text-[10px] text-warm-textMuted">
+                <span className="font-mono tabular-nums text-[10px] text-[#A794C8] font-bold">
                   +{t.xp} XP
                 </span>
               </div>
-              <p className="font-quick font-bold text-sm text-warm-text mt-1 truncate">
+              <p className="font-display font-bold text-xs text-[#ECEFE8] truncate">
                 {t.title}
               </p>
               {t.memoryNote && (
-                <p className="font-quick italic text-xs text-warm-cream/80 mt-2 border-t border-warm-border/40 pt-2 flex items-start gap-1">
-                  <IconBook className="h-3.5 w-3.5 shrink-0 text-warm-amber" />
-                  <span>&ldquo;{t.memoryNote}&rdquo;</span>
+                <p className="text-[11px] text-[#848F7F] border-t border-[#2F372B] pt-1.5 flex items-start gap-1 font-sans">
+                  <IconBook size={12} className="shrink-0 text-[#A794C8] mt-0.5" />
+                  <span className="truncate">&ldquo;{t.memoryNote}&rdquo;</span>
                 </p>
               )}
             </li>
           ))}
         </ul>
       )}
-    </Card>
+    </div>
   );
 }

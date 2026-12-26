@@ -233,7 +233,7 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
 
   // ── Timer bar ──
   const timerPercent = (timeLeft / RITUAL_DURATION) * 100;
-  const barColor = timeLeft <= 30 ? "#f59e0b" : "#f0a868";
+  const barColor = timeLeft <= 30 ? "#C8AE7D" : "#A794C8";
   const showTimerBar = phase === "steps" || phase === "expired";
 
   // ── Render ──
@@ -291,10 +291,10 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
               </motion.div>
 
               <p
-                className="font-lora italic leading-relaxed"
+                className="font-reading leading-relaxed"
                 style={{
                   fontSize: "clamp(16px, 2.5vw, 22px)",
-                  color: "rgba(245,239,232,0.75)",
+                  color: "#B4BDB0",
                   maxWidth: "400px",
                   margin: "0 auto",
                 }}
@@ -374,10 +374,10 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
               {/* Opening line (shown during step 0) */}
               {currentStep === 0 && (
                 <div
-                  className="font-lora italic leading-relaxed"
+                  className="font-reading leading-relaxed"
                   style={{
                     fontSize: "clamp(16px, 2.5vw, 22px)",
-                    color: "rgba(245,239,232,0.75)",
+                    color: "#B4BDB0",
                     maxWidth: "400px",
                     margin: "0 auto",
                   }}
@@ -398,16 +398,16 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                     className="space-y-5"
                   >
                     {/* Step counter */}
-                    <p className="font-quick text-[10px] uppercase tracking-[0.15em] font-bold" style={{ color: "#f0a868" }}>
+                    <p className="font-sans text-[10px] uppercase tracking-[0.15em] font-bold" style={{ color: "#A794C8" }}>
                       Step {currentStep + 1} of {ritual.steps.length}
                     </p>
 
                     {/* Action */}
                     <h3
-                      className="font-quick font-semibold text-center"
+                      className="font-sans font-semibold text-center"
                       style={{
                         fontSize: "clamp(20px, 3vw, 28px)",
-                        color: "#f5efe8",
+                        color: "#ECEFE8",
                       }}
                     >
                       {ritual.steps[currentStep].action}
@@ -415,7 +415,7 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
 
                     {/* Detail */}
                     {ritual.steps[currentStep].detail && (
-                      <p className="font-space text-[13px] mt-1.5" style={{ color: "var(--color-warm-text-muted)" }}>
+                      <p className="font-sans text-[13px] mt-1.5" style={{ color: "#B4BDB0" }}>
                         {ritual.steps[currentStep].detail}
                       </p>
                     )}
@@ -424,11 +424,11 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                     <motion.button
                       whileTap={{ scale: 0.95 }}
                       onClick={handleStepComplete}
-                      className="w-full max-w-[320px] mx-auto h-[52px] rounded-2xl font-quick font-bold text-sm flex items-center justify-center"
+                      className="w-full max-w-[320px] mx-auto h-[52px] rounded-2xl font-sans font-bold text-sm flex items-center justify-center"
                       style={{
-                        background: "rgba(240,168,104,0.12)",
-                        border: "1px solid rgba(240,168,104,0.35)",
-                        color: "#f0a868",
+                        background: "rgba(167,148,200,0.12)",
+                        border: "1px solid rgba(167,148,200,0.35)",
+                        color: "#D6C7EB",
                       }}
                     >
                       {getConfirmationText(ritual.steps[currentStep].action)}
@@ -462,7 +462,7 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 animate={{ scale: [1, 1.03, 1] }}
                 transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
                 className="text-[64px] leading-none select-none"
-                style={{ filter: "drop-shadow(0 0 12px rgba(240,168,104,0.4))" }}
+                style={{ filter: "drop-shadow(0 0 12px rgba(167,148,200,0.35))" }}
               >
                 🐥
               </motion.div>
@@ -472,10 +472,10 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.8 }}
-                className="font-cinzel"
+                className="font-display font-semibold"
                 style={{
                   fontSize: "clamp(28px, 4vw, 40px)",
-                  color: "#f0a868",
+                  color: "#D6C7EB",
                   letterSpacing: "-0.5px",
                 }}
               >
@@ -486,8 +486,8 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1.6 }}
-                className="font-lora italic"
-                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "rgba(245,239,232,0.65)" }}
+                className="font-reading"
+                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "#B4BDB0" }}
               >
                 The hardest part is already over.
               </motion.p>
@@ -496,8 +496,8 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 2.2 }}
-                className="font-lora italic"
-                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "rgba(245,239,232,0.5)" }}
+                className="font-reading"
+                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "#848F7F" }}
               >
                 Your brain is warmer now<br />than it was 2 minutes ago.
               </motion.p>
@@ -506,8 +506,8 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 3.2 }}
-                className="font-quick font-medium"
-                style={{ fontSize: "15px", color: "rgba(245,239,232,0.7)" }}
+                className="font-sans font-medium"
+                style={{ fontSize: "15px", color: "#B4BDB0" }}
               >
                 Want to keep going for 5 minutes?<br />Just 5. I'll be right here.
               </motion.p>
@@ -521,12 +521,12 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
               >
                 <button
                   onClick={handleYesFiveMinutes}
-                  className="rounded-full font-quick font-bold text-sm"
+                  className="rounded-full font-sans font-bold text-sm"
                   style={{
-                    background: "linear-gradient(135deg, #a78bfa, #5eead4)",
-                    color: "#0e0c0a",
+                    background: "#A794C8",
+                    color: "#161A14",
                     padding: "13px 28px",
-                    boxShadow: "0 0 24px rgba(167,139,250,0.3)",
+                    boxShadow: "0 0 24px rgba(167,148,200,0.25)",
                   }}
                 >
                   ▶ Yes — 5 minutes
@@ -562,8 +562,8 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.3 }}
-                className="font-lora italic"
-                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "rgba(245,239,232,0.65)" }}
+                className="font-reading"
+                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "#B4BDB0" }}
               >
                 Time's up.
               </motion.p>
@@ -572,8 +572,8 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1.0 }}
-                className="font-lora italic"
-                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "rgba(245,239,232,0.5)" }}
+                className="font-reading"
+                style={{ fontSize: "clamp(14px, 2vw, 18px)", color: "#848F7F" }}
               >
                 But you tried. That's not nothing.
               </motion.p>
@@ -598,9 +598,9 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                   onClick={handleRetry}
                   className="rounded-full font-quick font-bold text-sm px-7 py-3 border"
                   style={{
-                    borderColor: "rgba(240,168,104,0.35)",
-                    background: "rgba(240,168,104,0.12)",
-                    color: "#f0a868",
+                    borderColor: "rgba(167,148,200,0.35)",
+                    background: "rgba(167,148,200,0.12)",
+                    color: "#D6C7EB",
                   }}
                 >
                   ↺ Another 120 seconds
@@ -633,10 +633,10 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 🐥
               </motion.div>
               <p
-                className="font-lora italic leading-relaxed"
+                className="font-reading leading-relaxed"
                 style={{
                   fontSize: "clamp(14px, 2vw, 18px)",
-                  color: "rgba(245,239,232,0.55)",
+                  color: "#B4BDB0",
                   maxWidth: "360px",
                   margin: "0 auto",
                 }}
@@ -663,10 +663,10 @@ export default function RitualOverlay({ onClose, initialTask }: RitualOverlayPro
                 🐥
               </motion.div>
               <p
-                className="font-lora italic leading-relaxed"
+                className="font-reading leading-relaxed"
                 style={{
                   fontSize: "clamp(14px, 2vw, 18px)",
-                  color: "rgba(245,239,232,0.55)",
+                  color: "#B4BDB0",
                   maxWidth: "360px",
                   margin: "0 auto",
                 }}

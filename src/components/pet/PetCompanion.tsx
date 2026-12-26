@@ -40,7 +40,7 @@ const getNavTargets = () => {
 const triggerLinkInteraction = (el: HTMLElement) => {
   el.style.transition = "transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.3s";
   el.style.transform = "scale(1.15) translateY(-5px)";
-  el.style.filter = "drop-shadow(0 0 8px rgba(240, 168, 104, 0.8))";
+  el.style.filter = "drop-shadow(0 0 8px rgba(167, 148, 200, 0.6))";
   
   setTimeout(() => {
     el.style.transform = "scale(0.95) translateY(2px)";
@@ -557,7 +557,7 @@ export default function PetCompanion() {
         }}
       >
         {/* Speech bubble */}
-        <div className="glass max-w-[190px] px-3 py-2 text-[11px] leading-snug text-warm-text font-quick italic relative shadow-lg">
+        <div className="glass max-w-[190px] px-3 py-2 text-[11px] leading-snug text-warm-text font-quick relative shadow-lg">
           <div className="absolute -bottom-1.5 right-6 h-3 w-3 rotate-45 border-b border-r border-white/10 bg-void/90" />
           {message}
         </div>
@@ -580,7 +580,7 @@ export default function PetCompanion() {
               >
                 🦘 Jump
               </button>
-              <span className="text-white/20 text-[9px]">|</span>
+              <span className="text-[#848F7F] text-[9px]">|</span>
               <button
                 onClick={handlePlayRun}
                 className="px-1.5 py-0.5 rounded hover:bg-white/10 text-[9px] font-bold text-accent transition"
@@ -588,7 +588,7 @@ export default function PetCompanion() {
               >
                 ⚡ Run
               </button>
-              <span className="text-white/20 text-[9px]">|</span>
+              <span className="text-[#848F7F] text-[9px]">|</span>
               <button
                 onClick={handlePlayScream}
                 className="px-1.5 py-0.5 rounded hover:bg-white/10 text-[9px] font-bold text-priority-critical transition"
@@ -596,10 +596,10 @@ export default function PetCompanion() {
               >
                 🔊 Scream
               </button>
-              <span className="text-white/20 text-[9px]">|</span>
+              <span className="text-[#848F7F] text-[9px]">|</span>
               <button
                 onClick={handlePlayCry}
-                className="px-1.5 py-0.5 rounded hover:bg-white/10 text-[9px] font-bold text-pink-400 transition"
+                className="px-1.5 py-0.5 rounded hover:bg-white/10 text-[9px] font-bold text-[#D4846A] transition"
                 type="button"
               >
                 😢 Cry
@@ -610,26 +610,26 @@ export default function PetCompanion() {
           {/* Quick Stats Flyout (Hover / click toggle) */}
           {showStats && (
             <div className="absolute bottom-20 right-0 glass p-4 rounded-xl border border-white/10 w-48 space-y-2 text-xs z-50 shadow-2xl animate-fade-in">
-              <p className="font-bold text-white flex items-center justify-between">
+              <p className="font-bold text-[#ECEFE8] flex items-center justify-between">
                 <span>{activePet.name}</span>
                 <span className="text-[10px] text-primary">{activePet.theme}</span>
               </p>
               <div className="space-y-1">
-                <div className="flex justify-between text-[10px] text-zinc-400">
+                <div className="flex justify-between text-[10px] text-[#B4BDB0]">
                   <span>Happiness</span>
                   <span>{petStats.happiness}%</span>
                 </div>
                 <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-pink-500" style={{ width: `${petStats.happiness}%` }} />
+                  <div className="h-full bg-[#D4846A]" style={{ width: `${petStats.happiness}%` }} />
                 </div>
               </div>
               <div className="space-y-1">
-                <div className="flex justify-between text-[10px] text-zinc-400">
+                <div className="flex justify-between text-[10px] text-[#B4BDB0]">
                   <span>Energy</span>
                   <span>{petStats.energy}%</span>
                 </div>
                 <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-amber-400" style={{ width: `${petStats.energy}%` }} />
+                  <div className="h-full bg-[#C8AE7D]" style={{ width: `${petStats.energy}%` }} />
                 </div>
               </div>
               <button
@@ -639,9 +639,9 @@ export default function PetCompanion() {
                   setAnimation("dance");
                   setTimeout(() => setAnimation("idle"), 2500);
                 }}
-                className="w-full text-center py-1 mt-2 rounded-lg bg-green-500/20 hover:bg-green-500/30 text-green-300 text-[10px] font-bold border border-green-500/30 transition"
+                className="w-full text-center py-1 mt-2 rounded-lg bg-[#98A869]/20 hover:bg-[#98A869]/30 text-[#98A869] text-[10px] font-bold border border-[#98A869]/30 transition"
               >
-                🍔 Feed Companion
+                Feed Companion
               </button>
             </div>
           )}
@@ -739,12 +739,12 @@ export default function PetCompanion() {
       {evolutionCelebration && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 backdrop-blur-md animate-fade-in">
           <div className="absolute inset-0 bg-gradient-to-t from-primary/10 via-transparent to-accent/10 pointer-events-none" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary/25 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary/25 rounded-full blur-3xl " />
 
           {/* Shaking Evolution Vortex */}
           <div className="relative z-10 flex flex-col items-center max-w-md text-center p-8 space-y-6">
-            <div className="h-40 w-40 flex items-center justify-center bg-white/5 border border-white/10 rounded-full shadow-2xl relative animate-bounce">
-              <span className="text-8xl select-none filter drop-shadow-[0_0_15px_rgba(124,58,237,0.8)]">
+            <div className="h-40 w-40 flex items-center justify-center bg-white/5 border border-white/10 rounded-full shadow-2xl relative">
+              <span className="text-8xl select-none filter drop-shadow-[0_0_15px_rgba(167,148,200,0.6)]">
                 {activePet.emoji}
               </span>
               <div className="absolute inset-0 rounded-full border-2 border-primary border-dashed animate-spin" />
@@ -752,14 +752,14 @@ export default function PetCompanion() {
 
             <div>
               <h2 className="text-[10px] font-bold uppercase tracking-widest text-primary">Evolution Complete!</h2>
-              <h1 className="text-3xl font-bold text-white mt-1">
+              <h1 className="text-3xl font-bold text-[#ECEFE8] mt-1">
                 {evolutionCelebration.oldName} evolved into{" "}
-                <span className="text-xp bg-clip-text bg-gradient-to-r from-xp to-yellow-300">
+                <span className="text-xp bg-clip-text bg-gradient-to-r from-xp to-[#C8AE7D]">
                   {evolutionCelebration.petName}
                 </span>
                 !
               </h1>
-              <p className="text-xs text-zinc-400 mt-3">
+              <p className="text-xs text-[#B4BDB0] mt-3">
                 Your focused hours have triggered a genetic code breakthrough. New skills are ready to train!
               </p>
             </div>
@@ -781,70 +781,70 @@ export default function PetCompanion() {
 
           {/* Move-Specific Visuals */}
           {activeBattleMove === "Flamethrower" && (
-            <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-orange-600 via-yellow-500 to-transparent opacity-90 animate-pulse flex flex-col justify-end p-12">
+            <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#D4846A]/80 via-[#C8AE7D]/60 to-transparent opacity-90 flex flex-col justify-end p-12">
               <div className="text-center">
-                <h2 className="text-5xl font-black italic tracking-wider text-orange-200 animate-bounce uppercase">
+                <h2 className="text-5xl font-black tracking-wider text-[#ECEFE8] uppercase">
                   FLAMETHROWER!
                 </h2>
-                <p className="text-sm font-semibold text-yellow-100 mt-1">Burning through distraction piles</p>
+                <p className="text-sm font-semibold text-[#C8AE7D] mt-1">Burning through distraction piles</p>
               </div>
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(239,68,68,0.3),transparent)] animate-ping" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(212,132,106,0.3),transparent)]" />
             </div>
           )}
 
           {activeBattleMove === "Thunder Storm" && (
-            <div className="absolute inset-0 bg-yellow-400/20 mix-blend-overlay flex flex-col items-center justify-center transition-all duration-300">
-              <div className="w-1.5 h-full bg-white shadow-[0_0_40px_#eab308] rotate-12 transform scale-y-125 animate-pulse" />
-              <div className="absolute text-center mt-12 bg-void/80 px-8 py-4 rounded-2xl border border-yellow-400/40">
-                <h2 className="text-4xl font-extrabold text-yellow-300 uppercase tracking-widest animate-pulse">
+            <div className="absolute inset-0 bg-[#C8AE7D]/20 mix-blend-overlay flex flex-col items-center justify-center transition-all duration-300">
+              <div className="w-1.5 h-full bg-[#ECEFE8] shadow-[0_0_40px_#C8AE7D] rotate-12 transform scale-y-125" />
+              <div className="absolute text-center mt-12 bg-void/80 px-8 py-4 rounded-2xl border border-[#C8AE7D]/40">
+                <h2 className="text-4xl font-extrabold text-[#C8AE7D] uppercase tracking-widest">
                   THUNDER STORM!
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1">Focus speed multipliers activated (+3 XP/min)</p>
+                <p className="text-xs text-[#B4BDB0] mt-1">Focus speed multipliers activated (+3 XP/min)</p>
               </div>
             </div>
           )}
 
           {activeBattleMove === "Aurora Beam" && (
-            <div className="absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-indigo-900/60 via-teal-900/40 to-transparent flex flex-col justify-start p-12">
-              <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-r from-teal-400 via-indigo-400 to-purple-400 blur-2xl opacity-60 animate-pulse" />
+            <div className="absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-[#5C728E]/60 via-[#98A869]/40 to-transparent flex flex-col justify-start p-12">
+              <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-r from-[#98A869] via-[#5C728E] to-[#A794C8] blur-2xl opacity-60" />
               <div className="text-center relative z-10 mt-12">
-                <h2 className="text-4xl font-black tracking-widest text-teal-200 uppercase">
+                <h2 className="text-4xl font-black tracking-widest text-[#ECEFE8] uppercase">
                   AURORA BEAM
                 </h2>
-                <p className="text-xs text-zinc-300 mt-1">Peace & Clarity active (Streak pressures frozen)</p>
+                <p className="text-xs text-[#B4BDB0] mt-1">Peace & Clarity active (Streak pressures frozen)</p>
               </div>
             </div>
           )}
 
           {activeBattleMove === "Judgement" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-yellow-500/10">
-              <div className="w-80 h-80 rounded-full border-[6px] border-yellow-400/60 border-dashed animate-spin flex items-center justify-center">
-                <div className="w-60 h-60 rounded-full border-4 border-yellow-300/40 border-dotted" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#C8AE7D]/10">
+              <div className="w-80 h-80 rounded-full border-[6px] border-[#C8AE7D]/60 border-dashed animate-spin flex items-center justify-center">
+                <div className="w-60 h-60 rounded-full border-4 border-[#C8AE7D]/40 border-dotted" />
               </div>
-              <div className="absolute text-center mt-12 bg-void/90 px-8 py-4 rounded-2xl border border-yellow-300/50">
-                <h2 className="text-4xl font-black text-yellow-300 uppercase tracking-widest">
+              <div className="absolute text-center mt-12 bg-void/90 px-8 py-4 rounded-2xl border border-[#C8AE7D]/50">
+                <h2 className="text-4xl font-black text-[#C8AE7D] uppercase tracking-widest">
                   JUDGEMENT!
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1">The Alpha force: Customize your XP multipliers</p>
+                <p className="text-xs text-[#B4BDB0] mt-1">The Alpha force: Customize your XP multipliers</p>
               </div>
             </div>
           )}
 
           {activeBattleMove === "Eternabeam" && (
-            <div className="absolute inset-0 bg-purple-950 flex flex-col items-center justify-center p-8">
-              <div className="w-32 h-32 bg-purple-600 rounded-full border border-purple-300 animate-ping absolute" />
+            <div className="absolute inset-0 bg-[#1F241C] flex flex-col items-center justify-center p-8">
+              <div className="w-32 h-32 bg-[#A794C8] rounded-full border border-[#D6C7EB] absolute" />
               <div className="relative text-center">
-                <h2 className="text-5xl font-black text-purple-200 tracking-wider uppercase animate-bounce">
+                <h2 className="text-5xl font-black text-[#98A869] tracking-wider uppercase">
                   ETERNABEAM
                 </h2>
-                <p className="text-sm font-semibold text-purple-400 mt-1">10x XP acceleration loop engaged</p>
+                <p className="text-sm font-semibold text-[#D6C7EB] mt-1">10x XP acceleration loop engaged</p>
               </div>
             </div>
           )}
 
           {!["Flamethrower", "Thunder Storm", "Aurora Beam", "Judgement", "Eternabeam"].includes(activeBattleMove) && (
             <div className="absolute inset-x-0 bottom-1/3 text-center bg-void/90 py-6 border-y border-primary/30 flex flex-col items-center">
-              <h2 className="text-4xl font-black text-primary tracking-widest uppercase animate-pulse">
+              <h2 className="text-4xl font-black text-primary tracking-widest uppercase ">
                 {activeBattleMove}
               </h2>
               <p className="text-xs text-zinc-400 mt-1">Unleashing unique legendary focus skill</p>

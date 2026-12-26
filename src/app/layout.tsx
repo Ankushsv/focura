@@ -1,66 +1,50 @@
 import type { Metadata } from "next";
-import { DM_Serif_Display, Inter, Space_Grotesk, Quicksand, Caveat, JetBrains_Mono, Permanent_Marker, Cinzel_Decorative, Lora, Lexend, Atkinson_Hyperlegible } from "next/font/google";
+import { Sora, Inter, Atkinson_Hyperlegible, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const dmSerif = DM_Serif_Display({
-  weight: "400",
-  style: ["normal", "italic"],
+const sora = Sora({
   subsets: ["latin"],
-  variable: "--font-serif",
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
 });
-const spaceGrotesk = Space_Grotesk({
+
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-space",
+  weight: ["400", "500", "600"],
+  variable: "--font-ui",
+  display: "swap",
 });
-const lexend = Lexend({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-lexend",
-});
+
 const atkinson = Atkinson_Hyperlegible({
   subsets: ["latin"],
   weight: ["400", "700"],
-  variable: "--font-atkinson",
+  variable: "--font-reading",
+  display: "swap",
 });
-const quicksand = Quicksand({
+
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-quicksand",
-});
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-caveat",
-});
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-mono",
-});
-const permanentMarker = Permanent_Marker({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-brush",
-});
-const cinzel = Cinzel_Decorative({
-  weight: "700",
-  subsets: ["latin"],
-  variable: "--font-cinzel",
-});
-const lora = Lora({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-lora",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "The Realm of Focura — For the Stormborn",
+  title: "Focura — Calm Focus Workspace",
   description:
-    "A legendary productivity journey built for the Stormborn. Fight The Fog, summon your Familiar, swear Consistency Oaths, and write your Chronicle.",
+    "A calm, ADHD-friendly focus workspace built on deep forest-charcoal surfaces, dusty lavender focus cues, and situational typography.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${dmSerif.variable} ${spaceGrotesk.variable} ${lexend.variable} ${atkinson.variable} ${quicksand.variable} ${caveat.variable} ${jetbrains.variable} ${permanentMarker.variable} ${cinzel.variable} ${lora.variable}`}>
-      <body>{children}</body>
+    <html
+      lang="en"
+      className={`${sora.variable} ${inter.variable} ${atkinson.variable} ${ibmPlexMono.variable}`}
+    >
+      <body className="font-sans antialiased selection:bg-[#A794C8]/25 selection:text-[#ECEFE8]">
+        {children}
+      </body>
     </html>
   );
 }

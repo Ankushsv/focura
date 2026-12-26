@@ -1,25 +1,61 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   uid,
+  seedTasks,
   type Energy,
   type Priority,
   type Subtask,
   type Task,
 } from "@/lib/tasks/types";
 
+const STORAGE_KEY = "focura.tasks.v2";
+const ENERGY_KEY = "focura.energy.v2";
+
 /**
- * Task state with direct Supabase database persistence.
- * Completely removes local storage.
+ * Local-First Task Store with Background Supabase Cloud Sync.
+ * Ensures zero data loss, instant page transitions, and offline desktop resilience.
  */
 export function useTasks() {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [energy, setEnergyState] = useState<Energy>("medium");
-  const [loaded, setLoaded] = useState(false);
+  const [tasks, setTasks] = useState<Task[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch {}
+    }
+    return seedTasks();
+  });
 
-  // Load Tasks, Subtasks & Energy from Supabase
+  const [energy, setEnergyState] = useState<Energy>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem(ENERGY_KEY) as Energy;
+      if (saved && ["low", "medium", "high"].includes(saved)) return saved;
+    }
+    return "medium";
+  });
+
+  const [loaded, setLoaded] = useState(false);
+  const tasksRef = useRef(tasks);
+  tasksRef.current = tasks;
+
+  // Sync to localStorage whenever tasks change
+  const persistLocally = useCallback((updated: Task[]) => {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      } catch (err) {
+        console.warn("Failed to write tasks to localStorage:", err);
+      }
+    }
+  }, []);
+
+  // Load from Supabase on mount (if authenticated), merging with local state
   useEffect(() => {
     let active = true;
 
@@ -27,9 +63,14 @@ export function useTasks() {
       try {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        
+        // If not logged in, local-first state is already active
+        if (!user) {
+          if (active) setLoaded(true);
+          return;
+        }
 
-        // Fetch tasks
+        // Fetch cloud tasks
         const { data: dbTasks, error: tasksError } = await supabase
           .from("tasks")
           .select("*")
@@ -44,7 +85,7 @@ export function useTasks() {
           .select("*")
           .eq("user_id", user.id);
 
-        // Fetch profiles (for energy setting)
+        // Fetch profile energy
         const { data: profile } = await supabase
           .from("profiles")
           .select("energy")
@@ -54,9 +95,12 @@ export function useTasks() {
         if (active) {
           if (profile?.energy) {
             setEnergyState(profile.energy as Energy);
+            if (typeof window !== "undefined") {
+              localStorage.setItem(ENERGY_KEY, profile.energy);
+            }
           }
 
-          if (dbTasks) {
+          if (dbTasks && dbTasks.length > 0) {
             const mappedTasks: Task[] = dbTasks.map((t: any) => {
               const subs = (dbSubtasks || [])
                 .filter((s: any) => s.task_id === t.id)
@@ -83,19 +127,29 @@ export function useTasks() {
                 difficultyBefore: t.difficulty_before || undefined,
                 difficultyAfter: t.difficulty_after || undefined,
                 memoryNote: t.memory_note || undefined,
-                // Deadline Pulse
                 due_date: t.due_date || null,
-                // Time Cost System
                 estimated_minutes: t.estimated_minutes ?? null,
                 calibrated_estimate: t.calibrated_estimate ?? null,
                 actual_minutes_history: t.actual_minutes_history || [],
               };
             });
-            setTasks(mappedTasks);
+
+            // Merge: preserve locally created tasks that might not be synced yet
+            const cloudIds = new Set(mappedTasks.map(t => t.id));
+            const unsyncedLocal = tasksRef.current.filter(t => !cloudIds.has(t.id));
+            const combined = [...unsyncedLocal, ...mappedTasks];
+            
+            setTasks(combined);
+            persistLocally(combined);
+          } else if (tasksRef.current.length > 0) {
+            // Upload current local tasks to empty cloud account
+            for (const t of tasksRef.current) {
+              void saveTaskToDb(t);
+            }
           }
         }
       } catch (err) {
-        console.warn("Failed to load tasks from Supabase:", err);
+        console.warn("Cloud tasks sync unavailable (running local-first mode):", err);
       } finally {
         if (active) setLoaded(true);
       }
@@ -106,11 +160,14 @@ export function useTasks() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [persistLocally]);
 
-  // Update energy in database
+  // Update energy in database and localStorage
   const setEnergy = useCallback((e: Energy) => {
     setEnergyState(e);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(ENERGY_KEY, e);
+    }
     void (async () => {
       try {
         const supabase = createClient();
@@ -118,17 +175,17 @@ export function useTasks() {
         if (!user) return;
         await supabase.from("profiles").update({ energy: e }).eq("id", user.id);
       } catch (err) {
-        console.warn("Failed to save energy setting:", err);
+        console.warn("Failed to save energy setting to cloud:", err);
       }
     })();
   }, []);
 
-  // Helper to upsert tasks safely handling column differences
+  // Helper to upsert tasks to Supabase if connected
   const saveTaskToDb = useCallback(async (task: Task) => {
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) return; // Works locally if not logged in
 
       const payload = {
         id: task.id,
@@ -136,7 +193,7 @@ export function useTasks() {
         title: task.title,
         priority: task.priority,
         energy: task.energy,
-        energy_level: task.energy, // schema tolerance
+        energy_level: task.energy,
         tag: task.tag || null,
         xp: task.xp,
         done: task.done,
@@ -146,15 +203,12 @@ export function useTasks() {
         difficulty_after: task.difficultyAfter || null,
         completed_at: task.completedAt ? new Date(task.completedAt).toISOString() : null,
         created_at: task.createdAt ? new Date(task.createdAt).toISOString() : new Date().toISOString(),
-        // Deadline Pulse
         due_date: task.due_date || null,
-        // Time Cost System
         estimated_minutes: task.estimated_minutes ?? null,
         calibrated_estimate: task.calibrated_estimate ?? null,
         actual_minutes_history: task.actual_minutes_history || [],
       };
 
-      // Safe retry for columns
       let { error } = await supabase.from("tasks").upsert(payload);
       if (error) {
         const errMsg = error.message.toLowerCase();
@@ -193,7 +247,7 @@ export function useTasks() {
         }
       }
     } catch (err) {
-      console.warn("Failed to save task to Supabase:", err);
+      console.warn("Background cloud task save skipped:", err);
     }
   }, []);
 
@@ -203,6 +257,7 @@ export function useTasks() {
         const next = prev.map((t) =>
           t.id === id ? { ...t, ...(typeof patch === "function" ? patch(t) : patch) } : t
         );
+        persistLocally(next);
         const updatedTask = next.find((t) => t.id === id);
         if (updatedTask) {
           void saveTaskToDb(updatedTask);
@@ -210,11 +265,18 @@ export function useTasks() {
         return next;
       });
     },
-    [saveTaskToDb]
+    [saveTaskToDb, persistLocally]
   );
 
   const addTask = useCallback(
-    (input: { title: string; priority: Priority; energy: Energy; tag?: string; due_date?: string | null; estimated_minutes?: number | null }) => {
+    (input: {
+      title: string;
+      priority: Priority;
+      energy: Energy;
+      tag?: string;
+      due_date?: string | null;
+      estimated_minutes?: number | null;
+    }) => {
       const task: Task = {
         id: uid(),
         title: input.title,
@@ -232,12 +294,13 @@ export function useTasks() {
       };
       setTasks((prev) => {
         const next = [task, ...prev];
+        persistLocally(next);
         void saveTaskToDb(task);
         return next;
       });
       return task;
     },
-    [saveTaskToDb]
+    [saveTaskToDb, persistLocally]
   );
 
   const setDueDate = useCallback(
@@ -245,17 +308,12 @@ export function useTasks() {
     [patchTask]
   );
 
-  /**
-   * Called after a focus session ends on this task.
-   * Appends actual duration to history and recomputes calibrated_estimate.
-   */
   const updateTimeCalibration = useCallback(
     (taskId: string, actualMinutes: number) => {
       setTasks((prev) => {
         const next = prev.map((t) => {
           if (t.id !== taskId) return t;
           const history = [...(t.actual_minutes_history || []), actualMinutes];
-          // Keep last 10 entries for rolling average
           const trimmed = history.slice(-10);
           const avg = Math.round(trimmed.reduce((sum, v) => sum + v, 0) / trimmed.length);
           const updated: Task = {
@@ -266,10 +324,11 @@ export function useTasks() {
           void saveTaskToDb(updated);
           return updated;
         });
+        persistLocally(next);
         return next;
       });
     },
-    [saveTaskToDb]
+    [saveTaskToDb, persistLocally]
   );
 
   const completeTask = useCallback(
@@ -308,16 +367,20 @@ export function useTasks() {
 
   const deleteTask = useCallback(
     async (id: string) => {
-      setTasks((prev) => prev.filter((t) => t.id !== id));
+      setTasks((prev) => {
+        const next = prev.filter((t) => t.id !== id);
+        persistLocally(next);
+        return next;
+      });
       try {
         const supabase = createClient();
         const { error } = await supabase.from("tasks").delete().eq("id", id);
         if (error) throw error;
       } catch (err) {
-        console.warn("Failed to delete task from Supabase:", err);
+        console.warn("Cloud task deletion skipped:", err);
       }
     },
-    []
+    [persistLocally]
   );
 
   return {

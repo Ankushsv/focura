@@ -96,7 +96,7 @@ function parseInlineMarkdown(text: string): React.ReactNode {
       );
     } else if (match[3]) {
       parts.push(
-        <em key={match.index} className="italic text-warm-textMuted">
+        <em key={match.index} className="not-italic text-[#D6C7EB]">
           {match[4]}
         </em>
       );
@@ -419,8 +419,8 @@ export default function FloatingAICoach() {
             })}
 
             {typing && (
-              <div className="flex items-center gap-2 text-warm-textMuted/60 text-[10px] italic pl-2">
-                <IconSparkles size={12} className="animate-spin text-warm-amber" />
+              <div className="flex items-center gap-2 text-[#848F7F] text-[10px] pl-2">
+                <IconSparkles size={12} className="animate-spin text-[#A794C8]" />
                 <span>AI Coach is counseling...</span>
               </div>
             )}

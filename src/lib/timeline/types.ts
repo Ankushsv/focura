@@ -15,6 +15,8 @@ export interface TimelineBlock {
   date: string; // "YYYY-MM-DD"
   block_type: BlockType;
   task_id?: string | null;
+  task_title?: string | null;
+  task_priority?: string | null;
   life_category?: string | null;
   life_label?: string | null;
   life_emoji?: string | null;
@@ -22,7 +24,7 @@ export interface TimelineBlock {
   planned_duration_minutes: number;
   actual_duration_minutes?: number | null;
   status: BlockStatus;
-  position_order: number;
+  position_order?: number;
   layer: "plan" | "actual";
   pauses?: PauseSegment[] | null;
   created_at: string;
@@ -78,17 +80,17 @@ export const LIFE_CATEGORIES: LifeCategory[] = [
 // ── Priority Color Helpers ─────────────────────────────────────────────────
 
 export const PRIORITY_BORDER_COLOR: Record<string, string> = {
-  critical: "#e11d48", // Crimson Rose
-  high:     "#ea580c", // Rust/Orange
-  medium:   "#d97706", // Bronze/Amber
-  low:      "#78716c", // Muted Stone
+  critical: "#f43f5e", // Rose
+  high:     "#f59e0b", // Amber
+  medium:   "#8b5cf6", // Violet
+  low:      "#64748b", // Slate
 };
 
 export const PRIORITY_TAG_COLOR: Record<string, string> = {
-  critical: "rgba(225,29,72,0.15)",
-  high:     "rgba(234,88,12,0.15)",
-  medium:   "rgba(217,119,6,0.15)",
-  low:      "rgba(120,113,108,0.12)",
+  critical: "rgba(244, 63, 94, 0.15)",
+  high:     "rgba(245, 158, 11, 0.15)",
+  medium:   "rgba(139, 92, 246, 0.15)",
+  low:      "rgba(100, 116, 139, 0.15)",
 };
 
 // ── Time Helpers ───────────────────────────────────────────────────────────

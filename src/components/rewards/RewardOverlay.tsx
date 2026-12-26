@@ -150,12 +150,12 @@ export default function RewardOverlay() {
                   Multiplier: <span className="font-bold font-mono text-realm-gold">{activeReward.multiplier}x</span> (Base: {activeReward.baseXp} XP)
                 </p>
                 {activeReward.tier === "rare" && (
-                  <p className="text-xs font-quick text-amber-400/90 font-medium">
+                  <p className="text-xs font-quick text-[#C8AE7D]/90 font-medium">
                     ✦ Rare roll drop multiplier applied! ✦
                   </p>
                 )}
                 {activeReward.tier === "legendary" && (
-                  <p className="text-xs font-quick text-yellow-300 font-semibold animate-pulse">
+                  <p className="text-xs font-quick text-yellow-300 font-semibold ">
                     ✦ Extraordinary cosmic luck! ✦
                   </p>
                 )}

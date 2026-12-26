@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { bus } from "@/lib/events";
 import {
   type TimelineBlock,
   type DayTemplate,
@@ -12,20 +13,67 @@ import {
   toDateString,
 } from "@/lib/timeline/types";
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
+// ─── Local-First Timeline Store ──────────────────────────────────────────────
 
 export function useTimeline(date: string) {
-  const [blocks, setBlocks] = useState<TimelineBlock[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [prefs, setPrefs] = useState<TimelineUserPrefs>({
-    wake_hour: 6,
-    sleep_hour: 23,
-    timeline_setup_done: false,
+  const [blocks, setBlocks] = useState<TimelineBlock[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem(`focura.timeline.blocks.${date}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+    }
+    return [];
   });
+
+  const [loading, setLoading] = useState(true);
+
+  const [prefs, setPrefs] = useState<TimelineUserPrefs>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("focura.timeline.prefs");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            wake_hour: parsed.wake_hour ?? 7,
+            sleep_hour: parsed.sleep_hour ?? 23,
+            timeline_setup_done: parsed.timeline_setup_done === true,
+          };
+        }
+        const legacyDone = localStorage.getItem("focura_timeline_setup_done") === "true";
+        if (legacyDone) {
+          return { wake_hour: 7, sleep_hour: 23, timeline_setup_done: true };
+        }
+      } catch {}
+    }
+    return {
+      wake_hour: 7,
+      sleep_hour: 23,
+      timeline_setup_done: false,
+    };
+  });
+
   const [templates, setTemplates] = useState<DayTemplate[]>([]);
 
   // ── Load blocks for the given date ─────────────────────────────────────
   const loadBlocks = useCallback(async () => {
+    // 1. Instant local read
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem(`focura.timeline.blocks.${date}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setBlocks(parsed);
+          }
+        }
+      } catch {}
+    }
+
+    // 2. Cloud sync if authenticated
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
@@ -40,14 +88,36 @@ export function useTimeline(date: string) {
 
       if (!error && data) {
         setBlocks(data as TimelineBlock[]);
+        if (typeof window !== "undefined") {
+          localStorage.setItem(`focura.timeline.blocks.${date}`, JSON.stringify(data));
+        }
       }
     } catch (err) {
-      console.warn("Failed to load timeline blocks:", err);
+      console.warn("Failed to load timeline blocks from cloud:", err);
     }
   }, [date]);
 
   // ── Load user prefs ────────────────────────────────────────────────────
   const loadPrefs = useCallback(async () => {
+    // 1. Instant local load
+    if (typeof window !== "undefined") {
+      try {
+        const localSaved = localStorage.getItem("focura.timeline.prefs");
+        const localDone = localStorage.getItem("focura_timeline_setup_done") === "true";
+        if (localSaved) {
+          const parsed = JSON.parse(localSaved);
+          setPrefs({
+            wake_hour: parsed.wake_hour ?? 7,
+            sleep_hour: parsed.sleep_hour ?? 23,
+            timeline_setup_done: parsed.timeline_setup_done || localDone || false,
+          });
+        } else if (localDone) {
+          setPrefs(prev => ({ ...prev, timeline_setup_done: true }));
+        }
+      } catch {}
+    }
+
+    // 2. Cloud sync if authenticated
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
@@ -59,22 +129,23 @@ export function useTimeline(date: string) {
         .eq("id", user.id)
         .single();
 
-      const localSetupDone = typeof window !== "undefined" && window.localStorage.getItem("focura_timeline_setup_done") === "true";
-
       if (data) {
-        setPrefs({
-          wake_hour: data.wake_hour ?? 6,
-          sleep_hour: data.sleep_hour ?? 23,
-          timeline_setup_done: data.timeline_setup_done || localSetupDone || false,
+        setPrefs(prev => {
+          const isDone = Boolean(data.timeline_setup_done || prev.timeline_setup_done);
+          const next = {
+            wake_hour: data.wake_hour ?? prev.wake_hour ?? 7,
+            sleep_hour: data.sleep_hour ?? prev.sleep_hour ?? 23,
+            timeline_setup_done: isDone,
+          };
+          if (typeof window !== "undefined") {
+            localStorage.setItem("focura.timeline.prefs", JSON.stringify(next));
+            if (isDone) localStorage.setItem("focura_timeline_setup_done", "true");
+          }
+          return next;
         });
-      } else {
-        setPrefs(prev => ({
-          ...prev,
-          timeline_setup_done: localSetupDone,
-        }));
       }
     } catch (err) {
-      console.warn("Failed to load timeline prefs:", err);
+      console.warn("Failed to load timeline prefs from cloud:", err);
     }
   }, []);
 
@@ -101,44 +172,104 @@ export function useTimeline(date: string) {
     let active = true;
     const init = async () => {
       setLoading(true);
-      try {
-        await Promise.all([loadBlocks(), loadPrefs(), loadTemplates()]);
-      } catch (err) {
-        console.warn("Error initializing timeline hook:", err);
-      } finally {
-        if (active) setLoading(false);
-      }
+      await Promise.all([loadBlocks(), loadPrefs(), loadTemplates()]);
+      if (active) setLoading(false);
     };
     void init();
     return () => { active = false; };
   }, [date, loadBlocks, loadPrefs, loadTemplates]);
 
-  // ── Save prefs ─────────────────────────────────────────────────────────
+  // Synchronize blocks on timer events and cross-tab storage changes
+  useEffect(() => {
+    const unsubRefresh = bus.on("timeline:refresh", () => {
+      void loadBlocks();
+    });
+    const unsubStart = bus.on("timer:start", () => {
+      void loadBlocks();
+    });
+    const unsubStop = bus.on("timer:stop", () => {
+      void loadBlocks();
+    });
+    const unsubComplete = bus.on("timer:session-complete", () => {
+      void loadBlocks();
+    });
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === `focura.timeline.blocks.${date}`) {
+        void loadBlocks();
+      }
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", handleStorage);
+    }
+
+    return () => {
+      unsubRefresh();
+      unsubStart();
+      unsubStop();
+      unsubComplete();
+      if (typeof window !== "undefined") {
+        window.removeEventListener("storage", handleStorage);
+      }
+    };
+  }, [date, loadBlocks]);
+
+  // ── Save prefs (Local-First Guarantee) ──────────────────────────────────
   const savePrefs = useCallback(async (updates: Partial<TimelineUserPrefs>) => {
+    // 1. Immediately write to state and localStorage so sleep modal NEVER pops up again
+    setPrefs(prev => {
+      const next = { ...prev, ...updates };
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("focura.timeline.prefs", JSON.stringify(next));
+          if (next.timeline_setup_done) {
+            localStorage.setItem("focura_timeline_setup_done", "true");
+          }
+        } catch (e) {
+          console.warn("LocalStorage timeline prefs write error:", e);
+        }
+      }
+      return next;
+    });
+
+    // 2. Sync to Supabase in background without blocking
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       await supabase.from("profiles").update(updates).eq("id", user.id);
-      
-      if (updates.timeline_setup_done && typeof window !== "undefined") {
-        window.localStorage.setItem("focura_timeline_setup_done", "true");
-      }
-      
-      setPrefs(prev => ({ ...prev, ...updates }));
     } catch (err) {
-      console.warn("Failed to save prefs:", err);
+      console.warn("Supabase timeline prefs sync warning:", err);
     }
   }, []);
 
-  // ── Create block ───────────────────────────────────────────────────────
+  // ── Create block (Local-First Guarantee) ────────────────────────────────
   const createBlock = useCallback(async (
     block: Omit<TimelineBlock, "id" | "user_id" | "created_at" | "updated_at">
   ): Promise<TimelineBlock | null> => {
+    const tempId = "tb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const newLocalBlock: TimelineBlock = {
+      ...block,
+      id: tempId,
+      user_id: "local_user",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setBlocks(prev => {
+      const updated = [...prev, newLocalBlock].sort((a, b) =>
+        a.start_time.localeCompare(b.start_time)
+      );
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`focura.timeline.blocks.${date}`, JSON.stringify(updated));
+      }
+      return updated;
+    });
+
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
+      if (!user) return newLocalBlock;
 
       const { data, error } = await supabase
         .from("timeline_blocks")
@@ -147,57 +278,75 @@ export function useTimeline(date: string) {
         .single();
 
       if (!error && data) {
-        const newBlock = data as TimelineBlock;
-        setBlocks(prev => [...prev, newBlock].sort((a, b) =>
-          a.start_time.localeCompare(b.start_time)
-        ));
-        return newBlock;
+        const cloudBlock = data as TimelineBlock;
+        setBlocks(prev => {
+          const updated = prev.map(b => b.id === tempId ? cloudBlock : b);
+          if (typeof window !== "undefined") {
+            localStorage.setItem(`focura.timeline.blocks.${date}`, JSON.stringify(updated));
+          }
+          return updated;
+        });
+        return cloudBlock;
       }
     } catch (err) {
-      console.warn("Failed to create block:", err);
+      console.warn("Failed to create cloud block:", err);
     }
-    return null;
-  }, []);
+    return newLocalBlock;
+  }, [date]);
 
   // ── Update block ───────────────────────────────────────────────────────
   const updateBlock = useCallback(async (
     id: string,
     updates: Partial<TimelineBlock>
   ) => {
-    // Optimistic update
-    setBlocks(prev => prev.map(b => b.id === id ? { ...b, ...updates } : b));
+    setBlocks(prev => {
+      const updated = prev.map(b => b.id === id ? { ...b, ...updates } : b);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`focura.timeline.blocks.${date}`, JSON.stringify(updated));
+      }
+      return updated;
+    });
 
     try {
       const supabase = createClient();
       await supabase.from("timeline_blocks").update(updates).eq("id", id);
     } catch (err) {
-      console.warn("Failed to update block:", err);
-      void loadBlocks(); // revert on error
+      console.warn("Failed to update cloud block:", err);
     }
-  }, [loadBlocks]);
+  }, [date]);
 
   // ── Delete block ───────────────────────────────────────────────────────
   const deleteBlock = useCallback(async (id: string) => {
-    setBlocks(prev => prev.filter(b => b.id !== id));
+    setBlocks(prev => {
+      const updated = prev.filter(b => b.id !== id);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`focura.timeline.blocks.${date}`, JSON.stringify(updated));
+      }
+      return updated;
+    });
+
     try {
       const supabase = createClient();
       await supabase.from("timeline_blocks").delete().eq("id", id);
     } catch (err) {
-      console.warn("Failed to delete block:", err);
-      void loadBlocks();
+      console.warn("Failed to delete cloud block:", err);
     }
-  }, [loadBlocks]);
+  }, [date]);
 
-  // ── Swap two blocks' start times ───────────────────────────────────────
-  const swapBlocks = useCallback(async (idA: string, idB: string) => {
+  // ── Swap two blocks' start times or shift conflicting block ──────────────
+  const swapBlocks = useCallback(async (idA: string, idBOrTime: string) => {
     const a = blocks.find(b => b.id === idA);
-    const b = blocks.find(b => b.id === idB);
-    if (!a || !b) return;
+    const b = blocks.find(b => b.id === idBOrTime);
 
-    await Promise.all([
-      updateBlock(idA, { start_time: b.start_time }),
-      updateBlock(idB, { start_time: a.start_time }),
-    ]);
+    if (a && b) {
+      await Promise.all([
+        updateBlock(idA, { start_time: b.start_time }),
+        updateBlock(idBOrTime, { start_time: a.start_time }),
+      ]);
+    } else if (a && typeof idBOrTime === "string" && idBOrTime.includes(":")) {
+      // Direct shift of block A to new start_time string
+      await updateBlock(idA, { start_time: idBOrTime });
+    }
   }, [blocks, updateBlock]);
 
   // ── Push blocks after an overrun ───────────────────────────────────────
@@ -248,42 +397,41 @@ export function useTimeline(date: string) {
         : "completed";
 
     await updateBlock(blockId, {
-      status,
       actual_duration_minutes: actualMinutes,
-      planned_duration_minutes: status === "overran"
-        ? actualMinutes
-        : block.planned_duration_minutes,
+      status,
     });
 
     let overflow: string[] = [];
-    if (status === "overran") {
+    if (status === "overran" && overrun > 0) {
       overflow = await pushBlocksAfter(blockId, overrun);
     }
 
-    return { overflow, overrun: status === "overran" ? overrun : 0 };
+    return { overflow, overrun: Math.max(0, overrun) };
   }, [blocks, updateBlock, pushBlocksAfter]);
 
-  // ── Save current life blocks as template ───────────────────────────────
+  // ── Save current blocks as a template ──────────────────────────────────
   const saveTemplate = useCallback(async (name: string) => {
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const lifeBlocks: DayTemplateBlock[] = blocks
-        .filter(b => b.block_type === "life")
-        .map(b => ({
-          block_type: "life" as const,
-          life_category: b.life_category ?? undefined,
-          life_label: b.life_label ?? undefined,
-          life_emoji: b.life_emoji ?? undefined,
-          start_time: b.start_time,
-          planned_duration_minutes: b.planned_duration_minutes,
-        }));
+      const templateBlocks: DayTemplateBlock[] = blocks.map(b => ({
+        block_type: b.block_type,
+        life_category: b.life_category ?? undefined,
+        life_label: b.life_label ?? undefined,
+        life_emoji: b.life_emoji ?? undefined,
+        start_time: b.start_time,
+        planned_duration_minutes: b.planned_duration_minutes,
+      }));
 
       const { data } = await supabase
         .from("day_templates")
-        .insert({ user_id: user.id, name, blocks: lifeBlocks })
+        .insert({
+          user_id: user.id,
+          name,
+          blocks: templateBlocks,
+        })
         .select()
         .single();
 
@@ -333,32 +481,45 @@ export function useTimeline(date: string) {
     }
   }, [blocks, date, createBlock]);
 
-  // ── Computed summary stats ─────────────────────────────────────────────
+  // ── Computed summary stats (Realistic waking hours) ───────────────────
   const summary = (() => {
-    const totalDayMinutes = 24 * 60;
+    const wake = prefs.wake_hour ?? 7;
+    const sleep = prefs.sleep_hour ?? 23;
+    const wakingMinutes = sleep > wake ? (sleep - wake) * 60 : (24 - wake + sleep) * 60;
+
     let focusPlanned = 0;
     let lifePlanned = 0;
-    let completedCount = 0;
 
     for (const b of blocks) {
-      if (b.block_type === "focus") {
-        focusPlanned += b.actual_duration_minutes ?? b.planned_duration_minutes;
-        if (b.status === "completed" || b.status === "overran") completedCount++;
-      } else {
-        lifePlanned += b.planned_duration_minutes;
-      }
+      if (b.block_type === "focus") focusPlanned += b.planned_duration_minutes;
+      if (b.block_type === "life") lifePlanned += b.planned_duration_minutes;
     }
 
-    const free = Math.max(0, totalDayMinutes - focusPlanned - lifePlanned);
+    const unallocated = Math.max(0, wakingMinutes - focusPlanned - lifePlanned);
+    const focusBlocks = blocks.filter(b => b.block_type === "focus");
+    const completedBlocks = blocks.filter(b => b.status === "completed" || b.status === "overran");
+
+    const focusPct = Math.min(100, Math.round((focusPlanned / Math.max(1, wakingMinutes)) * 100));
+    const lifePct = Math.min(100 - focusPct, Math.round((lifePlanned / Math.max(1, wakingMinutes)) * 100));
+    const freePct = Math.max(0, 100 - focusPct - lifePct);
 
     return {
       focusMinutes: focusPlanned,
+      focusPlannedMinutes: focusPlanned,
       lifeMinutes: lifePlanned,
-      freeMinutes: free,
-      completedTasks: completedCount,
-      focusPct: Math.min(100, (focusPlanned / totalDayMinutes) * 100),
-      lifePct: Math.min(100, (lifePlanned / totalDayMinutes) * 100),
-      freePct: Math.min(100, (free / totalDayMinutes) * 100),
+      lifePlannedMinutes: lifePlanned,
+      freeMinutes: unallocated,
+      unallocatedMinutes: unallocated,
+      wakingMinutes,
+      completedTasks: completedBlocks.length,
+      focusPct,
+      lifePct,
+      freePct,
+      focusBlockCount: focusBlocks.length,
+      completedBlockCount: completedBlocks.length,
+      completionRate: focusBlocks.length > 0
+        ? Math.round((completedBlocks.length / focusBlocks.length) * 100)
+        : 0,
     };
   })();
 
@@ -368,7 +529,6 @@ export function useTimeline(date: string) {
     prefs,
     templates,
     summary,
-    loadBlocks,
     savePrefs,
     createBlock,
     updateBlock,
@@ -378,5 +538,6 @@ export function useTimeline(date: string) {
     completeSession,
     saveTemplate,
     applyTemplate,
+    loadBlocks,
   };
 }

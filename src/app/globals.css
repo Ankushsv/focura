@@ -4,86 +4,191 @@
 
 :root {
   color-scheme: dark;
-  --color-void: #151210;
-  --color-surface: #221e1a;
-  --color-text: #f7f2eb;
-  --color-warm-bg: #151210;
-  --color-warm-surface: #221e1a;
-  --color-warm-surface2: #1c1916;
-  --color-warm-border: rgba(245, 220, 195, 0.09);
-  --color-warm-text: #f7f2eb;
-  --color-warm-text-muted: rgba(247, 242, 235, 0.55);
-  --color-warm-text-hint: rgba(247, 242, 235, 0.22);
-  --color-warm-purple: #d8b4fe;
-  --color-warm-teal: #73e5cb;
-  --color-warm-amber: #f4a261;
-  --color-warm-cream: #fae8d0;
+  /* 60% / 30% Dark Sage Surfaces (focura_design_system.md) */
+  --bg-canvas: #161A14;
+  --bg-surface: #1F241C;
+  --bg-surface-muted: #282F24;
+  --bg-sage-tint: #2D3628;
+  --bg-overlay: rgba(22, 26, 20, 0.55);
 
-  /* Structured Theme Tokens */
-  --color-putty: #c4c3b6;
-  --color-ink: #000000;
-  --color-bone: #e7e5e4;
-  --color-chalk: #ebebeb;
-  --color-vellum: #dfdcd5;
-  --color-graphite: #595855;
-  --color-ash: #808080;
-  --color-paper: #ffffff;
+  /* 10% Dusty Lavender Focal Accent */
+  --lavender-primary: #A794C8;
+  --lavender-hover: #B8A6D9;
+  --lavender-muted: #8E7AA6;
+  --lavender-tint: rgba(167, 148, 200, 0.12);
 
-  --font-davinci: var(--font-serif);
-  --font-helvetica-now: var(--font-inter);
+  /* Calm Earthy Semantic Accents */
+  --accent-sand: #C8AE7D;
+  --accent-sand-hover: #B79A63;
+  --accent-sand-tint: rgba(200, 174, 125, 0.12);
+
+  --accent-terracotta: #D4846A;
+  --accent-terracotta-hover: #B45D43;
+  --accent-terracotta-tint: rgba(212, 132, 106, 0.12);
+
+  --accent-slate: #5C728E;
+  --accent-slate-hover: #43526E;
+  --accent-slate-tint: rgba(92, 114, 142, 0.12);
+
+  --accent-sage: #98A869;
+  --accent-sage-tint: rgba(152, 168, 105, 0.12);
+
+  /* Typography & Ink */
+  --text-primary: #ECEFE8;
+  --text-secondary: #B4BDB0;
+  --text-muted: #848F7F;
+  --text-accent: #D6C7EB;
+  --text-on-accent: #161A14;
+
+  /* Borders */
+  --border-subtle: #2F372B;
+  --border-default: #3E4839;
+  --border-focus: #A794C8;
+
+  /* Legacy Alias Tokens */
+  --color-void: #161A14;
+  --color-canvas: #161A14;
+  --color-surface: #1F241C;
+  --color-surface-raised: #282F24;
+  --color-surface-card: #1F241C;
+  --color-surface-hover: #282F24;
+  --color-text: #ECEFE8;
+  --color-warm-bg: #161A14;
+  --color-warm-surface: #1F241C;
+  --color-warm-surface2: #282F24;
+  --color-warm-border: #2F372B;
+  --color-warm-border-hover: #3E4839;
+  --color-warm-text: #ECEFE8;
+  --color-warm-text-muted: #B4BDB0;
+  --color-warm-text-hint: #848F7F;
+  --color-warm-purple: #A794C8;
+  --color-warm-teal: #98A869;
+  --color-warm-amber: #C8AE7D;
+  --color-warm-cream: #ECEFE8;
+
+  /* Geometry & Measure */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+  --reading-measure: 65ch;
+  --transition-calm: 180ms ease-out;
+}
+
+/* Desktop App Drag & Titlebar Helpers */
+.app-drag-region {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Sleek Minimal Desktop Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .light-theme {
   color-scheme: light;
-  --color-void: #C4C3B6;
-  --color-surface: #d4d3c7;
-  --color-text: #1a1a17;
-  --color-warm-bg: #C4C3B6;
-  --color-warm-surface: #d4d3c7;
-  --color-warm-surface2: #cccbbe;
-  --color-warm-border: rgba(0, 0, 0, 0.1);
-  --color-warm-text: #1a1a17;
-  --color-warm-text-muted: rgba(40, 38, 32, 0.55);
-  --color-warm-text-hint: rgba(40, 38, 32, 0.25);
-  --color-warm-purple: #7c3aed;
-  --color-warm-teal: #0d9488;
-  --color-warm-amber: #b45309;
-  --color-warm-cream: #2c2a22;
+  /* Wispr Flow Warm Parchment Light Mode */
+  --color-void: #F6F4EF;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #FAF8F5;
+  --color-surface-card: #EDEAE2;
+  --color-text: #181917;
+  --color-warm-bg: #F6F4EF;
+  --color-warm-surface: #FFFFFF;
+  --color-warm-surface2: #EDEAE2;
+  --color-warm-border: rgba(24, 25, 23, 0.09);
+  --color-warm-border-hover: rgba(24, 25, 23, 0.18);
+  --color-warm-text: #181917;
+  --color-warm-text-muted: #656660;
+  --color-warm-text-hint: #9C9D96;
+  --color-warm-purple: #2D6A4F;
+  --color-warm-teal: #3B7A7F;
+  --color-warm-amber: #B4691E;
+  --color-warm-cream: #181917;
 }
 
 /* ── Custom Reward Themes ── */
 .theme-emerald {
-  --color-warm-purple: #10b981;
-  --color-warm-teal: #34d399;
+  --color-warm-purple: #3D9970;
+  --color-warm-teal: #52B788;
 }
 .theme-sunset {
-  --color-warm-purple: #f43f5e;
-  --color-warm-teal: #fb7185;
-  --color-warm-amber: #f43f5e;
+  --color-warm-purple: #C86D51;
+  --color-warm-teal: #D4943A;
+  --color-warm-amber: #E07A5F;
 }
 
 body {
-  background-color: var(--color-warm-bg);
-  color: var(--color-warm-text);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   overflow-x: clip;
   @apply font-sans antialiased;
-  font-family: 'Lexend', sans-serif;
+  font-family: var(--font-ui), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Situational Typography Utility Classes */
+.text-display {
+  font-family: var(--font-display), sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.text-ui {
+  font-family: var(--font-ui), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.text-reading {
+  font-family: var(--font-reading), sans-serif;
   line-height: 1.65;
-  letter-spacing: 0.01em;
+  max-width: var(--reading-measure);
+}
+
+.text-data {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 p, li, .task-description, .label {
-  max-width: 65ch; /* max line length */
-  line-height: 1.7;
+  max-width: 65ch;
 }
 
 h1, h2, h3 {
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .glass {
-  @apply rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md;
+  @apply rounded-[12px] border border-[#2F372B] bg-[#1F241C];
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
 }
 
 /* ── The Fog Animation ── */
@@ -1649,17 +1754,22 @@ nav a[href^="/app"] {
               background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-button:hover:not(:disabled), 
-.btn-interactive:hover {
-  transform: translateY(-1.5px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 
-              0 0 12px var(--btn-glow-color, rgba(167, 139, 250, 0.25));
+.btn-lift {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-button:active:not(:disabled), 
+.btn-lift:hover:not(:disabled),
+.btn-interactive:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.btn-lift:active:not(:disabled),
 .btn-interactive:active {
-  transform: translateY(0.5px) scale(0.97);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  transform: translateY(0) scale(0.98);
 }
 
 /* Diagonal Sheen Shimmer on Hover for buttons */
@@ -1745,28 +1855,15 @@ button:active:not(:disabled),
   animation: card-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes warm-slow-glow {
-  0%, 100% {
-    border-color: rgba(244, 162, 97, 0.14);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28), 0 0 16px rgba(244, 162, 97, 0.02);
-  }
-  50% {
-    border-color: rgba(216, 180, 254, 0.24);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.36), 0 0 28px rgba(216, 180, 254, 0.08);
-  }
-}
 
 .time-pausing-card {
-  background: linear-gradient(145deg, rgba(34, 30, 26, 0.92), rgba(28, 25, 29, 0.92));
-  border: 1px solid rgba(244, 162, 97, 0.18);
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.03);
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  transition: border-color var(--transition-calm), background-color var(--transition-calm);
 }
 
 .time-pausing-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(244, 162, 97, 0.45);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(244, 162, 97, 0.08);
+  border-color: var(--border-default);
 }
 
 @media (prefers-reduced-motion: reduce) {

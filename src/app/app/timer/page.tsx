@@ -3,13 +3,10 @@
 import { Suspense, useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
-import Vessel from "@/components/timer/Vessel";
+import ClockRing from "@/components/timer/ClockRing";
 import { useTasks } from "@/hooks/useTasks";
 import { useXp } from "@/components/providers/XpProvider";
-import { usePet } from "@/components/providers/PetProvider";
-import PixelPet from "@/components/pet/PixelPet";
-import CatRenderer from "@/components/pet/CatRenderer";
+import { useRestTokens } from "@/lib/rewards/restTokens";
 import { bus } from "@/lib/events";
 import { fireConfetti } from "@/lib/confetti";
 import { PHASES } from "@/lib/timer/phases";
@@ -17,15 +14,25 @@ import { handleRewardRoll } from "@/lib/variableReward";
 import { sound } from "@/lib/timer/sound";
 import type { Task } from "@/lib/tasks/types";
 import { useTimer } from "@/components/providers/TimerProvider";
-
-// Import audio engine and assets
+import SpotifyFocusPlayer from "@/components/timer/SpotifyFocusPlayer";
+import RescueSprintModal from "@/components/timer/RescueSprintModal";
+import RescueMomentumModal from "@/components/timer/RescueMomentumModal";
+import ChallengePauseModal from "@/components/timer/ChallengePauseModal";
+import TimeRollerPicker from "@/components/timer/TimeRollerPicker";
+import WorkingMemoryScratchpad from "@/components/timer/WorkingMemoryScratchpad";
+import BreakRunwayOverlay from "@/components/timer/BreakRunwayOverlay";
+import BackgroundSelector, { BACKGROUND_OPTIONS } from "@/components/timer/BackgroundSelector";
+import DraggableFloatingWidget from "@/components/timer/DraggableFloatingWidget";
+import TimerSetupView from "@/components/timer/TimerSetupView";
+import TimerCompleteView from "@/components/timer/TimerCompleteView";
+import { Button, Modal } from "@/components/ui";
+import { useSpoonMode } from "@/components/providers/SpoonModeProvider";
+import Mascot from "@/components/pet/Mascot";
 import {
   audioEngine,
   BUILT_IN_PRESETS,
   type CustomMix,
 } from "@/lib/music/audioEngine";
-
-// Import premium Tabler Icons
 import {
   IconTarget,
   IconClock,
@@ -35,36 +42,29 @@ import {
   IconRotate,
   IconVolume,
   IconVolumeOff,
-  IconMinimize,
   IconConfetti,
   IconSparkles,
   IconCheck,
   IconX,
-  IconStar,
-  IconHourglassLow,
   IconFlame,
-  IconExternalLink
+  IconAppWindow,
+  IconShieldLock,
+  IconCoffee,
+  IconChevronDown,
+  IconBrandSpotify,
+  IconBolt,
+  IconRocket,
+  IconArrowsExchange,
+  IconPhoto,
+  IconBrain,
+  IconMinus,
+  IconLayoutSidebarLeftCollapse,
+  IconArrowsMinimize,
+  IconArrowsMaximize,
 } from "@tabler/icons-react";
 
-const LENGTHS = [15, 25, 45, 60];
-
-const FAMOUS_QUOTES = [
-  { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
-  { text: "Concentrate all your thoughts upon the work at hand. The sun's rays do not burn until brought to a focus.", author: "Alexander Graham Bell" },
-  { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
-  { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
-  { text: "The mind is everything. What you think you become.", author: "Buddha" },
-  { text: "Do what you can, with what you have, where you are.", author: "Theodore Roosevelt" },
-  { text: "Act as if what you do makes a difference. It does.", author: "William James" },
-  { text: "The best way to predict the future is to create it.", author: "Peter Drucker" },
-  { text: "Quality means doing it right when no one is looking.", author: "Henry Ford" },
-  { text: "Focus on being productive instead of busy.", author: "Tim Ferriss" },
-  { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
-  { text: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.", author: "Aristotle" },
-  { text: "It is during our darkest moments that we must focus to see the light.", author: "Aristotle Onassis" },
-  { text: "He who has a why to live can bear almost any how.", author: "Friedrich Nietzsche" },
-  { text: "You do not rise to the level of your goals. You fall to the level of your systems.", author: "James Clear" }
-];
+const FLOW_LENGTHS = [3, 15, 25, 45, 60];
+const GENTLE_LENGTHS = [3, 5, 10, 15];
 
 const fmt = (s: number) => {
   const m = Math.floor(s / 60);
@@ -81,1209 +81,875 @@ export default function TimerPage() {
 }
 
 function TimerInner() {
-  const { tasks, loaded, completeTask, rateDifficultyAfter } = useTasks();
+  const { isGentleMode } = useSpoonMode();
+  const currentLengths = isGentleMode ? GENTLE_LENGTHS : FLOW_LENGTHS;
+  const { tasks, completeTask, rateDifficultyAfter } = useTasks();
   const { awardXp } = useXp();
-  const { activePet, addXpForActivePet } = usePet();
+  const { addTokens, repayLoanWithEarned } = useRestTokens();
   const params = useSearchParams();
 
   const {
-    stage, taskId, minutes, elapsed, running, minimized, muted, cycleMode,
-    selectedSoundscapeId, isBreakMode, breakElapsed, breakDuration, breakCycleCount,
-    guard, petMsg, showStopConfirm, wasRunningBeforeConfirm, actualMinutesFocused,
-    taskCompletedChoice, rating, claimed, duration, remaining, progress, phase,
-    isLoaded,
-    setTaskId, setMinutes, setCycleMode, setSelectedSoundscapeId, setMinimized,
-    setMuted, setGuard, setRunning, setStage, setShowStopConfirm,
-    setWasRunningBeforeConfirm, setTaskCompletedChoice, setRating, setClaimed,
-    begin, reset, skipBreak, toggleMute, transitionToComplete, startSelectedSoundscape
+    stage,
+    timerMode,
+    setTimerMode,
+    isHardcoreChallenge,
+    setIsHardcoreChallenge,
+    taskId,
+    minutes,
+    elapsed,
+    running,
+    muted,
+    soundVolume,
+    setSoundVolume,
+    cycleMode,
+    selectedSoundscapeId,
+    isBreakMode,
+    breakElapsed,
+    breakDuration,
+    breakCycleCount,
+    showStopConfirm,
+    wasRunningBeforeConfirm,
+    actualMinutesFocused,
+    taskCompletedChoice,
+    rating,
+    claimed,
+    duration,
+    remaining,
+    progress,
+    phase,
+    setTaskId,
+    setMinutes,
+    setCycleMode,
+    setSelectedSoundscapeId,
+    setMuted,
+    setRunning,
+    setStage,
+    setShowStopConfirm,
+    setWasRunningBeforeConfirm,
+    setTaskCompletedChoice,
+    setRating,
+    setClaimed,
+    isRescueMode,
+    rescueMicroGoal,
+    setIsRescueMode,
+    setRescueMicroGoal,
+    extendSession,
+    extendBreak,
+    glideBackToFocus,
+    begin,
+    reset,
+    abortSession,
+    skipBreak,
+    toggleMute,
+    transitionToComplete,
+    startSelectedSoundscape,
+    ghostMode,
+    setGhostMode,
+    ghostProgressPct,
+    ghostDeltaSec,
+    ghostLabel,
+    flowCombo,
+    lastGhostResult,
   } = useTimer() as any;
 
-  // Local UI-only state
+  // Local state
+  const [showRescueModal, setShowRescueModal] = useState(false);
+  const [lastRepayment, setLastRepayment] = useState<{
+    netEarned: number;
+    repaid: number;
+    remainingDebt: number;
+  } | null>(null);
   const [customMinutes, setCustomMinutes] = useState("");
   const [isCustomMode, setIsCustomMode] = useState(false);
+  const [setupTimingMode, setSetupTimingMode] = useState<"blocks" | "pomo">(() =>
+    cycleMode && cycleMode !== "single" ? "pomo" : "blocks"
+  );
   const [customSoundscapes, setCustomSoundscapes] = useState<CustomMix[]>([]);
-  const [quoteIdx, setQuoteIdx] = useState(0);
   const autoStartedTasks = useRef<Set<string>>(new Set());
-  const [isFromRitual, setIsFromRitual] = useState(false);
-  const ritualAutoStarted = useRef(false);
+  const [strictMode, setStrictMode] = useState(true);
 
-  // Clock theme selection
-  const [clockTheme, setClockTheme] = useState<"default" | "jungle" | "future" | "hourglass" | "orb">("default");
+  // Strict Cooldown state (5s anti-impulse reflection barrier)
+  const [cooldown, setCooldown] = useState(5);
+  const cooldownIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load saved theme on mount
-  useEffect(() => {
+  // 🧘 ADHD 5-Minute Structured Breather State
+  const [showBreatherModal, setShowBreatherModal] = useState(false);
+  const [breatherSecondsLeft, setBreatherSecondsLeft] = useState(300);
+
+  // 🖼️ Focus Atmosphere Background State
+  const [selectedBg, setSelectedBg] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("focura.timer_theme");
-      if (saved === "default" || saved === "jungle" || saved === "future" || saved === "hourglass" || saved === "orb") {
-        setClockTheme(saved);
-      }
+      return localStorage.getItem("focura.timer.bg") || "none";
     }
-  }, []);
+    return "none";
+  });
+  const [bgOpacity, setBgOpacity] = useState<number>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("focura.timer.bg_opacity");
+      if (saved) return parseFloat(saved);
+    }
+    return 0.55;
+  });
+  const [onlyWhenRunning, setOnlyWhenRunning] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("focura.timer.bg_only_running") === "1";
+    }
+    return false;
+  });
 
-  const changeClockTheme = (theme: "default" | "jungle" | "future" | "hourglass" | "orb") => {
-    setClockTheme(theme);
-    localStorage.setItem("focura.timer_theme", theme);
+  const handleSelectBg = (id: string) => {
+    setSelectedBg(id);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("focura.timer.bg", id);
+    }
   };
+
+  const handleChangeBgOpacity = (val: number) => {
+    setBgOpacity(val);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("focura.timer.bg_opacity", String(val));
+    }
+  };
+
+  const handleToggleOnlyWhenRunning = (val: boolean) => {
+    setOnlyWhenRunning(val);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("focura.timer.bg_only_running", val ? "1" : "0");
+    }
+  };
+
+  // ⇄ Layout Side Swap (Default: Left = Thoughts/Spotify, Right = Clock with Major Size)
+  const [layoutFlip, setLayoutFlip] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("focura.timer.layout_flip") === "1";
+    }
+    return false;
+  });
+
+  const toggleLayoutFlip = () => {
+    setLayoutFlip((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("focura.timer.layout_flip", next ? "1" : "0");
+      }
+      return next;
+    });
+  };
+
+  // 🪟 Minimized Draggable Floating Tools State
+  const [thoughtFloating, setThoughtFloating] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("focura.thought_floating") === "1";
+    }
+    return false;
+  });
+
+  const [spotifyFloating, setSpotifyFloating] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("focura.spotify_floating") === "1";
+    }
+    return false;
+  });
+
+  const toggleThoughtFloating = (val?: boolean) => {
+    setThoughtFloating((prev) => {
+      const next = typeof val === "boolean" ? val : !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("focura.thought_floating", next ? "1" : "0");
+      }
+      return next;
+    });
+  };
+
+  const toggleSpotifyFloating = (val?: boolean) => {
+    setSpotifyFloating((prev) => {
+      const next = typeof val === "boolean" ? val : !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("focura.spotify_floating", next ? "1" : "0");
+      }
+      return next;
+    });
+  };
+
+  const toggleBothToolsFloating = () => {
+    const both = thoughtFloating && spotifyFloating;
+    const next = !both;
+    toggleThoughtFloating(next);
+    toggleSpotifyFloating(next);
+  };
+
+  useEffect(() => {
+    if (!showBreatherModal) return;
+    const interval = setInterval(() => {
+      setBreatherSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setShowBreatherModal(false);
+          setRunning(true);
+          startSelectedSoundscape();
+          bus.emit("timer:resume", {});
+          bus.emit("pet:react", { message: "5m Breather complete! Mind reset, resuming focus 🌿" });
+          return 300;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [showBreatherModal, setRunning, startSelectedSoundscape]);
 
   const activeTasks = tasks.filter((t) => !t.done);
   const task: Task | undefined = tasks.find((t) => t.id === taskId) ?? activeTasks[0];
 
-  const entranceQuote = FAMOUS_QUOTES[quoteIdx % FAMOUS_QUOTES.length];
-  const sessionQuote = FAMOUS_QUOTES[Math.floor(elapsed / 600) % FAMOUS_QUOTES.length];
-  const completeQuote = FAMOUS_QUOTES[(quoteIdx + 3) % FAMOUS_QUOTES.length];
-
-  // Break Quotes list for calming thoughts
-  const BREAK_QUOTES = [
-    { text: "Stand up, stretch your arms, and look away from the screen.", author: "ADHD Coach" },
-    { text: "Hydration break! Go grab a cool glass of water.", author: "Focura Tip" },
-    { text: "Breathe in deeply, hold for 4 seconds, exhale slowly. Repeat.", author: "Mindfulness Guide" },
-    { text: "Give your eyes a rest. Focus on something 20 feet away for 20 seconds.", author: "Focus Science" },
-  ];
-  const breakQuote = BREAK_QUOTES[breakElapsed % BREAK_QUOTES.length];
-
-  // Load URL task, saved soundscapes, and preferences
+  // Load URL task & saved soundscapes
   useEffect(() => {
     const fromUrl = params.get("task");
     if (fromUrl) setTaskId(fromUrl);
 
-    // Load custom soundscapes
     async function fetchSounds() {
       const list = await audioEngine.loadCustomMixes();
       setCustomSoundscapes(list);
     }
     fetchSounds();
 
-    // Choice Memory & Settings default integration
-    async function loadTimerSettings() {
-      try {
-        const { createClient } = await import("@/lib/supabase/client");
-        const supabase = createClient();
-        const { data: { user: supabaseUser } } = await supabase.auth.getUser();
-        if (supabaseUser) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("focus_duration")
-            .eq("id", supabaseUser.id)
-            .single();
+    // Load strict mode preference from local storage
+    if (typeof window !== "undefined") {
+      const savedStrict = localStorage.getItem("focura.strict_mode");
+      if (savedStrict !== null) {
+        setStrictMode(savedStrict === "1");
+      }
+    }
+  }, [params, setTaskId]);
 
-          if (profile?.focus_duration) {
-            setMinutes(profile.focus_duration);
-            if (!LENGTHS.includes(profile.focus_duration)) {
-              setIsCustomMode(true);
-              setCustomMinutes(String(profile.focus_duration));
-            }
+  // Distraction Watchdog Alert State
+  const [distractionAlert, setDistractionAlert] = useState<{ appName: string } | null>(null);
+
+  useEffect(() => {
+    const electron = (window as unknown as { electronAPI?: {
+      onDistractionDetected?: (cb: (data: { appName: string }) => void) => () => void;
+    } }).electronAPI;
+
+    if (electron?.onDistractionDetected) {
+      const unsub = electron.onDistractionDetected((info) => {
+        if (info?.appName) {
+          setDistractionAlert({ appName: info.appName });
+          setTimeout(() => setDistractionAlert(null), 12000);
+        }
+      });
+      return () => { if (unsub) unsub(); };
+    }
+  }, []);
+
+  const toggleStrictMode = () => {
+    setStrictMode((prev) => {
+      const next = !prev;
+      localStorage.setItem("focura.strict_mode", next ? "1" : "0");
+      return next;
+    });
+  };
+
+  // Cooldown countdown when stop confirmation modal opens
+  useEffect(() => {
+    if (showStopConfirm && strictMode) {
+      setCooldown(5);
+      if (cooldownIntervalRef.current) clearInterval(cooldownIntervalRef.current);
+
+      cooldownIntervalRef.current = setInterval(() => {
+        setCooldown((prev) => {
+          if (prev <= 1) {
+            if (cooldownIntervalRef.current) clearInterval(cooldownIntervalRef.current);
+            return 0;
           }
-        }
-      } catch (err) {
-        console.warn("Failed to load profile timer settings:", err);
-      }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      setCooldown(0);
+      if (cooldownIntervalRef.current) clearInterval(cooldownIntervalRef.current);
     }
-    loadTimerSettings();
 
-    // Detect ?from=ritual — force 5 minutes and auto-start
-    const fromParam = params.get("from");
-    if (fromParam === "ritual" && !ritualAutoStarted.current) {
-      setIsFromRitual(true);
-      setMinutes(5);
-      setIsCustomMode(false);
-      ritualAutoStarted.current = true;
-      // Auto-start after a brief delay to let state settle
-      setTimeout(() => {
-        begin();
-      }, 100);
-    }
-  }, [params, setTaskId, setMinutes, begin]);
+    return () => {
+      if (cooldownIntervalRef.current) clearInterval(cooldownIntervalRef.current);
+    };
+  }, [showStopConfirm, strictMode]);
 
-  // Pre-fill timer minutes with the selected task's estimated/calibrated time if set, and auto-start if needed
-  useEffect(() => {
-    if (task && (task.estimated_minutes || task.calibrated_estimate)) {
-      const targetMins = task.calibrated_estimate || task.estimated_minutes;
-      if (targetMins && targetMins > 0) {
-        setMinutes(targetMins);
-        if (!LENGTHS.includes(targetMins)) {
-          setIsCustomMode(true);
-          setCustomMinutes(String(targetMins));
-        } else {
-          setIsCustomMode(false);
-        }
-
-        // Auto-start focus timer when loading with a task that has an estimation (if not already auto-started)
-        // Only auto-start if the task ID was explicitly passed in the URL parameters
-        const urlTaskId = params.get("task");
-        if (stage === "setup" && !running && urlTaskId === task.id && !autoStartedTasks.current.has(task.id)) {
-          autoStartedTasks.current.add(task.id);
-          begin();
-        }
-      }
-    }
-  }, [taskId, task, setMinutes, stage, running, begin, params]);
-
-  // Handle custom minutes mode input sync
-  useEffect(() => {
-    if (isCustomMode && customMinutes) {
-      const parsed = parseInt(customMinutes);
-      if (parsed > 0) setMinutes(parsed);
-    }
-  }, [isCustomMode, customMinutes, setMinutes]);
-
-  // Rotate quotes on setup screen
+  // Keyboard shortcut: Space or Enter to launch focus session when in setup cockpit
   useEffect(() => {
     if (stage !== "setup") return;
-    const i = setInterval(() => setQuoteIdx((q) => (q + 1) % FAMOUS_QUOTES.length), 6000);
-    return () => clearInterval(i);
-  }, [stage]);
 
-  function rate(n: number) {
-    setRating(n);
-    if (task?.id) rateDifficultyAfter(task.id, n);
-  }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = (document.activeElement?.tagName || "").toLowerCase();
+      if (activeTag === "input" || activeTag === "textarea" || activeTag === "select") {
+        return;
+      }
 
-  function claim() {
-    const focusXp = actualMinutesFocused >= 2 ? (10 + actualMinutesFocused) : 0;
-    let totalAwarded = focusXp;
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        begin();
+      }
+    };
 
-    if (task && taskCompletedChoice === true) {
-      totalAwarded += task.xp;
-      completeTask(task.id);
-      bus.emit("task:completed", { task });
-      bus.emit("pet:react", {
-        message: task.isBoss ? "Milestone task completed! Outstanding effort!" : "Task complete! That felt good.",
-      });
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [stage, begin]);
+
+  // Only pre-fill minutes and handle autostart when explicitly launched via URL params (e.g. from task board)
+  const initializedUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const urlTaskId = params.get("task");
+    const autostart = params.get("autostart");
+
+    if (urlTaskId && initializedUrlRef.current !== urlTaskId) {
+      initializedUrlRef.current = urlTaskId;
+      setTaskId(urlTaskId);
+
+      const matchingTask = tasks.find((t) => t.id === urlTaskId);
+      if (matchingTask) {
+        const targetMins = matchingTask.calibrated_estimate || matchingTask.estimated_minutes;
+        if (targetMins && targetMins > 0) {
+          setMinutes(targetMins);
+          if (!currentLengths.includes(targetMins)) {
+            setIsCustomMode(true);
+            setCustomMinutes(String(targetMins));
+          } else {
+            setIsCustomMode(false);
+          }
+        }
+      }
+
+      if (
+        (autostart === "true" || autostart === "1") &&
+        stage === "setup" &&
+        !running &&
+        !autoStartedTasks.current.has(urlTaskId)
+      ) {
+        autoStartedTasks.current.add(urlTaskId);
+        begin();
+      }
     }
+  }, [params, tasks, setTaskId, setMinutes, currentLengths, stage, running, begin]);
 
-    if (totalAwarded > 0) {
+  const toggleOverlay = () => {
+    const electron = (window as unknown as { electronAPI?: { toggleOverlay: () => void } }).electronAPI;
+    if (electron?.toggleOverlay) {
+      electron.toggleOverlay();
+    } else {
+      window.open(
+        "/timer-popup",
+        "focura-timer-popup",
+        "width=210,height=64,resizable=no,scrollbars=no"
+      );
+    }
+  };
+
+  const handleCustomMinuteChange = (val: string) => {
+    setCustomMinutes(val);
+    const parsed = parseInt(val, 10);
+    if (!isNaN(parsed) && parsed > 0 && parsed <= 360) {
+      setMinutes(parsed);
+    }
+  };
+
+  // Claim focus rewards + Guilt-Free Rest Token
+  const focusXp = actualMinutesFocused >= 2 ? 10 + actualMinutesFocused : 0;
+  // ADHD Rest Token: 1 min per 5 mins focused (20%), or 1 min per 10 mins in hardcore (10%)
+  const earnRatio = isHardcoreChallenge ? 10 : 5;
+  const earnedRestMinutes = Math.max(1, Math.floor(actualMinutesFocused / earnRatio));
+
+  function claimRewards() {
+    if (actualMinutesFocused >= 2) {
+      const taskXp = task && taskCompletedChoice === true ? task.xp : 0;
+      const totalAwarded = focusXp + taskXp;
       const reward = handleRewardRoll(totalAwarded, "timer", awardXp);
       const multipliedXp = Math.round(totalAwarded * reward.multiplier);
-      addXpForActivePet(multipliedXp);
+
+      awardXp(multipliedXp, "timer");
+
+      // Auto-repay any outstanding emergency loan debt first
+      if (repayLoanWithEarned) {
+        const result = repayLoanWithEarned(earnedRestMinutes);
+        setLastRepayment(result);
+      } else {
+        addTokens(earnedRestMinutes);
+      }
+
+      fireConfetti();
+
+      if (task && taskCompletedChoice === true) {
+        completeTask(task.id);
+      }
+      if (rating !== null && task) {
+        rateDifficultyAfter(task.id, rating);
+      }
     }
-    
     setClaimed(true);
   }
 
-  function insightText(): string {
-    if (rating === null)
-      return "Rate how it actually felt — every rating sharpens your personal difficulty model.";
-    if (task?.difficultyBefore !== undefined) {
-      const diff = task.difficultyBefore - rating;
-      if (diff > 0)
-        return `You predicted ${task.difficultyBefore}/10 but it felt like ${rating}/10 — your brain overestimated by ${diff}. Remember that next time a task looks scary.`;
-      if (diff < 0)
-        return `Tougher than expected (${task.difficultyBefore}/10 → ${rating}/10). That's data, not failure — try a breakdown next time.`;
-      return "Perfectly calibrated prediction. Your difficulty model is getting sharp.";
-    }
-    return `Felt like a ${rating}/10. Rate tasks before starting to build your difficulty model.`;
-  }
+  const activeBgOption = BACKGROUND_OPTIONS.find((b) => b.id === selectedBg);
+  const showBgImage =
+    Boolean(activeBgOption?.url) &&
+    (!onlyWhenRunning || running);
 
-  if (!loaded || !isLoaded) return null;
+  // ─────────────────────────────────────────────────────────────────────────────
+  // RENDER UNIFIED TIMEPAGE (Setup, Session, Complete with Focus Atmosphere)
+  // ─────────────────────────────────────────────────────────────────────────────
+  return (
+    <div className="relative min-h-[calc(100vh-42px-3.5rem)] max-w-5xl xl:max-w-6xl w-full mx-auto flex flex-col justify-between py-2 select-none z-10">
+      {/* ── IMMERSIVE FOCUS ATMOSPHERE WALLPAPER ── */}
+      {showBgImage && activeBgOption?.url && (
+        <div
+          className="fixed inset-0 pointer-events-none z-[-1] transition-all duration-700 bg-cover bg-center"
+          style={{
+            backgroundImage: `url('${activeBgOption.url}')`,
+          }}
+        >
+          {/* Darkness dimming mask for razor-sharp legibility */}
+          <div
+            className="absolute inset-0 bg-[#161A14] transition-opacity duration-500"
+            style={{ opacity: 1 - bgOpacity }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#161A14] via-transparent to-[#161A14]/80" />
+        </div>
+      )}
 
-  const focusXp = actualMinutesFocused >= 2 ? (10 + actualMinutesFocused) : 0;
+      {/* ── STAGE 1: SETUP COCKPIT ── */}
+      {stage === "setup" && (
+        <TimerSetupView
+          timerMode={timerMode}
+          setTimerMode={setTimerMode}
+          isHardcoreChallenge={isHardcoreChallenge}
+          setIsHardcoreChallenge={setIsHardcoreChallenge}
+          selectedBg={selectedBg}
+          onSelectBg={handleSelectBg}
+          bgOpacity={bgOpacity}
+          onChangeBgOpacity={handleChangeBgOpacity}
+          onlyWhenRunning={onlyWhenRunning}
+          onToggleOnlyWhenRunning={handleToggleOnlyWhenRunning}
+          strictMode={strictMode}
+          onToggleStrictMode={toggleStrictMode}
+          task={task}
+          taskId={taskId}
+          setTaskId={setTaskId}
+          activeTasks={activeTasks}
+          onOpenRescueModal={() => setShowRescueModal(true)}
+          isGentleMode={isGentleMode}
+          setupTimingMode={setupTimingMode}
+          setSetupTimingMode={setSetupTimingMode}
+          cycleMode={cycleMode}
+          setCycleMode={setCycleMode}
+          currentLengths={currentLengths}
+          minutes={minutes}
+          setMinutes={setMinutes}
+          isCustomMode={isCustomMode}
+          setIsCustomMode={setIsCustomMode}
+          setIsRescueMode={setIsRescueMode}
+          ghostMode={ghostMode}
+          setGhostMode={setGhostMode}
+          ghostLabel={ghostLabel}
+          selectedSoundscapeId={selectedSoundscapeId}
+          setSelectedSoundscapeId={setSelectedSoundscapeId}
+          customSoundscapes={customSoundscapes}
+          muted={muted}
+          setMuted={setMuted}
+          soundVolume={soundVolume}
+          setSoundVolume={setSoundVolume}
+          onBegin={begin}
+        />
+      )}
 
-  const renderStage = () => {
-    if (stage === "setup") {
-      return (
-        <div className="mx-auto max-w-[1400px] w-full px-4 sm:px-8 space-y-8 animate-fade-in">
-          {/* Top Hero quote banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-warm-border bg-gradient-to-br from-warm-purple/10 via-warm-surface to-warm-amber/5 px-8 py-10 shadow-2xl">
-            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-warm-amber/5 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-warm-purple/5 blur-3xl" />
-            
-            <div className="relative flex flex-col justify-center items-center text-center max-w-3xl mx-auto min-h-[120px]">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-warm-amber/20 bg-warm-amber/10 px-3.5 py-1 text-[10px] font-quick font-bold text-warm-amber uppercase tracking-wider mb-4">
-                <IconHourglassLow className="h-3 w-3 animate-spin" style={{ animationDuration: "3s" }} /> Focus Session Setup
+      {/* ── STAGE 2: SESSION & ENTRANCE ── */}
+      {(stage === "session" || stage === "entrance") && (
+        <div className="flex-1 w-full flex flex-col justify-between py-2 relative">
+          {/* Top: Active Focus Target Bar */}
+          <div className="w-full bg-[#1F241C]/90 backdrop-blur-md border border-[#2F372B] rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${isBreakMode ? "bg-[#98A869]" : "bg-[#A794C8]"}`} />
+              <div className="truncate">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#848F7F] block">
+                  {isBreakMode ? "Rest Interval" : "Locked Focus Target"}
+                </span>
+                <p className="text-xs font-semibold text-[#ECEFE8] truncate">
+                  {isBreakMode ? "Recharge & Hydrate" : (task?.title ?? "Free Focus Session")}
+                  {!isBreakMode && task?.subtasks && task.subtasks.find((s) => !s.done) && (
+                    <span className="text-[#D6C7EB] font-normal ml-2 font-mono text-[11px]">
+                      → Next: {task.subtasks.find((s) => !s.done)?.text}
+                    </span>
+                  )}
+                  {timerMode === "challenge" && !isBreakMode && (
+                    <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[rgba(212,132,106,0.14)] text-[#D4846A] border border-[#D4846A]/35 ml-2">
+                      {isHardcoreChallenge ? "Hardcore" : "Challenge"}
+                    </span>
+                  )}
+                </p>
               </div>
-              <p key={quoteIdx} className="font-space italic text-xl sm:text-2xl text-warm-text/90 leading-relaxed max-w-2xl mx-auto">
-                &ldquo;{entranceQuote.text}&rdquo;
-              </p>
-              <p className="mt-3 text-[10px] font-quick font-bold uppercase tracking-widest text-warm-textMuted">— {entranceQuote.author}</p>
+            </div>
+
+            {/* Quick Actions: Atmosphere, Swap Layout, Popout HUD, Minimize Tools, Hide Sidebar */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-3">
+              <BackgroundSelector
+                selectedBg={selectedBg}
+                onSelectBg={handleSelectBg}
+                bgOpacity={bgOpacity}
+                onChangeOpacity={handleChangeBgOpacity}
+                onlyWhenRunning={onlyWhenRunning}
+                onToggleOnlyWhenRunning={handleToggleOnlyWhenRunning}
+              />
+
+              {/* Minimize / Float Tools Toggle */}
+              <button
+                type="button"
+                onClick={toggleBothToolsFloating}
+                title={thoughtFloating && spotifyFloating ? "Dock Tools back into sidebar" : "Minimize Tools to floating draggable icons"}
+                className={`h-8 flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-medium transition ${
+                  thoughtFloating && spotifyFloating
+                    ? "bg-[rgba(167,148,200,0.14)] border-[#A794C8]/40 text-[#D6C7EB] hover:bg-[rgba(167,148,200,0.22)]"
+                    : "bg-[#282F24]/50 hover:bg-[#282F24] border-[#2F372B] text-[#B4BDB0] hover:text-[#ECEFE8]"
+                }`}
+              >
+                {thoughtFloating && spotifyFloating ? (
+                  <>
+                    <IconArrowsMaximize size={13} className="text-[#A794C8]" />
+                    <span className="hidden sm:inline text-[11px]">Dock</span>
+                  </>
+                ) : (
+                  <>
+                    <IconArrowsMinimize size={13} className="text-[#5C728E]" />
+                    <span className="hidden sm:inline text-[11px]">Float</span>
+                  </>
+                )}
+              </button>
+
+              {/* Toggle App Sidebar (Zen Fullscreen) */}
+              <button
+                type="button"
+                onClick={() => bus.emit("sidebar:toggle", {})}
+                title="Toggle App Navigation Sidebar (Zen Mode)"
+                className="h-8 flex items-center gap-1.5 px-2.5 rounded-lg bg-[#282F24]/50 hover:bg-[#282F24] border border-[#2F372B] text-[#B4BDB0] hover:text-[#ECEFE8] text-[11px] font-medium transition"
+              >
+                <IconLayoutSidebarLeftCollapse size={13} className="text-[#C8AE7D]" />
+                <span className="hidden sm:inline text-[11px]">Zen</span>
+              </button>
+
+              {/* Swap Column Layout (only shown when tools are docked) */}
+              {(!thoughtFloating || !spotifyFloating) && (
+                <button
+                  type="button"
+                  onClick={toggleLayoutFlip}
+                  title={layoutFlip ? "Swap: Clock on Right, Tools on Left" : "Swap: Clock on Left, Tools on Right"}
+                  className="h-8 hidden md:flex items-center gap-1.5 px-2.5 rounded-lg bg-[#282F24]/50 hover:bg-[#282F24] border border-[#2F372B] text-[#B4BDB0] hover:text-[#ECEFE8] text-[11px] font-medium transition"
+                >
+                  <IconArrowsExchange size={13} className="text-[#5C728E]" />
+                  <span className="text-[11px]">Swap</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={toggleOverlay}
+                title="Pop out Floating Desktop HUD (Ctrl+Shift+F)"
+                className="h-8 flex items-center gap-1.5 px-2.5 rounded-lg bg-[#282F24]/50 hover:bg-[#282F24] border border-[#2F372B] text-[#B4BDB0] hover:text-[#ECEFE8] text-[11px] font-medium transition shrink-0"
+              >
+                <IconAppWindow size={13} className="text-[#A794C8]" />
+                <span className="text-[11px]">HUD</span>
+              </button>
             </div>
           </div>
 
-          {/* Setup layout: 2-column grid stretched */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-8 items-start">
-            {/* LEFT COLUMN: Tasks Selection */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-warm-border/50 pb-2">
-                <h2 className="text-sm font-quick font-bold uppercase tracking-widest text-warm-text flex items-center gap-2">
-                  <IconTarget className="h-4 w-4 text-warm-amber" /> Choose Your Target Quest
-                </h2>
-                <span className="text-xs text-warm-textMuted font-mono">
-                  {activeTasks.length} active quests
-                </span>
+          {/* Active 3-Minute Rescue Sprint Banner */}
+          {isRescueMode && !isBreakMode && (
+            <div className="w-full mt-2 rounded-xl border border-[#C8AE7D]/35 bg-[rgba(200,174,125,0.10)] px-3.5 py-2.5 backdrop-blur-md flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <IconBolt size={18} className="text-[#C8AE7D] shrink-0" />
+                <div className="text-left truncate">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#C8AE7D] font-bold">
+                      Rescue Sprint Active (180s)
+                    </span>
+                    <span className="text-[10px] text-[#848F7F]">• 100% permission to quit after</span>
+                  </div>
+                  <p className="text-xs font-semibold text-[#ECEFE8] truncate mt-0.5">
+                    Micro-Step: <span className="text-[#C8AE7D] font-medium">&ldquo;{rescueMicroGoal || "Just take one small step"}&rdquo;</span>
+                  </p>
+                </div>
               </div>
-              
-              {activeTasks.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-warm-border bg-warm-surface/20 p-12 text-center">
-                  <span className="text-4xl mb-3">⭐</span>
-                  <p className="text-sm font-quick font-bold text-warm-text">No active quests found</p>
-                  <p className="text-xs text-warm-textMuted mt-1 max-w-xs leading-relaxed">
-                    You can still start a free focus block to log your minutes and earn standard focus XP.
-                  </p>
-                  <Link
-                    href="/app/tasks"
-                    className="mt-4 rounded-full bg-warm-surface2 border border-warm-border text-warm-text hover:bg-warm-surface px-5 py-2 text-xs font-quick font-bold transition flex items-center gap-1.5"
-                  >
-                    Create a Quest <IconExternalLink className="h-3 w-3" />
-                  </Link>
-                </div>
-              ) : (
-                <div className="max-h-[500px] overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                  {activeTasks.map((t) => {
-                    const isSelected = task?.id === t.id;
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setTaskId(t.id)}
-                        className={`w-full rounded-2xl p-5 text-left transition-all duration-300 border ${
-                          isSelected
-                            ? "border-warm-amber bg-warm-amber/10 shadow-lg shadow-warm-amber/5 translate-x-1"
-                            : "border-warm-border bg-warm-surface hover:border-warm-border/80 hover:bg-warm-surface2/50"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="space-y-1">
-                            <span className={`font-space text-sm font-bold block ${isSelected ? "text-warm-text" : "text-warm-textMuted group-hover:text-warm-text"}`}>
-                              {t.title}
-                            </span>
-                            <div className="flex flex-wrap gap-2 pt-1">
-                              <span className={`rounded px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider font-quick border ${
-                                t.priority === "critical"
-                                  ? "bg-red-500/10 border-red-500/20 text-red-400"
-                                  : t.priority === "high"
-                                  ? "bg-orange-500/10 border-orange-500/20 text-orange-400"
-                                  : "bg-blue-500/10 border-blue-500/20 text-blue-400"
-                              }`}>
-                                {t.priority}
-                              </span>
-                              <span className="rounded bg-warm-surface2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider font-quick text-warm-textMuted border border-warm-border">
-                                {t.energy} energy
-                              </span>
-                              {t.actual_minutes_history && t.actual_minutes_history.length > 0 && (
-                                <span className="rounded bg-warm-amber/10 border border-warm-amber/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider font-quick text-warm-amber">
-                                  ⏱️ {Math.round(((t.actual_minutes_history.reduce((a, b) => a + b, 0) || 0) + ((taskId === t.id && running && stage === "session" && !isBreakMode) ? (elapsed / 60) : 0)) * 10) / 10}m focused
-                                </span>
-                              )}
-                            </div>
-                            {(() => {
-                              const est = t.calibrated_estimate ?? t.estimated_minutes;
-                              if (est == null || est <= 0) return null;
-
-                              const hist = t.actual_minutes_history?.reduce((a, b: number) => a + b, 0) || 0;
-                              const isCur = taskId === t.id;
-                              const isRun = running && stage === "session" && !isBreakMode;
-                              const liveMins = (isCur && isRun) ? (elapsed / 60) : 0;
-                              const currentFocused = hist + liveMins;
-
-                              const dispPct = Math.round((currentFocused / est) * 100);
-                              const barPct = Math.min(100, Math.round((currentFocused / est) * 100));
-
-                              return (
-                                <div className="mt-2 w-full space-y-0.5">
-                                  <div className="flex justify-between items-center text-[9px] font-mono text-warm-textMuted">
-                                    <span>Focus Progress: {dispPct}%</span>
-                                    <span>{Math.round(currentFocused * 10) / 10} / {est}m</span>
-                                  </div>
-                                  <div className="h-1 w-full bg-warm-surface border border-warm-border rounded-full overflow-hidden relative">
-                                    <motion.div
-                                      className="h-full rounded-full bg-gradient-to-r from-warm-amber to-[#f87171]"
-                                      initial={{ width: 0 }}
-                                      animate={{ width: `${barPct}%` }}
-                                      transition={{ type: "spring", stiffness: 80, damping: 15 }}
-                                    />
-                                  </div>
-                                </div>
-                              );
-                            })()}
-                          </div>
-                          <span className={`shrink-0 rounded-full px-3 py-1 font-mono text-xs font-bold border transition ${
-                            isSelected
-                              ? "bg-warm-amber/25 text-warm-amber border-warm-amber/30"
-                              : "bg-warm-surface2 text-warm-textMuted border-warm-border"
-                          }`}>
-                            +{t.xp} XP
-                          </span>
-                        </div>
-                        {t.memoryNote && (
-                          <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-warm-purple/5 border border-warm-purple/10 px-3 py-1.5 text-xs text-warm-cream font-quick italic">
-                            <span>📝</span>
-                            <span className="truncate">{t.memoryNote}</span>
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              <div className="shrink-0 flex items-center gap-1.5 pl-3">
+                <Mascot size={28} state="focus" />
+              </div>
             </div>
+          )}
 
-            {/* RIGHT COLUMN: Settings Dashboard */}
-            <div className="rounded-3xl border border-warm-border bg-warm-surface p-6 sm:p-8 space-y-6 shadow-2xl">
-              <h2 className="text-sm font-quick font-bold uppercase tracking-widest text-warm-text flex items-center gap-2 border-b border-warm-border/50 pb-2">
-                <IconClock className="h-4 w-4 text-warm-amber" /> Session Configuration
-              </h2>
-
-              {/* Time Setup */}
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <p className="text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
-                    Duration Focus
+          {/* Watchdog Intervention Banner */}
+          {distractionAlert && (
+            <div className="w-full mt-2 rounded-xl border border-[#D4846A]/40 bg-[rgba(212,132,106,0.12)] px-3.5 py-2.5 backdrop-blur-md flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <IconShieldLock size={17} className="text-[#D4846A] shrink-0" />
+                <div className="text-left truncate">
+                  <p className="text-xs font-semibold text-[#D4846A] font-display truncate">
+                    Mona noticed {distractionAlert.appName} is running
                   </p>
-                  <button
-                    onClick={() => {
-                      setIsCustomMode(!isCustomMode);
-                      if (!isCustomMode) setMinutes(25);
-                    }}
-                    className="text-[11px] font-quick font-bold text-warm-amber hover:underline flex items-center gap-1"
-                  >
-                    {isCustomMode ? "⚡ Presets" : "✏️ Custom Duration"}
-                  </button>
+                  <p className="text-[11px] text-[#B4BDB0] font-sans truncate">
+                    Stay with your task: {task?.title || "Focus block"}.
+                  </p>
                 </div>
+              </div>
+              <button
+                onClick={() => setDistractionAlert(null)}
+                className="text-[10px] text-[#D4846A] hover:text-[#ECEFE8] px-2 py-1 rounded bg-[rgba(212,132,106,0.18)] hover:bg-[rgba(212,132,106,0.28)] font-mono shrink-0 ml-2"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
-                {isCustomMode ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      min="1"
-                      max="480"
-                      required
-                      placeholder="Minutes (e.g. 50)"
-                      value={customMinutes}
-                      onChange={(e) => setCustomMinutes(e.target.value)}
-                      className="flex-1 rounded-xl border border-warm-border bg-warm-surface2 px-4 py-3 text-sm font-bold text-warm-text placeholder-warm-textMuted/45 outline-none focus:border-warm-amber transition"
-                    />
-                    <div className="flex items-center px-4 bg-warm-surface2 rounded-xl border border-warm-border text-xs text-warm-textMuted font-mono">
-                      {minutes} min
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-4 gap-2">
-                    {LENGTHS.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setMinutes(m)}
-                        className={`rounded-xl border py-3 text-sm font-bold transition-all duration-300 ${
-                          minutes === m
-                            ? "border-warm-amber bg-warm-amber/15 text-warm-amber shadow-[0_0_15px_rgba(240,168,104,0.1)] scale-[1.03]"
-                            : "border-warm-border bg-warm-surface2 text-warm-textMuted hover:border-warm-border/80 hover:text-warm-text"
-                        }`}
-                      >
-                        {m}m
-                      </button>
-                    ))}
-                  </div>
+          {/* ── 2-COLUMN MAIN FOCUS ARENA ── */}
+          <div
+            className={`w-full flex-1 flex flex-col lg:flex-row items-center justify-between gap-6 my-auto py-3 ${
+              layoutFlip ? "lg:flex-row-reverse" : ""
+            }`}
+          >
+            {/* ── REDUCED SIZE TOOLS (Shown when either tool is docked) ── */}
+            {(!thoughtFloating || !spotifyFloating) && (
+              <div className="w-full lg:w-[320px] xl:w-[350px] flex flex-col gap-3 shrink-0 order-2 lg:order-1 animate-fade-in">
+                {!isBreakMode && !thoughtFloating && (
+                  <WorkingMemoryScratchpad
+                    taskTitle={task?.title}
+                    taskId={task?.id}
+                    compact
+                    onMinimize={() => toggleThoughtFloating(true)}
+                  />
+                )}
+
+                {!spotifyFloating && (
+                  <SpotifyFocusPlayer
+                    running={running}
+                    stage={stage}
+                    isBreakMode={isBreakMode}
+                    compact
+                    onMinimize={() => toggleSpotifyFloating(true)}
+                  />
                 )}
               </div>
+            )}
 
-              {/* Cycle Modes Grid */}
-              <div className="space-y-3">
-                <p className="text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
-                  Flow Cycle Style
-                </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {[
-                    { id: "single", label: "Single Focus", desc: "Straight countdown block" },
-                    { id: "pomo-25-5", label: "Pomodoro (25m/5m)", desc: "Standard productivity loop" },
-                    { id: "pomo-60-10", label: "Extended (1h/10m)", desc: "Long focus, deeper breaks" },
-                    { id: "pomo-180-30", label: "Deep Focus (3h/30m)", desc: "Extreme work block" },
-                  ].map((cycle) => (
-                    <button
-                      key={cycle.id}
-                      type="button"
-                      onClick={() => {
-                        setCycleMode(cycle.id as any);
-                        if (cycle.id === "pomo-25-5") setMinutes(25);
-                        else if (cycle.id === "pomo-60-10") setMinutes(60);
-                        else if (cycle.id === "pomo-180-30") setMinutes(180);
-                      }}
-                      className={`rounded-xl border p-3.5 text-left transition-all duration-300 ${
-                        cycleMode === cycle.id
-                          ? "border-warm-amber bg-warm-amber/10 shadow-sm"
-                          : "border-warm-border bg-warm-surface2 hover:border-warm-border/85"
-                      }`}
-                    >
-                      <p className={`text-xs font-bold ${cycleMode === cycle.id ? "text-warm-amber" : "text-warm-text"}`}>
-                        {cycle.label}
-                      </p>
-                      <p className="text-[9px] text-warm-textMuted mt-0.5 leading-snug">{cycle.desc}</p>
-                    </button>
-                  ))}
-                </div>
+            {/* ── MAJOR SIZE CLOCK RING & COCKPIT CONTROLS ── */}
+            <div
+              className={`flex-1 w-full flex flex-col items-center justify-center gap-5 order-1 lg:order-2 transition-all ${
+                thoughtFloating && spotifyFloating ? "max-w-2xl mx-auto" : ""
+              }`}
+            >
+              {/* Major Size Hero Clock Ring (size 390 when floating, size 350 when docked) */}
+              <div className="py-2">
+                <ClockRing
+                  progress={isBreakMode ? (breakElapsed / breakDuration) * 100 : progress}
+                  remaining={isBreakMode ? breakDuration - breakElapsed : remaining}
+                  running={running}
+                  isBreakMode={isBreakMode}
+                  phaseName={isBreakMode ? `Break Interval (${breakCycleCount + 1})` : phase.name}
+                  phaseGlow={isBreakMode ? "#98A869" : phase.glow}
+                  size={thoughtFloating && spotifyFloating ? 390 : 350}
+                  ghostActive={ghostMode !== "off"}
+                  ghostProgressPct={ghostProgressPct}
+                  ghostDeltaSec={ghostDeltaSec}
+                  flowCombo={flowCombo}
+                  onTogglePlay={() => {
+                    const next = !running;
+                    setRunning(next);
+                    if (next) {
+                      bus.emit("timer:resume", {});
+                      startSelectedSoundscape();
+                    } else {
+                      bus.emit("timer:pause", {});
+                      sound.stopAmbient();
+                      audioEngine.stop();
+                    }
+                  }}
+                />
               </div>
 
-              {/* Focus Soundscapes */}
-              <div className="space-y-3">
-                <p className="text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
-                  Focus Ambience Soundscape
-                </p>
-                <select
-                  value={selectedSoundscapeId}
-                  onChange={(e) => setSelectedSoundscapeId(e.target.value)}
-                  className="w-full rounded-xl border border-warm-border bg-warm-surface2 px-4 py-3 text-sm font-semibold outline-none focus:border-warm-amber text-warm-text cursor-pointer transition"
-                >
-                  <option value="hums">🔊 Phase Hums (Default Ambient)</option>
-                  <option value="muted">🔇 Muted / Silent</option>
-                  <optgroup label="Curated Preset Environments">
-                    {BUILT_IN_PRESETS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.icon} {p.name} ({p.genre})
-                      </option>
-                    ))}
-                  </optgroup>
-                  {customSoundscapes.length > 0 && (
-                    <optgroup label="My Custom Focus Mixes">
-                      {customSoundscapes.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.icon} {c.name} (Custom Preset)
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-              </div>
-
-              {/* Clock Theme Skin */}
-              <div className="space-y-3">
-                <p className="text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted flex items-center gap-1.5">
-                  <IconSparkles className="h-3.5 w-3.5 text-warm-amber" /> Clock Skin / Theme
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: "orb", label: "🔮 3D Orb", desc: "Live Three.js sphere" },
-                    { id: "default", label: "🏰 Medieval", desc: "Default glass sphere" },
-                    { id: "jungle", label: "🌿 Jungle", desc: "Twisted vines & sap" },
-                    { id: "future", label: "🌌 Future", desc: "Cybernetic rings" },
-                    { id: "hourglass", label: "⏳ Hourglass", desc: "Classic flowing sand" },
-                  ].map((skin) => (
-                    <button
-                      key={skin.id}
-                      type="button"
-                      onClick={() => changeClockTheme(skin.id as any)}
-                      className={`rounded-xl border p-2.5 text-left transition-all duration-300 ${
-                        clockTheme === skin.id
-                          ? "border-warm-amber bg-warm-amber/10 shadow-sm"
-                          : "border-warm-border bg-warm-surface2 hover:border-warm-border/85"
-                      }`}
-                    >
-                      <p className={`text-xs font-bold ${clockTheme === skin.id ? "text-warm-amber" : "text-warm-text"}`}>
-                        {skin.label}
-                      </p>
-                      <p className="text-[9px] text-warm-textMuted mt-0.5 leading-snug">{skin.desc}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Start Session */}
-              <div className="pt-2">
+              {/* Bottom: Cockpit Controls */}
+              <div className="bg-[#1F241C]/90 backdrop-blur-md border border-[#2F372B] px-6 py-2.5 rounded-full flex items-center gap-5">
+                {/* Stop / Reset */}
                 <button
-                  onClick={begin}
-                  className="w-full rounded-2xl bg-gradient-to-r from-warm-amber to-warm-amber/80 py-4 text-base font-space font-bold text-warm-bg shadow-[0_0_20px_rgba(240,168,104,0.2)] hover:shadow-[0_0_30px_rgba(240,168,104,0.4)] hover:scale-[1.01] active:scale-[0.99] transition duration-300 flex items-center justify-center gap-2"
+                  onClick={() => {
+                    if (isBreakMode) {
+                      skipBreak();
+                    } else if (elapsed > 0 && elapsed < duration) {
+                      setWasRunningBeforeConfirm(running);
+                      setRunning(false);
+                      sound.stopAmbient();
+                      audioEngine.stop();
+                      setShowStopConfirm(true);
+                    } else {
+                      transitionToComplete(elapsed);
+                    }
+                  }}
+                  title={isBreakMode ? "Skip Rest Interval" : "End Focus Session"}
+                  className="w-9 h-9 rounded-full bg-[#282F24]/60 hover:bg-[rgba(212,132,106,0.16)] text-[#B4BDB0] hover:text-[#D4846A] border border-[#2F372B] flex items-center justify-center transition"
                 >
-                  <IconFlame className="h-5 w-5 animate-pulse" /> Activate Focus Field
+                  <IconPlayerStop size={15} />
                 </button>
-                <p className="mt-3.5 text-center text-xs text-warm-textMuted font-quick font-medium">
-                  {activePet.name} is ready. (+{10 + minutes} XP)
-                </p>
+
+                {/* Primary Play/Pause Toggle */}
+                <button
+                  onClick={() => {
+                    const next = !running;
+                    setRunning(next);
+                    if (isBreakMode) {
+                      if (next && !muted) {
+                        const breakPreset = BUILT_IN_PRESETS.find((p) => p.id === "adhd-calm");
+                        if (breakPreset) audioEngine.playMix(breakPreset.volumes, "break-calm");
+                      } else {
+                        audioEngine.stop();
+                      }
+                    } else {
+                      if (next) {
+                        bus.emit("timer:resume", {});
+                        startSelectedSoundscape();
+                      } else {
+                        bus.emit("timer:pause", {});
+                        sound.stopAmbient();
+                        audioEngine.stop();
+                      }
+                    }
+                  }}
+                  title={running ? "Pause (Ctrl+Shift+Space)" : "Resume (Ctrl+Shift+Space)"}
+                  className={`w-12 h-12 rounded-full flex items-center justify-center text-[#161A14] transition-transform active:scale-95 ${
+                    isBreakMode
+                      ? "bg-[#98A869] hover:bg-[#98A869]/90"
+                      : "bg-[#A794C8] hover:bg-[#B8A6D9]"
+                  }`}
+                >
+                  {running ? (
+                    <IconPlayerPause size={20} className="fill-current" />
+                  ) : (
+                    <IconPlayerPlay size={20} className="fill-current ml-0.5" />
+                  )}
+                </button>
+
+                {/* Soundscape Volume & Mute Controller */}
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#282F24]/60 hover:bg-[#282F24] border border-[#2F372B] transition">
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    title={muted ? "Unmute Soundscape" : "Mute Soundscape"}
+                    className="text-[#B4BDB0] hover:text-[#ECEFE8] transition flex items-center justify-center p-0.5"
+                  >
+                    {muted || soundVolume === 0 ? (
+                      <IconVolumeOff size={15} className="text-[#848F7F]" />
+                    ) : (
+                      <IconVolume size={15} className="text-[#A794C8]" />
+                    )}
+                  </button>
+
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={muted ? 0 : Math.round(soundVolume * 100)}
+                    onChange={(e) => {
+                      const val = Number(e.target.value) / 100;
+                      setSoundVolume(val);
+                      if (muted && val > 0) setMuted(false);
+                    }}
+                    className="w-16 sm:w-20 h-1.5 accent-[#A794C8] bg-[#161A14] rounded-lg cursor-pointer transition-all"
+                    title="Decrease or Increase Soundscape Volume"
+                  />
+
+                  <span className="font-mono text-[10px] text-[#B4BDB0] min-w-[28px] text-right select-none tabular-nums">
+                    {muted ? "0%" : `${Math.round(soundVolume * 100)}%`}
+                  </span>
+                </div>
+
+                {/* Quick 5m Guided Breather Button */}
+                <button
+                  onClick={() => {
+                    setRunning(false);
+                    sound.stopAmbient();
+                    audioEngine.stop();
+                    setBreatherSecondsLeft(300);
+                    setShowBreatherModal(true);
+                  }}
+                  title="Take a 5-Minute Guided Breathing Break (Timer Pauses Without Restarting)"
+                  className="w-9 h-9 rounded-full bg-[rgba(152,168,105,0.10)] hover:bg-[rgba(152,168,105,0.18)] text-[#98A869] border border-[#98A869]/30 flex items-center justify-center transition active:scale-95"
+                >
+                  <IconCoffee size={15} />
+                </button>
               </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
 
-    if (stage === "entrance") {
-      return (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#07070c] px-6 text-center select-none">
-          {/* Animated Void Background Orbs */}
-          <div className="pointer-events-none absolute -left-20 top-20 h-96 w-96 rounded-full bg-warm-amber/5 blur-[120px] animate-pulse" style={{ animationDuration: "6s" }} />
-          <div className="pointer-events-none absolute -right-20 bottom-20 h-96 w-96 rounded-full bg-warm-purple/5 blur-[120px] animate-pulse" style={{ animationDuration: "10s" }} />
-
-          <div className="relative z-10 space-y-12 max-w-2xl">
-            {/* Spinning preparation indicator */}
-            <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-white/5 bg-white/2">
-              <div className="absolute inset-0 rounded-full border-2 border-t-warm-amber border-r-transparent border-b-transparent border-l-transparent animate-spin" style={{ animationDuration: "1.5s" }} />
-              <IconHourglassLow className="h-8 w-8 text-warm-amber animate-pulse" />
-            </div>
-
-            <div className="space-y-2">
-              <h2 className="font-space text-3xl font-bold tracking-widest text-[#f5efe8] uppercase">
-                Focus Block Initialized.
-              </h2>
-              <p className="text-xs font-quick font-bold text-warm-amber uppercase tracking-widest">
-                {isFromRitual ? "Keep going." : `Target: ${task?.title ?? "Free focus Block"}`}
-              </p>
-            </div>
-
-            <p className="fade-in max-w-xl font-quick italic text-lg sm:text-xl text-warm-text/80 leading-relaxed mx-auto border-t border-b border-white/10 py-6">
-              &ldquo;{entranceQuote.text}&rdquo;{" "}
-              <span className="block not-italic text-xs text-warm-textMuted font-quick uppercase tracking-widest mt-3">— {entranceQuote.author}</span>
-            </p>
-
-            <p className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-textMuted animate-pulse">
-              Stepping out of the noise. Hold steady...
-            </p>
-          </div>
-        </div>
-      );
-    }
-
-    if (stage === "complete") {
-      return (
-        <div className="relative mx-auto max-w-2xl pt-6 px-4 animate-fade-in select-none">
-          <div className="pointer-events-none fixed left-1/2 top-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-warm-amber/5 blur-[150px]" />
-
-          <div className="relative text-center space-y-6">
-            {/* Celebrating pet */}
-            <div className="float-slow mx-auto flex h-32 w-32 items-center justify-center rounded-full bg-warm-surface border border-warm-border p-4 shadow-xl">
-              {activePet.id === "cat" ? (
-                <CatRenderer animation="dance" className="select-none" />
-              ) : (
-                <PixelPet speciesId={activePet.id} animation="dance" scale={5.5} />
+              {/* In-Session Progressive Momentum Ladder Extender */}
+              {!isBreakMode && (
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <span className="text-[10px] font-mono text-[#848F7F] uppercase tracking-wider flex items-center gap-1">
+                    <IconRocket size={11} className="text-[#5C728E]" /> Momentum Ladder:
+                  </span>
+                  {minutes < 25 && (
+                    <button
+                      type="button"
+                      onClick={() => extendSession(25 - minutes)}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[rgba(92,114,142,0.14)] hover:bg-[rgba(92,114,142,0.22)] text-[#98A869] border border-[#5C728E]/35 transition active:scale-95"
+                      title="Extend session to 25m Focus Block"
+                    >
+                      +Extend to 25m
+                    </button>
+                  )}
+                  {minutes >= 25 && minutes < 60 && (
+                    <button
+                      type="button"
+                      onClick={() => extendSession(60 - minutes)}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[rgba(167,148,200,0.12)] hover:bg-[rgba(167,148,200,0.20)] text-[#D6C7EB] border border-[#A794C8]/35 transition active:scale-95"
+                      title="Extend session to 60m (1 hr) Deep Work"
+                    >
+                      +Extend to 60m (1h)
+                    </button>
+                  )}
+                  {minutes >= 60 && minutes < 120 && (
+                    <button
+                      type="button"
+                      onClick={() => extendSession(120 - minutes)}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[rgba(167,148,200,0.12)] hover:bg-[rgba(167,148,200,0.20)] text-[#D6C7EB] border border-[#8E7AA6]/40 transition active:scale-95"
+                      title="Extend session to 120m (2 hr) Flow State"
+                    >
+                      +Extend to 120m (2h)
+                    </button>
+                  )}
+                  {minutes >= 120 && minutes < 180 && (
+                    <button
+                      type="button"
+                      onClick={() => extendSession(180 - minutes)}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[rgba(200,174,125,0.12)] hover:bg-[rgba(200,174,125,0.20)] text-[#C8AE7D] border border-[#C8AE7D]/35 transition active:scale-95"
+                      title="Extend session to 180m (3 hr) Deep Flow"
+                    >
+                      +Extend to 180m (3h)
+                    </button>
+                  )}
+                </div>
               )}
+            </div>
+          </div>
+
+          {/* ── STRICT DISCIPLINE COOLDOWN MODAL (Anti-Impulse Reflection Barrier) ── */}
+          <Modal
+            open={showStopConfirm}
+            className="space-y-4 animate-scale-in text-center"
+          >
+            <div className="w-12 h-12 rounded-full bg-[rgba(167,148,200,0.12)] border border-[#A794C8]/30 text-[#A794C8] flex items-center justify-center mx-auto text-xl font-bold tabular-nums">
+              {cooldown > 0 ? cooldown : <IconShieldLock size={22} />}
             </div>
 
             <div className="space-y-1">
-              <h1 className="font-space text-4xl font-black text-warm-amber tracking-tight flex items-center justify-center gap-2">
-                <IconSparkles className="h-8 w-8 text-warm-amber animate-pulse" /> Focus Block Completed!
-              </h1>
-              <p className="font-quick text-sm text-warm-textMuted font-bold">
-                Your focus session has been securely logged to the consistency wall.
+              <h3 className="text-base font-display font-bold text-[#ECEFE8]">
+                {cooldown > 0 ? "Pause for a Breath" : "Reflection Barrier"}
+              </h3>
+              <p className="text-xs text-[#B4BDB0] leading-relaxed max-w-sm mx-auto">
+                {cooldown > 0
+                  ? `Pausing for ${cooldown} seconds to interrupt impulsive task abandonment. Breathe in, breathe out.`
+                  : "ADHD dopamine dips often trigger an urge to quit. Are you genuinely blocked, or is this impulsive friction?"}
               </p>
             </div>
 
-            {/* Dynamic XP Ring Showcase */}
-            <div className="relative overflow-hidden rounded-2xl border border-warm-border bg-gradient-to-br from-warm-amber/10 via-warm-surface to-warm-purple/5 p-8 text-center shadow-2xl">
-              {actualMinutesFocused >= 2 ? (
-                <div className="space-y-4">
-                  <div className="relative mx-auto flex h-28 w-28 items-center justify-center rounded-full border border-warm-amber/35 bg-warm-bg shadow-[0_0_20px_rgba(240,168,104,0.15)]">
-                    <div className="absolute inset-1 rounded-full border-2 border-dashed border-warm-amber/20 animate-spin" style={{ animationDuration: "12s" }} />
-                    <p className="text-4xl font-mono font-bold text-warm-amber">
-                      +{focusXp + (task && taskCompletedChoice === true ? task.xp : 0)}
-                    </p>
-                  </div>
-                  <p className="text-xs font-quick font-bold uppercase tracking-widest text-warm-textMuted">Total XP Earned</p>
-                  <div className="flex justify-center gap-8 text-xs text-warm-textMuted font-quick border-t border-warm-border/50 pt-4">
-                    <div>
-                      <span className="font-bold text-warm-text">+{focusXp} XP</span> focus reward
-                    </div>
-                    {task && taskCompletedChoice === true && (
-                      <div>
-                        <span className="font-bold text-warm-amber">+{task.xp} XP</span> task completed
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-4xl font-mono font-bold text-warm-textMuted">+0 XP</p>
-                  <p className="text-xs text-warm-textMuted font-quick font-bold">
-                    This focus block was too brief (under 2 minutes) to record any XP gains. Keep going next time!
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Task completion check card */}
-            {task && actualMinutesFocused >= 2 && !claimed && (
-              <div className="rounded-2xl border border-warm-border bg-warm-surface p-6 text-left space-y-4 shadow-xl">
-                <div className="flex items-center justify-between border-b border-warm-border/50 pb-2">
-                  <p className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-textMuted">
-                    Quest Status Check
-                  </p>
-                  <span className="rounded bg-warm-amber/15 px-2 py-0.5 text-[9px] font-bold text-warm-amber uppercase tracking-wider">
-                    +{task.xp} XP Quest
-                  </span>
-                </div>
-                <p className="text-sm font-space font-bold text-warm-text leading-relaxed">
-                  Did you achieve your goal for: <span className="text-warm-amber">&ldquo;{task.title}&rdquo;</span>?
-                </p>
-                
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <button
-                    onClick={() => setTaskCompletedChoice(true)}
-                    className={`rounded-xl border py-3 text-xs font-quick font-bold transition-all duration-300 flex items-center justify-center gap-1.5 ${
-                      taskCompletedChoice === true
-                        ? "border-warm-teal bg-warm-teal/10 text-warm-teal shadow-md"
-                        : "border-warm-border bg-warm-surface2 text-warm-textMuted hover:border-warm-amber/35 hover:text-warm-text"
-                    }`}
-                  >
-                    <IconCheck className="h-4 w-4" /> Yes, completed!
-                  </button>
-
-                  <button
-                    onClick={() => setTaskCompletedChoice(false)}
-                    className={`rounded-xl border py-3 text-xs font-quick font-bold transition-all duration-300 flex items-center justify-center gap-1.5 ${
-                      taskCompletedChoice === false
-                        ? "border-red-500/20 bg-red-500/10 text-red-400 shadow-md"
-                        : "border-warm-border bg-warm-surface2 text-warm-textMuted hover:border-warm-amber/35 hover:text-warm-text"
-                    }`}
-                  >
-                    <IconX className="h-4 w-4" /> No, not yet
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Claim/Go Action Button */}
-            {!claimed ? (
-              <button
-                disabled={task !== undefined && actualMinutesFocused >= 2 && taskCompletedChoice === null}
-                onClick={claim}
-                className="w-full rounded-2xl bg-warm-amber py-4 text-sm font-space font-bold text-warm-bg shadow-[0_0_20px_rgba(240,168,104,0.15)] hover:shadow-[0_0_30px_rgba(240,168,104,0.35)] transition duration-300 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5"
-              >
-                <IconConfetti className="h-4 w-4" /> {task !== undefined && actualMinutesFocused >= 2 && taskCompletedChoice === null
-                  ? "Select Quest Outcome Above..."
-                  : "Claim Focus Rewards & XP"}
-              </button>
-            ) : (
-              <div className="flex items-center justify-center gap-2 rounded-2xl bg-warm-teal/10 border border-warm-teal/20 py-4 shadow-sm">
-                <IconCheck className="h-5 w-5 text-warm-teal animate-bounce" />
-                <span className="text-warm-teal font-space font-bold text-sm uppercase tracking-wider">Rewards Claimed Successfully!</span>
-              </div>
-            )}
-
-            {/* Difficulty rating slider card */}
-            <div className="rounded-2xl border border-warm-border bg-warm-surface p-6 text-left space-y-4 shadow-xl">
-              <p className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-textMuted border-b border-warm-border/50 pb-2">
-                Evaluate Cognitive Intensity / Focus Resistance
-              </p>
-              <p className="text-xs text-warm-textMuted font-quick font-bold">
-                How much mental effort or resistance did you experience during this focus block? (1 = Easiest, 10 = Hardest)
-              </p>
-              <div className="grid grid-cols-10 gap-1.5 pt-1">
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => rate(n)}
-                    className={`h-10 rounded-lg border text-xs font-mono font-bold transition-all duration-300 ${
-                      rating === n
-                        ? "border-warm-amber bg-warm-amber/15 text-warm-amber scale-110 shadow-lg shadow-warm-amber/25"
-                        : "border-warm-border text-warm-textMuted hover:border-warm-amber hover:text-warm-text"
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-              <div className="rounded-xl bg-warm-surface2 border border-warm-border p-4 flex gap-3 mt-4">
-                <span className="text-warm-amber text-lg">💡</span>
-                <p className="text-xs font-quick font-medium italic text-warm-textMuted leading-relaxed">
-                  {insightText()}
-                </p>
-              </div>
-            </div>
-
-            {/* Completion Quote */}
-            <p className="font-quick italic text-xs text-warm-textMuted max-w-md mx-auto leading-relaxed">
-              &ldquo;{completeQuote.text}&rdquo; — {completeQuote.author}
-            </p>
-
-            {/* Action Buttons */}
-            <div className="flex justify-center gap-3 pt-4 flex-wrap">
-              {isFromRitual ? (
-                <>
-                  {/* Ritual-specific completion */}
-                  <div className="w-full max-w-lg text-center space-y-5">
-                    <p className="font-lora italic text-warm-textMuted text-sm leading-relaxed">
-                      You started.<br />
-                      That was the hardest part.<br />
-                      You just proved you can do it.
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-3">
-                      <button
-                        onClick={() => { setMinutes(5); setStage("setup"); setTimeout(begin, 100); }}
-                        className="rounded-full bg-warm-amber text-warm-bg px-6 py-3 text-xs font-space font-bold hover:shadow-[0_0_15px_rgba(240,168,104,0.15)] transition"
-                      >
-                        ▶ Another 5 minutes
-                      </button>
-                      <button
-                        onClick={() => { setMinutes(25); setIsFromRitual(false); setStage("setup"); setTimeout(begin, 100); }}
-                        className="rounded-full bg-warm-purple/20 border border-warm-purple/30 text-warm-purple px-6 py-3 text-xs font-space font-bold hover:bg-warm-purple/30 transition"
-                      >
-                        ▶ Full session — 25 minutes
-                      </button>
-                      <Link
-                        href="/app"
-                        className="inline-flex items-center rounded-full border border-warm-border bg-warm-surface2 px-6 py-3 text-xs font-space font-bold text-warm-text hover:bg-warm-surface transition"
-                      >
-                        ✓ That's enough for now
-                      </Link>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setStage("setup")}
-                    className="rounded-full bg-warm-amber text-warm-bg px-6 py-3 text-xs font-space font-bold hover:shadow-[0_0_15px_rgba(240,168,104,0.15)] transition"
-                  >
-                    Re-Engage Focus
-                  </button>
-                  <Link
-                    href="/app/tasks"
-                    className="inline-flex items-center rounded-full border border-warm-border bg-warm-surface2 px-6 py-3 text-xs font-space font-bold text-warm-text hover:bg-warm-surface hover:text-[#f5efe8] transition duration-200"
-                  >
-                    Return to Quest Board
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    if (minimized) {
-      const activeLabel = isBreakMode ? fmt(breakDuration - breakElapsed) : fmt(remaining);
-      const progressPercent = isBreakMode ? (breakElapsed / breakDuration) * 100 : progress;
-      const progressColor = isBreakMode ? "#10b981" : phase.glow;
-      return (
-        <div className="relative">
-          <div className="pt-24 text-center text-sm text-zinc-500 font-medium">
-            Session running in the corner. Stay with it — {activeLabel} left.
-          </div>
-          <button
-            onClick={() => setMinimized(false)}
-            className="glass fixed bottom-24 right-5 z-40 flex items-center gap-3 p-3 text-left hover:border-white/20 bg-[#13131c]/80 border border-white/10 rounded-2xl backdrop-blur-md transition-all duration-200"
-            aria-label="Expand focus session"
-          >
-            <Vessel
-              progress={progressPercent}
-              colors={isBreakMode ? ["#059669", "#10b981"] : phase.liquid}
-              glow={progressColor}
-              size={48}
-              mini
-            />
-            <div>
-              <p className="text-xs font-semibold" style={{ color: progressColor }}>
-                {isBreakMode ? "Break Phase" : `${Math.round(progress)}% · ${phase.name}`}
-              </p>
-              <div className="mt-1 h-1 w-28 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full transition-all duration-1000"
-                  style={{ width: `${progressPercent}%`, background: progressColor }}
-                />
-              </div>
-              <p className="mt-1 text-[10px] text-zinc-400">🐥 {activeLabel} left · tap to expand</p>
-            </div>
-          </button>
-        </div>
-      );
-    }
-
-    /* Active Session Stage */
-    const soundLabelString = muted
-      ? "Muted 🔇"
-      : selectedSoundscapeId === "hums"
-      ? `♫ Phase Hum (${fmt(elapsed)})`
-      : selectedSoundscapeId === "muted"
-      ? "Silence 🔇"
-      : `♫ ${
-          BUILT_IN_PRESETS.find((p) => p.id === selectedSoundscapeId)?.name ||
-          customSoundscapes.find((c) => c.id === selectedSoundscapeId)?.name ||
-          "Soundscape"
-        }`;
-
-    return (
-      <div className="mx-auto max-w-[1400px] w-full px-4 sm:px-8 space-y-8 animate-fade-in relative z-10">
-        {/* Dynamic ambient color glow */}
-        <div
-          className="pointer-events-none fixed left-1/2 top-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-10 blur-[130px] transition-all duration-[2000ms]"
-          style={{ background: isBreakMode ? "#10b981" : phase.glow }}
-        />
-
-        {/* Phase progress bar at bottom */}
-        <div className="fixed left-0 right-0 bottom-0 z-50 h-2 bg-warm-border/10">
-          <div
-            className="h-full transition-all duration-[1000ms] ease-out shadow-[0_0_10px_rgba(255,255,255,0.2)]"
-            style={{
-              width: `${isBreakMode ? (breakElapsed / breakDuration) * 100 : progress}%`,
-              background: isBreakMode
-                ? "linear-gradient(to right, #05966980, #10b981)"
-                : `linear-gradient(to right, ${phase.glow}80, ${phase.glow})`,
-            }}
-          />
-        </div>
-
-        {/* Stretched Focus Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1.3fr] gap-12 items-center min-h-[70vh]">
-          
-          {/* LEFT COLUMN: Cockpit metrics & Ambient control */}
-          <div className="space-y-6 order-2 lg:order-1 relative z-20">
-            {/* Active Quest Panel */}
-            <div className="rounded-2xl border border-warm-border bg-warm-surface p-6 shadow-xl relative overflow-hidden">
-              <div className="absolute right-0 top-0 w-32 h-32 bg-warm-amber/5 rounded-full blur-2xl pointer-events-none" />
-              <div className="space-y-1 relative z-10">
-                <p className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-textMuted">
-                  Focus Lock Target
-                </p>
-                <h3 className="text-lg font-space font-bold text-warm-text leading-snug">
-                  {isBreakMode ? "Rest Cycle Active 🧘" : `${task?.title ?? "Free Focus Session"}`}
-                </h3>
-                {task && !isBreakMode && (
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <span className="rounded-lg bg-warm-amber/15 border border-warm-amber/20 px-3 py-0.5 text-[10px] font-quick font-bold text-warm-amber uppercase tracking-wider flex items-center gap-1">
-                      <IconFlame className="h-3.5 w-3.5 animate-pulse" /> {task.priority.toUpperCase()} PRIORITY
-                    </span>
-                    <span className="rounded-lg bg-warm-purple/10 border border-warm-purple/20 px-3 py-0.5 text-[10px] font-quick font-bold text-warm-purple uppercase tracking-wider">
-                      {task.energy.toUpperCase()} ENERGY
-                    </span>
-                    {task.actual_minutes_history && task.actual_minutes_history.length > 0 && (
-                      <span className="rounded-lg bg-warm-amber/10 border border-warm-amber/20 px-3 py-0.5 text-[10px] font-quick font-bold text-warm-amber uppercase tracking-wider flex items-center gap-1">
-                        ⏱️ {Math.round(((task.actual_minutes_history.reduce((a, b) => a + b, 0) || 0) + ((running && stage === "session") ? (elapsed / 60) : 0)) * 10) / 10}m focused
-                      </span>
-                    )}
-                  </div>
-                )}
-                {task && !isBreakMode && (() => {
-                  const est = task.calibrated_estimate ?? task.estimated_minutes;
-                  if (est == null || est <= 0) return null;
-
-                  const hist = task.actual_minutes_history?.reduce((a, b: number) => a + b, 0) || 0;
-                  const liveMins = (running && stage === "session") ? (elapsed / 60) : 0;
-                  const currentFocused = hist + liveMins;
-
-                  const dispPct = Math.round((currentFocused / est) * 100);
-                  const barPct = Math.min(100, Math.round((currentFocused / est) * 100));
-
-                  return (
-                    <div className="w-full space-y-1 mt-3.5 pt-2 border-t border-warm-border/50">
-                      <div className="flex justify-between items-center text-[10px] font-mono text-warm-textMuted">
-                        <span>Active Target Progress</span>
-                        <span className={dispPct >= 100 ? "text-warm-teal font-bold animate-pulse" : "text-warm-amber font-bold"}>
-                          {dispPct}% ({Math.round(currentFocused * 10) / 10} / {est}m)
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full bg-warm-surface2 border border-warm-border rounded-full overflow-hidden relative">
-                        <motion.div
-                          className="h-full rounded-full bg-gradient-to-r from-warm-amber to-[#f87171]"
-                          initial={{ width: 0 }}
-                          animate={{ 
-                            width: `${barPct}%`,
-                            boxShadow: running && stage === "session"
-                              ? [
-                                  "0 0 4px rgba(240, 168, 104, 0.4)",
-                                  "0 0 12px rgba(240, 168, 104, 0.8)",
-                                  "0 0 4px rgba(240, 168, 104, 0.4)"
-                                ]
-                              : "0 0 0px rgba(0,0,0,0)"
-                          }}
-                          transition={{ 
-                            width: { type: "spring", stiffness: 80, damping: 15 },
-                            boxShadow: { duration: 1.5, repeat: Infinity, ease: "easeInOut" }
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-
-            {/* Immersive Quote Box */}
-            <div className="rounded-2xl border border-warm-border bg-warm-surface p-6 min-h-[140px] flex flex-col justify-center relative overflow-hidden shadow-xl">
-              <div className="absolute top-1 left-3 text-8xl font-serif text-white/5 pointer-events-none select-none">“</div>
-              <p className="font-quick italic text-lg text-warm-text/90 leading-relaxed text-center relative z-10">
-                &ldquo;{isBreakMode ? breakQuote.text : sessionQuote.text}&rdquo;
-              </p>
-              <p className="mt-3 text-[10px] font-quick font-bold uppercase tracking-widest text-warm-textMuted text-right relative z-10">
-                — {isBreakMode ? breakQuote.author : sessionQuote.author}
-              </p>
-            </div>
-
-            {/* Focus Pet Companion and Speech Area */}
-            <div className="rounded-2xl border border-warm-border bg-warm-surface p-5 flex items-center gap-5 shadow-xl">
-              <div
-                className={`flex h-16 w-16 items-end justify-center shrink-0 rounded-xl border border-warm-border bg-warm-surface2 p-1.5 shadow-sm ${
-                  isBreakMode || running ? "pet-bounce-loop" : "idle"
-                }`}
-                role="img"
-                aria-label="Companion avatar"
-              >
-                {activePet.id === "cat" ? (
-                  <CatRenderer
-                    animation={isBreakMode ? "idle" : running ? "walk" : "idle"}
-                    className="select-none"
-                  />
-                ) : (
-                  <PixelPet
-                    speciesId={activePet.id}
-                    animation={isBreakMode ? "idle" : running ? "walk" : "idle"}
-                    scale={4.2}
-                  />
-                )}
-              </div>
-              <div className="text-xs text-zinc-300 font-quick font-medium leading-relaxed">
-                {isBreakMode ? (
-                  <span className="text-warm-teal font-bold animate-pulse">Take a breather, you earned this rest cycle! I am chilling right here.</span>
-                ) : (
-                  <span>{petMsg}</span>
-                )}
-              </div>
-            </div>
-
-            {/* Sound Level & Waveform Display */}
-            <div className="rounded-2xl border border-warm-border bg-warm-surface px-6 py-4 flex items-center justify-between shadow-xl">
-              <span className="text-[10px] font-space font-bold uppercase tracking-widest text-warm-textMuted">
-                {isBreakMode && !muted ? "♫ Break Calming Waves" : soundLabelString}
-              </span>
-              
-              {/* Waveform Visualization */}
-              {running && !muted && selectedSoundscapeId !== "muted" && (
-                <div className="flex items-end gap-1 h-5 select-none opacity-80">
-                  {[...Array(6)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="w-1 rounded-full animate-bounce"
-                      style={{
-                        animationDuration: `${0.6 + i * 0.15}s`,
-                        height: `${25 + Math.sin(i) * 60}%`,
-                        backgroundColor: isBreakMode ? "#10b981" : phase.glow
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: The Immersive Centered Vessel & Clock */}
-          <div className="flex flex-col items-center justify-center order-1 lg:order-2 py-6 relative z-10">
-            {/* Ambient shadow backing the Vessel */}
-            <div 
-              className="absolute h-96 w-96 rounded-full blur-[140px] opacity-10 pointer-events-none animate-pulse"
-              style={{ background: isBreakMode ? "#10b981" : phase.glow, animationDuration: "5s" }}
-            />
-            
-            <div className="vessel-pop relative">
-              <Vessel
-                progress={isBreakMode ? (breakElapsed / breakDuration) * 100 : progress}
-                colors={isBreakMode ? ["#059669", "#10b981"] : phase.liquid}
-                glow={isBreakMode ? "#10b981" : phase.glow}
-                size={420}
-                timeLabel={isBreakMode ? fmt(breakDuration - breakElapsed) : fmt(remaining)}
-                theme={clockTheme}
-                running={running}
-              />
-            </div>
-
-            {/* Quick skin switcher in active view */}
-            <div className="mt-4 flex items-center gap-1.5 bg-warm-surface/40 border border-warm-border/50 px-3 py-1 rounded-full backdrop-blur-sm relative z-20">
-              <span className="text-[9px] text-warm-textMuted font-bold uppercase tracking-wider mr-1">Skin:</span>
-              {[
-                { id: "orb", label: "🔮", title: "3D Orb" },
-                { id: "default", label: "🏰", title: "Medieval" },
-                { id: "jungle", label: "🌿", title: "Jungle" },
-                { id: "future", label: "🌌", title: "Future" },
-                { id: "hourglass", label: "⏳", title: "Hourglass" },
-              ].map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => changeClockTheme(s.id as any)}
-                  title={`Switch to ${s.title} skin`}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs transition duration-200 border ${
-                    clockTheme === s.id
-                      ? "border-warm-amber bg-warm-amber/15 scale-110 shadow-sm"
-                      : "border-transparent hover:bg-white/5"
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-
-            <p className="mt-4 text-xs font-space font-bold uppercase tracking-widest" style={{ color: isBreakMode ? "#10b981" : phase.glow }}>
-              {isBreakMode ? `Break Cycle (${breakCycleCount + 1})` : phase.name}
-            </p>
-
-            {/* Active phase indicators */}
-            {!isBreakMode && (
-              <div className="mt-4 flex gap-2.5">
-                {PHASES.map((p) => (
-                  <span
-                    key={p.name}
-                    className="h-2.5 w-2.5 rounded-full transition-all duration-[600ms] border border-white/5"
-                    style={{
-                      background: p.name === phase.name ? p.glow : "rgba(255,255,255,0.08)",
-                      transform: p.name === phase.name ? "scale(1.25)" : "scale(1)",
-                      boxShadow: p.name === phase.name ? `0 0 10px ${p.glow}` : "none",
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-        </div>
-
-        {/* Global Floating Control Capsule bottom center */}
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 bg-warm-surface/85 backdrop-blur-xl border border-warm-border px-8 py-3.5 rounded-full shadow-[0_10px_35px_rgba(0,0,0,0.5),_0_0_20px_rgba(240,168,104,0.05)] flex items-center gap-6">
-          {/* Reset Button */}
-          <button
-            onClick={() => {
-              if (elapsed > 0 && elapsed < duration) {
-                setWasRunningBeforeConfirm(running);
-                setRunning(false);
-                sound.stopAmbient();
-                audioEngine.stop();
-                setShowStopConfirm(true);
-              } else {
-                reset();
-              }
-            }}
-            aria-label="Reset session"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-border bg-warm-surface text-warm-textMuted hover:text-warm-text hover:bg-warm-surface2 transition duration-200"
-            title="Reset timer"
-          >
-            <IconRotate className="h-4 w-4" />
-          </button>
-
-          {/* Play/Pause Button */}
-          <button
-            onClick={() => {
-              const next = !running;
-              setRunning(next);
-              if (isBreakMode) {
-                if (next && !muted) {
-                  const breakPreset = BUILT_IN_PRESETS.find((p) => p.id === "adhd-calm");
-                  if (breakPreset) audioEngine.playMix(breakPreset.volumes, "break-calm");
-                } else {
-                  audioEngine.stop();
-                }
-              } else {
-                if (next) {
-                  bus.emit("timer:resume", {});
-                  startSelectedSoundscape();
-                } else {
-                  bus.emit("timer:pause", {});
-                  sound.stopAmbient();
-                  audioEngine.stop();
-                }
-              }
-            }}
-            aria-label={running ? "Pause" : "Play"}
-            className="flex h-14 w-14 items-center justify-center rounded-full text-warm-bg shadow-xl transition-all duration-300 active:scale-95 hover:scale-105"
-            style={{
-              background: isBreakMode ? "#10b981" : phase.glow,
-              boxShadow: `0 0 20px ${isBreakMode ? "#10b981" : phase.glow}45`,
-            }}
-          >
-            {running ? <IconPlayerPause className="h-5 w-5 text-warm-bg fill-current" /> : <IconPlayerPlay className="h-5 w-5 text-warm-bg fill-current ml-0.5" />}
-          </button>
-
-          {/* Stop / Skip Button */}
-          <button
-            onClick={() => {
-              if (isBreakMode) {
-                skipBreak();
-              } else if (elapsed > 0 && elapsed < duration) {
-                setWasRunningBeforeConfirm(running);
-                setRunning(false);
-                sound.stopAmbient();
-                audioEngine.stop();
-                setShowStopConfirm(true);
-              } else {
-                transitionToComplete(elapsed);
-              }
-            }}
-            aria-label={isBreakMode ? "Skip break" : "End session"}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-border bg-warm-surface text-warm-textMuted hover:text-red-400 hover:bg-warm-surface2 transition duration-200"
-            title={isBreakMode ? "Skip break" : "Stop session"}
-          >
-            <IconPlayerStop className="h-4 w-4" />
-          </button>
-
-          {/* Vertical divider */}
-          <div className="w-[1px] h-6 bg-warm-border/50" />
-
-          {/* Mute Button */}
-          <button
-            onClick={toggleMute}
-            aria-label="Toggle sound"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-border bg-warm-surface text-warm-textMuted hover:text-warm-text hover:bg-warm-surface2 transition duration-200"
-            title={muted ? "Unmute" : "Mute"}
-          >
-            {muted ? <IconVolumeOff className="h-4 w-4" /> : <IconVolume className="h-4 w-4" />}
-          </button>
-
-          {/* Minimize Button */}
-          <button
-            onClick={() => setMinimized(true)}
-            aria-label="Minimize session"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-border bg-warm-surface text-warm-textMuted hover:text-warm-text hover:bg-warm-surface2 transition duration-200"
-            title="Minimize to corner"
-          >
-            <IconMinimize className="h-4 w-4" />
-          </button>
-        </div>
-
-        
-      </div>
-    );
-  };
-
-  return (
-    <div className="relative min-h-screen bg-warm-bg text-warm-text overflow-x-hidden font-quick">
-      {/* Space grid theme styling */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
-        <div className="absolute -left-20 top-10 h-[500px] w-[500px] rounded-full bg-warm-amber/2 blur-[130px] animate-pulse" style={{ animationDuration: "9s" }} />
-        <div className="absolute -right-20 top-1/3 h-[500px] w-[500px] rounded-full bg-warm-purple/2 blur-[130px] animate-pulse" style={{ animationDuration: "13s" }} />
-      </div>
-
-      {/* Primary content node */}
-      <div className="relative z-10 pb-20">
-        {renderStage()}
-      </div>
-
-      {/* Stop verification modal */}
-      {showStopConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 select-none">
-          <div className="w-full max-w-md rounded-2xl border border-warm-border bg-warm-surface p-6 shadow-2xl animate-scale-in space-y-4">
-            <h3 className="text-lg font-space font-bold text-warm-text flex items-center gap-2 border-b border-warm-border/50 pb-2">
-              ⚠️ Stop Focus Session?
-            </h3>
-            <p className="text-xs font-quick text-warm-textMuted leading-relaxed">
-              Are you sure you want to end this focus block early?
-              {elapsed >= 120 ? (
-                <span className="block mt-2 font-bold text-warm-amber">
-                  You will earn XP for the {Math.floor(elapsed / 60)} minutes completed.
-                </span>
-              ) : (
-                <span className="block mt-2 font-bold text-red-400">
-                  Blocks under 2 minutes do not save focus data or award any XP.
-                </span>
-              )}
-            </p>
-
-            <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowStopConfirm(false);
-                  reset();
-                }}
-                className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-xs font-space font-bold text-red-400 hover:bg-red-500/20 transition duration-150"
-              >
-                Discard Session
-              </button>
-
-              {elapsed >= 120 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowStopConfirm(false);
-                    transitionToComplete(elapsed);
-                  }}
-                  className="rounded-xl bg-warm-amber px-4 py-2.5 text-xs font-space font-bold text-warm-bg hover:opacity-90 transition duration-150"
-                >
-                  End & Claim XP
-                </button>
-              )}
-
-              <button
-                type="button"
+            <div className="space-y-2 pt-2">
+              <Button
+                variant="primary"
+                className="w-full font-display"
                 onClick={() => {
                   setShowStopConfirm(false);
                   if (wasRunningBeforeConfirm) {
@@ -1291,13 +957,230 @@ function TimerInner() {
                     startSelectedSoundscape();
                   }
                 }}
-                className="rounded-xl bg-warm-surface2 border border-warm-border px-4 py-2.5 text-xs font-space font-bold text-warm-text hover:bg-warm-surface transition duration-150"
               >
-                Resume Focus
-              </button>
+                <IconSparkles size={15} />
+                <span>Stay the Course (Resume Focus)</span>
+              </Button>
+
+              <Button
+                variant="secondary"
+                className="w-full bg-[rgba(152,168,105,0.12)] hover:bg-[rgba(152,168,105,0.20)] border-[#98A869]/35 text-[#98A869]"
+                onClick={() => {
+                  setShowStopConfirm(false);
+                  setRunning(false);
+                  sound.stopAmbient();
+                  audioEngine.stop();
+                  setBreatherSecondsLeft(300);
+                  setShowBreatherModal(true);
+                }}
+              >
+                <IconCoffee size={15} />
+                <span>Take a Structured 5m Breather</span>
+              </Button>
+
+              <Button
+                variant="danger"
+                className="w-full"
+                disabled={cooldown > 0}
+                onClick={() => {
+                  setShowStopConfirm(false);
+                  abortSession();
+                }}
+              >
+                {cooldown > 0 ? `Abandoning locked for ${cooldown}s...` : "Abandon Focus Block"}
+              </Button>
             </div>
-          </div>
+          </Modal>
+
+          {/* ── 5-MINUTE GUIDED BREATHING OVERLAY (DOES NOT RESTART TIMER) ── */}
+          {showBreatherModal && (() => {
+            const cycleSec = (300 - breatherSecondsLeft) % 16;
+            let phaseText = "Inhale slowly";
+            let phaseSub = "Deep through nose";
+            let scaleClass = "scale-125 duration-[4000ms]";
+            let glowColor = "rgba(152, 168, 105, 0.35)"; // sage
+
+            if (cycleSec < 4) {
+              phaseText = "Inhale";
+              phaseSub = "Expand chest & belly";
+              scaleClass = "scale-125 duration-[4000ms]";
+              glowColor = "rgba(92, 114, 142, 0.45)"; // slate
+            } else if (cycleSec < 8) {
+              phaseText = "Hold";
+              phaseSub = "Gentle stillness";
+              scaleClass = "scale-125 duration-[1000ms]";
+              glowColor = "rgba(167, 148, 200, 0.42)"; // lavender
+            } else if (cycleSec < 12) {
+              phaseText = "Exhale";
+              phaseSub = "Slowly through mouth";
+              scaleClass = "scale-90 duration-[4000ms]";
+              glowColor = "rgba(152, 168, 105, 0.42)"; // sage
+            } else {
+              phaseText = "Rest";
+              phaseSub = "Calm empty state";
+              scaleClass = "scale-90 duration-[1000ms]";
+              glowColor = "rgba(200, 174, 125, 0.35)"; // sand
+            }
+
+            const m = Math.floor(breatherSecondsLeft / 60);
+            const s = breatherSecondsLeft % 60;
+            const timeStr = `${m}:${String(s).padStart(2, "0")}`;
+
+            return (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161A14]/90 backdrop-blur-xl p-4 select-none animate-fade-in">
+                <div className="w-full max-w-sm rounded-3xl bg-[#1F241C] border border-[#3E4839] p-6 flex flex-col items-center text-center relative overflow-hidden">
+                  {/* Subtle Background Glow */}
+                  <div
+                    className="absolute -top-16 -left-16 w-48 h-48 rounded-full blur-3xl pointer-events-none transition-colors duration-1000"
+                    style={{ backgroundColor: glowColor }}
+                  />
+
+                  {/* Header */}
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#98A869] mb-1">
+                    5-Minute Mindful Breather
+                  </span>
+                  <p className="text-xs text-[#B4BDB0] mb-5">
+                    Focus is paused. Your session will resume automatically in{" "}
+                    <span className="font-mono font-bold text-[#ECEFE8] tabular-nums">{timeStr}</span>.
+                  </p>
+
+                  {/* Animated Breathing Orb in Center */}
+                  <div className="relative w-48 h-48 flex items-center justify-center my-4">
+                    {/* Outer Breathing Rings */}
+                    <div
+                      className={`absolute inset-0 rounded-full border border-[#98A869]/25 transition-transform ease-in-out ${scaleClass}`}
+                      style={{ boxShadow: `0 0 35px ${glowColor}` }}
+                    />
+                    <div
+                      className={`absolute inset-4 rounded-full border border-[#5C728E]/30 transition-transform ease-in-out ${scaleClass}`}
+                    />
+
+                    {/* Core Breathing Sphere */}
+                    <div
+                      className={`w-32 h-32 rounded-full flex flex-col items-center justify-center text-[#ECEFE8] transition-all ease-in-out ${scaleClass}`}
+                      style={{
+                        background:
+                          "radial-gradient(circle at 40% 40%, rgba(92, 114, 142, 0.28) 0%, rgba(152, 168, 105, 0.18) 70%, rgba(22, 26, 20, 0.95) 100%)",
+                        border: "1.5px solid #3E4839",
+                      }}
+                    >
+                      <span className="text-lg font-display font-semibold tracking-wide leading-tight">
+                        {phaseText}
+                      </span>
+                      <span className="text-[10px] text-[#B4BDB0] font-medium tracking-tight mt-0.5">
+                        {phaseSub}
+                      </span>
+                      <span className="text-[9px] font-mono text-[#98A869] font-bold mt-1 tabular-nums">
+                        {(cycleSec % 4) + 1}s / 4s
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Countdown Readout */}
+                  <div className="my-2">
+                    <span className="text-2xl font-bold font-mono tracking-tight text-[#ECEFE8] tabular-nums">
+                      {timeStr}
+                    </span>
+                  </div>
+
+                  {/* Resume Early Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowBreatherModal(false);
+                      setRunning(true);
+                      startSelectedSoundscape();
+                      bus.emit("timer:resume", {});
+                    }}
+                    className="w-full mt-4 py-2.5 rounded-xl bg-[#98A869] hover:bg-[#98A869]/90 text-[#161A14] font-display font-bold text-xs transition active:scale-95 flex items-center justify-center gap-2"
+                  >
+                    <span>Ready Now — Resume Focus</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ── DRAGGABLE FLOATING TOOL: THOUGHT CAPTURE ── */}
+          {thoughtFloating && (
+            <DraggableFloatingWidget
+              id="thought"
+              label="Stray Thoughts"
+              icon={<IconBrain size={20} className="text-[#A794C8]" />}
+              glowColor="rgba(167, 148, 200, 0.35)"
+              borderColor="rgba(167, 148, 200, 0.4)"
+              defaultPosition={{ x: 24, y: 140 }}
+              onDock={() => toggleThoughtFloating(false)}
+            >
+              <WorkingMemoryScratchpad
+                taskTitle={task?.title}
+                taskId={task?.id}
+                compact
+              />
+            </DraggableFloatingWidget>
+          )}
+
+          {/* ── DRAGGABLE FLOATING TOOL: SPOTIFY FOCUS SYNC ── */}
+          {spotifyFloating && (
+            <DraggableFloatingWidget
+              id="spotify"
+              label="Spotify Sync"
+              icon={<IconBrandSpotify size={20} className="text-[#98A869]" />}
+              glowColor="rgba(152, 168, 105, 0.35)"
+              borderColor="rgba(152, 168, 105, 0.4)"
+              defaultPosition={{ x: 24, y: 204 }}
+              activePulse={running && stage === "session" && !isBreakMode}
+              onDock={() => toggleSpotifyFloating(false)}
+            >
+              <SpotifyFocusPlayer
+                running={running}
+                stage={stage}
+                isBreakMode={isBreakMode}
+                compact
+              />
+            </DraggableFloatingWidget>
+          )}
         </div>
+      )}
+
+      {/* ── STAGE 3: COMPLETE REWARD SHOWCASE ── */}
+      {stage === "complete" && (
+        <TimerCompleteView
+          focusXp={focusXp}
+          earnedRestMinutes={earnedRestMinutes}
+          isHardcoreChallenge={isHardcoreChallenge}
+          lastRepayment={lastRepayment}
+          lastGhostResult={lastGhostResult}
+          task={task}
+          actualMinutesFocused={actualMinutesFocused}
+          claimed={claimed}
+          taskCompletedChoice={taskCompletedChoice}
+          setTaskCompletedChoice={setTaskCompletedChoice}
+          onExtendSession={extendSession}
+          onClaimRewards={claimRewards}
+          onReset={reset}
+        />
+      )}
+
+      {/* ── ⚡ 3-MINUTE RESCUE SPRINT MODALS ── */}
+      <RescueSprintModal
+        isOpen={showRescueModal}
+        onClose={() => setShowRescueModal(false)}
+      />
+      <RescueMomentumModal />
+
+      {/* ── ⚔️ CHALLENGE MODE PAUSE DEFENSE MODAL ── */}
+      <ChallengePauseModal />
+
+      {/* ── 🧘 BREAK RE-ENTRY RUNWAY OVERLAY ── */}
+      {isBreakMode && (
+        <BreakRunwayOverlay
+          breakRemaining={breakDuration - breakElapsed}
+          taskTitle={task?.title}
+          onGlideBack={glideBackToFocus}
+          onExtendBreak={extendBreak}
+          onLaunchRescue={() => setShowRescueModal(true)}
+        />
       )}
     </div>
   );

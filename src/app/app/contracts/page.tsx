@@ -76,9 +76,9 @@ export default function ContractsPage() {
       if (xpEarned > 0) {
         handleRewardRoll(xpEarned, "contracts", awardXp);
         if (isCompleted) {
-          bus.emit("pet:react", { message: "OATH FULFILLED! You finished the 21-day challenge! 🏆" });
+          bus.emit("pet:react", { message: "Contract complete. You finished the 21-day cycle." });
         } else {
-          bus.emit("pet:react", { message: "Consistency strengthened! 🛡️" });
+          bus.emit("pet:react", { message: "Check-in saved. Consistency strengthened." });
         }
       }
       setCheckingIn(null);
@@ -94,71 +94,68 @@ export default function ContractsPage() {
 
   if (!loaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-warm-bg">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-warm-amber/30 border-t-warm-amber" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#C8AE7D]/30 border-t-[#C8AE7D]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-warm-bg px-4 py-6 sm:px-8 space-y-8">
+    <div className="space-y-6">
       {error && (
-        <div className="mx-auto max-w-[1400px] rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200 shadow-md">
-          <p className="font-bold flex items-center gap-2">
-            <span>⚠️</span> Database Sync Error: {error}
+        <div className="mx-auto max-w-[1400px] rounded-xl border border-[#D4846A]/35 bg-[#D4846A]/10 p-4 text-sm text-[#ECEFE8] shadow-md">
+          <p className="font-semibold flex items-center gap-2 text-[#D4846A]">
+            Database Sync Error: {error}
           </p>
-          <p className="text-xs text-red-300/80 mt-1">
+          <p className="text-xs text-[#B4BDB0] mt-1">
             Please make sure that the database tables and constraints are correctly configured in Supabase.
           </p>
         </div>
       )}
       {/* ── Consistency Hero ── */}
-      <div className="relative mx-auto mb-10 max-w-[1400px]">
-        <div className="relative overflow-hidden rounded-2xl border border-warm-border bg-warm-surface px-8 py-10 shadow-2xl">
-          <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-warm-amber/5 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-warm-purple/5 blur-3xl" />
-
+      <div className="relative mx-auto max-w-[1400px]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] px-7 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)]">
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-5">
               <div className="relative flex-shrink-0">
-                <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-warm-border bg-warm-surface2 text-4xl shadow-lg">
-                  <IconShield className="h-10 w-10 text-warm-amber animate-pulse" />
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C8AE7D]/25 bg-[#282F24]">
+                  <IconShield className="h-8 w-8 text-[#C8AE7D]" />
                 </div>
               </div>
               <div className="space-y-1">
-                <div className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-amber">
-                  CONSISTENCY CONTRACTS
+                <div className="text-[10px] font-mono font-semibold uppercase tracking-widest text-[#C8AE7D]">
+                  Consistency Contracts
                 </div>
-                <h1 className="font-space text-xl sm:text-3xl font-bold text-warm-text">
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#ECEFE8] tracking-tight">
                   Consistency Contracts
                 </h1>
-                <p className="font-quick italic text-xs sm:text-sm text-warm-textMuted max-w-md">
-                  &ldquo;Consistency isn&apos;t broken by a single hard day. It is kept by the decision to return.&rdquo;
+                <p className="font-cursive text-lg text-[#B4BDB0] max-w-lg">
+                  &ldquo;Consistency isn&apos;t broken by a single hard day — it is kept by returning.&rdquo;
                 </p>
               </div>
             </div>
 
             {/* Stats + New button */}
-            <div className="flex flex-col items-end gap-4">
+            <div className="flex flex-col items-end gap-3">
               {contracts.length > 0 && (
-                <div className="flex gap-4">
+                <div className="flex gap-5">
                   <div className="text-center">
-                    <div className="text-xl font-mono font-bold text-white">{contracts.length}</div>
-                    <div className="text-[10px] font-quick font-bold text-warm-textMuted uppercase tracking-wider">Contracts</div>
+                    <div className="text-xl font-mono font-semibold text-[#ECEFE8] tabular-nums">{contracts.length}</div>
+                    <div className="text-[10px] font-mono text-[#848F7F] uppercase tracking-wider">Contracts</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-xl font-mono font-bold text-warm-amber">
+                    <div className="text-xl font-mono font-semibold text-[#C8AE7D] tabular-nums">
                       {Math.max(...contracts.map((c) => c.streak), 0)}
                     </div>
-                    <div className="text-[10px] font-quick font-bold text-warm-textMuted uppercase tracking-wider">Best Streak</div>
+                    <div className="text-[10px] font-mono text-[#848F7F] uppercase tracking-wider">Best Streak</div>
                   </div>
                 </div>
               )}
               <button
                 onClick={() => setShowForm((v) => !v)}
-                className="rounded-full bg-warm-amber text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(240,168,104,0.15)] transition"
+                className="rounded-xl bg-[#C8AE7D] hover:bg-[#C8AE7D] text-[#161A14] px-5 py-2.5 text-xs font-semibold transition shadow-sm"
               >
-                {showForm ? "✕ Cancel" : "+ Create a Contract"}
+                {showForm ? "Cancel" : "+ Create Contract"}
               </button>
             </div>
           </div>
@@ -166,16 +163,16 @@ export default function ContractsPage() {
 
         {/* ── New Contract Form ── */}
         {showForm && (
-          <div className="mt-5 overflow-hidden rounded-2xl border border-warm-border bg-warm-surface shadow-xl border-l-4 border-l-warm-amber">
-            <div className="border-b border-warm-border bg-warm-surface2 px-6 py-4">
-              <h2 className="flex items-center gap-2 text-sm font-quick font-bold text-warm-text uppercase tracking-wider">
-                <IconShield className="h-4 w-4 text-warm-amber" /> Create Your Consistency Contract
+          <div className="mt-5 overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] shadow-xl border-l-4 border-l-[#C8AE7D]">
+            <div className="border-b border-[#2F372B] bg-[#282F24] px-6 py-4">
+              <h2 className="flex items-center gap-2 text-sm font-sans font-semibold text-[#ECEFE8] uppercase tracking-wider">
+                <IconShield className="h-4 w-4 text-[#C8AE7D]" /> Create Your Consistency Contract
               </h2>
             </div>
             <form onSubmit={handleAddContract} className="space-y-5 p-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
+                  <label className="mb-1.5 block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
                     What do you commit to?
                   </label>
                   <input
@@ -183,25 +180,25 @@ export default function ContractsPage() {
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Daily workout (Exercise)"
                     required
-                    className="w-full rounded-xl border border-warm-border bg-warm-surface2 px-4 py-2.5 text-sm font-quick text-warm-text placeholder-warm-textMuted/50 outline-none focus:border-warm-amber transition"
+                    className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-4 py-2.5 text-sm font-sans text-[#ECEFE8] placeholder-[#848F7F] outline-none focus:border-[#A794C8] transition"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
+                  <label className="mb-1.5 block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
                     How much, how often? (Details)
                   </label>
                   <input
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="e.g. 20 minutes before breakfast"
-                    className="w-full rounded-xl border border-warm-border bg-warm-surface2 px-4 py-2.5 text-sm font-quick text-warm-text placeholder-warm-textMuted/50 outline-none focus:border-warm-amber transition"
+                    className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-4 py-2.5 text-sm font-sans text-[#ECEFE8] placeholder-[#848F7F] outline-none focus:border-[#A794C8] transition"
                   />
                 </div>
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
+                  <label className="mb-2 block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
                     Contract Frequency
                   </label>
                   <div className="flex gap-2">
@@ -210,10 +207,10 @@ export default function ContractsPage() {
                         key={f}
                         type="button"
                         onClick={() => setFrequency(f)}
-                        className={`rounded-xl border px-4 py-2 text-xs font-quick font-bold transition duration-200 ${
+                        className={`rounded-xl border px-4 py-2 text-xs font-sans font-semibold transition duration-200 ${
                           frequency === f
-                            ? "border-warm-amber bg-warm-amber/15 text-warm-amber shadow"
-                            : "border-warm-border bg-warm-surface2 text-warm-textMuted hover:text-warm-text"
+                            ? "border-[#C8AE7D] bg-[#C8AE7D]/15 text-[#C8AE7D]"
+                            : "border-[#2F372B] bg-[#282F24] text-[#B4BDB0] hover:text-[#ECEFE8]"
                         }`}
                       >
                         {FREQ_LABELS[f]}
@@ -223,7 +220,7 @@ export default function ContractsPage() {
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
+                  <label className="mb-2 block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
                     Safety Shields ({shields})
                   </label>
                   <div className="flex items-center gap-3">
@@ -233,20 +230,18 @@ export default function ContractsPage() {
                       max={3}
                       value={shields}
                       onChange={(e) => setShields(Number(e.target.value))}
-                      className="h-1.5 w-28 accent-warm-amber"
+                      className="h-1.5 w-28 accent-[#C8AE7D]"
                     />
                     <div className="flex gap-1.5">
                       {[1, 2, 3].map((s) => (
-                        <span
+                        <IconShield
                           key={s}
-                          className={`text-xl transition-all duration-300 ${
+                          className={`h-5 w-5 transition-all duration-300 ${
                             s <= shields
-                              ? "drop-shadow-[0_0_8px_rgba(240,168,104,0.4)]"
-                              : "opacity-20 grayscale"
+                              ? "text-[#C8AE7D]"
+                              : "text-[#848F7F] opacity-25"
                           }`}
-                        >
-                          🛡️
-                        </span>
+                        />
                       ))}
                     </div>
                   </div>
@@ -256,14 +251,14 @@ export default function ContractsPage() {
               <div className="flex gap-3 pt-1">
                 <button
                   type="submit"
-                  className="rounded-full bg-warm-amber text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(240,168,104,0.15)] transition"
+                  className="rounded-full bg-[#C8AE7D] text-[#161A14] px-6 py-2.5 text-xs font-sans font-semibold hover:bg-[#C8AE7D]/90 transition"
                 >
                   Save Contract
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="rounded-full bg-warm-surface2 border border-warm-border text-warm-textMuted px-6 py-2.5 text-xs font-quick font-bold hover:text-warm-text hover:bg-warm-surface transition"
+                  className="rounded-full bg-[#282F24] border border-[#3E4839] text-[#B4BDB0] px-6 py-2.5 text-xs font-sans font-semibold hover:text-[#ECEFE8] transition"
                 >
                   Cancel
                 </button>
@@ -276,19 +271,19 @@ export default function ContractsPage() {
       {/* ── Empty State ── */}
       {contracts.length === 0 && !showForm && (
         <div className="mx-auto max-w-[1400px]">
-          <div className="flex flex-col items-center gap-6 rounded-2xl border border-warm-amber/30 border-dashed bg-warm-surface px-8 py-20 text-center shadow">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-warm-amber/30 bg-warm-surface2">
-              <IconShield className="h-8 w-8 text-warm-amber" />
+          <div className="flex flex-col items-center gap-6 rounded-2xl border border-[#C8AE7D]/30 border-dashed bg-[#1F241C] px-8 py-20 text-center shadow">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C8AE7D]/30 bg-[#282F24]">
+              <IconShield className="h-8 w-8 text-[#C8AE7D]" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-space text-lg font-bold text-warm-text">No Custom Contracts Yet</h2>
-              <p className="font-quick italic text-xs text-warm-textMuted max-w-sm mx-auto">
-                Consistency is the key to lasting change. Create a contract with yourself to track your daily progress.
+              <h2 className="font-display text-lg font-semibold text-[#ECEFE8]">No Custom Contracts Yet</h2>
+              <p className="font-sans text-xs text-[#B4BDB0] max-w-sm mx-auto">
+                Consistency is built by returning. Create a contract with yourself to track your daily progress.
               </p>
             </div>
             <button
               onClick={() => setShowForm(true)}
-              className="rounded-full bg-warm-amber text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(240,168,104,0.15)] transition"
+              className="rounded-full bg-[#C8AE7D] text-[#161A14] px-6 py-2.5 text-xs font-sans font-semibold hover:bg-[#C8AE7D]/90 transition"
             >
               Create consistency contract
             </button>
@@ -306,139 +301,135 @@ export default function ContractsPage() {
             const checkedInToday = hasCheckedInToday(contract);
             const shieldsRemaining = contract.shieldsMax - shieldsUsed;
 
-            // Rebrand statuses based on status
             let statusLabel = "Active";
-            let statusColor = "border-warm-amber text-warm-amber bg-warm-amber/15";
+            let statusColor = "border-[#C8AE7D]/40 text-[#C8AE7D] bg-[#C8AE7D]/12";
             if (status === "completed") {
               statusLabel = "Completed";
-              statusColor = "border-warm-teal text-warm-teal bg-warm-teal/15";
+              statusColor = "border-[#98A869]/40 text-[#98A869] bg-[#98A869]/12";
             } else if (status === "broken") {
               statusLabel = "Broken";
-              statusColor = "border-[#f87171]/40 text-[#f87171] bg-[#f87171]/10";
+              statusColor = "border-[#D4846A]/40 text-[#D4846A] bg-[#D4846A]/12";
             } else if (checkedInToday) {
               statusLabel = "Checked in today";
-              statusColor = "border-warm-teal text-warm-teal bg-warm-teal/15";
+              statusColor = "border-[#98A869]/40 text-[#98A869] bg-[#98A869]/12";
             } else {
               statusLabel = "Pending check-in";
-              statusColor = "border-warm-border text-warm-textMuted bg-warm-surface2";
+              statusColor = "border-[#2F372B] text-[#B4BDB0] bg-[#282F24]";
             }
 
             return (
               <div
                 key={contract.id}
-                className="group overflow-hidden rounded-2xl border border-warm-border bg-warm-surface p-6 shadow transition hover:shadow-lg"
+                className="group overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] p-6 shadow transition hover:border-[#3E4839]"
               >
                 <div className="space-y-5">
                   {/* Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="text-base font-quick font-bold text-warm-text">{contract.title}</h2>
-                        <span className="rounded-full border border-warm-border bg-warm-surface2 px-2.5 py-0.5 text-[10px] font-quick font-bold text-warm-textMuted uppercase tracking-wider">
+                        <h2 className="text-base font-display font-semibold text-[#ECEFE8]">{contract.title}</h2>
+                        <span className="rounded-full border border-[#2F372B] bg-[#282F24] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#B4BDB0] uppercase tracking-wider">
                           {FREQ_LABELS[contract.frequency]}
                         </span>
-                        <span className="flex items-center gap-1.5 rounded-full border border-warm-amber/25 bg-warm-amber/15 px-2.5 py-0.5 text-[10px] font-quick font-bold text-warm-amber uppercase tracking-wider">
-                          <IconFlame className="h-3.5 w-3.5 animate-pulse" /> {streak} day streak
+                        <span className="flex items-center gap-1.5 rounded-full border border-[#C8AE7D]/25 bg-[#C8AE7D]/12 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#C8AE7D] uppercase tracking-wider">
+                          <IconFlame className="h-3.5 w-3.5" /> {streak} day streak
                         </span>
-                        <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-quick font-bold uppercase tracking-wider ${statusColor}`}>
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider ${statusColor}`}>
                           {statusLabel}
                         </span>
                       </div>
                       {contract.description && (
-                        <p className="mt-1 text-xs font-quick italic text-warm-textMuted">{contract.description}</p>
+                        <p className="mt-1 text-xs font-sans text-[#B4BDB0]">{contract.description}</p>
                       )}
                     </div>
                     <button
                       onClick={() => {
                         if (confirm("Are you sure you want to abandon and permanently delete this consistency contract?")) {
                           deleteContract(contract.id);
-                          bus.emit("pet:react", { message: "Contract deleted. ✕" });
+                          bus.emit("pet:react", { message: "Contract deleted." });
                         }
                       }}
-                      className="rounded-lg p-1.5 text-warm-textMuted opacity-0 hover:bg-warm-surface2 hover:text-priority-critical group-hover:opacity-100 transition"
-                      title="Abandon contract"
+                      className="rounded-lg p-1.5 text-[#848F7F] opacity-0 hover:bg-[#282F24] hover:text-[#D4846A] group-hover:opacity-100 transition"
+                      title="Delete contract"
                     >
                       <IconTrash className="h-4 w-4" />
                     </button>
                   </div>
 
                   {/* Stats Row */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-warm-border/50 pt-5">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-[#2F372B] pt-5">
                     {/* The Safety Shield */}
-                    <div className="rounded-xl border border-warm-border bg-warm-surface2 p-3 flex flex-col justify-center">
-                      <div className="text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted mb-2">
+                    <div className="rounded-xl border border-[#2F372B] bg-[#282F24] p-3 flex flex-col justify-center">
+                      <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0] mb-2">
                         Safety Shields ({shieldsRemaining} / {contract.shieldsMax} left)
                       </div>
                       <div className="flex items-center gap-2">
                         {Array.from({ length: contract.shieldsMax }).map((_, i) => {
                           const isIntact = i < shieldsRemaining;
                           return (
-                            <span
+                            <IconShield
                               key={i}
-                              className={`text-2xl transition-all duration-500 ${
+                              className={`h-5 w-5 transition-all duration-300 ${
                                 isIntact
-                                  ? "drop-shadow-[0_0_10px_rgba(240,168,104,0.4)] shield-glow"
-                                  : "opacity-20 grayscale"
+                                  ? "text-[#C8AE7D]"
+                                  : "text-[#848F7F] opacity-25"
                               }`}
-                            >
-                              🛡️
-                            </span>
+                            />
                           );
                         })}
-                        <span className="text-[10px] font-quick font-bold text-warm-textMuted ml-2">
-                          {status === "broken" ? "Contract Broken!" : shieldsRemaining > 0 ? "Shields active." : "Warning: No shields left!"}
+                        <span className="text-[10px] font-sans font-semibold text-[#B4BDB0] ml-2">
+                          {status === "broken" ? "Contract reset needed" : shieldsRemaining > 0 ? "Shields active" : "No shields left"}
                         </span>
                       </div>
                     </div>
 
                     {/* Streak */}
-                    <div className="rounded-xl border border-warm-border bg-warm-surface2 p-3">
-                      <div className="text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted mb-1">
+                    <div className="rounded-xl border border-[#2F372B] bg-[#282F24] p-3">
+                      <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0] mb-1">
                         Best Streak
                       </div>
                       <div className="flex items-baseline gap-1 mt-1">
-                        <span className="text-xl font-mono font-bold text-warm-amber">{bestStreak}</span>
-                        <span className="text-[10px] font-quick font-bold text-warm-textMuted uppercase tracking-wider">days active</span>
+                        <span className="text-xl font-mono font-bold text-[#C8AE7D] tabular-nums">{bestStreak}</span>
+                        <span className="text-[10px] font-mono font-semibold text-[#848F7F] uppercase tracking-wider">days active</span>
                       </div>
                     </div>
 
                     {/* XP Reward info */}
-                    <div className="rounded-xl border border-warm-border bg-warm-surface2 p-3">
-                      <div className="text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted mb-1">
+                    <div className="rounded-xl border border-[#2F372B] bg-[#282F24] p-3">
+                      <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0] mb-1">
                         Completion Reward
                       </div>
-                      <div className="text-xl font-mono font-bold text-warm-amber mt-1">
+                      <div className="text-xl font-mono font-bold text-[#C8AE7D] mt-1 tabular-nums">
                         +200
-                        <span className="text-xs text-warm-textMuted ml-1.5 font-quick font-bold">XP completion bonus</span>
+                        <span className="text-xs text-[#848F7F] ml-1.5 font-sans font-semibold">XP completion bonus</span>
                       </div>
                     </div>
                   </div>
 
                   {/* 21-Day Habit Journey Roadmap */}
-                  <div className="border-t border-warm-border/50 pt-5 space-y-3">
-                    <div className="flex items-center justify-between text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
-                      <span>21-Day Habit Journey Roadmap</span>
-                      <span className="text-warm-amber font-mono font-bold">
+                  <div className="border-t border-[#2F372B] pt-5 space-y-3">
+                    <div className="flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
+                      <span>21-Day Habit Roadmap</span>
+                      <span className="text-[#C8AE7D] font-mono font-bold tabular-nums">
                         {slots.filter((s) => s.status === "checked").length} / 21 slots completed
                       </span>
                     </div>
 
                     <div className="grid grid-cols-7 gap-2 max-w-lg mx-auto sm:mx-0 py-2">
                       {slots.map((slot) => {
-                        let nodeStyle = "border-warm-border bg-warm-surface2 text-warm-textMuted/40";
+                        let nodeStyle = "border-[#2F372B] bg-[#282F24] text-[#848F7F]";
                         let nodeIcon = null;
                         
                         if (slot.status === "checked") {
-                          nodeStyle = "bg-warm-amber border-warm-amber text-warm-bg font-bold shadow-[0_0_8px_rgba(240,168,104,0.3)]";
+                          nodeStyle = "bg-[#C8AE7D] border-[#C8AE7D] text-[#161A14] font-bold";
                           nodeIcon = <IconCheck className="h-3.5 w-3.5 stroke-[3]" />;
                         } else if (slot.status === "missed") {
-                          nodeStyle = "border-l-2 border-r-2 border-dashed border-[#f87171]/50 bg-red-950/10 text-[#f87171]/70";
-                          nodeIcon = <span className="text-[10px]" title="Shield Used">🛡️</span>;
+                          nodeStyle = "border-l-2 border-r-2 border-dashed border-[#D4846A]/60 bg-[#D4846A]/10 text-[#D4846A]";
+                          nodeIcon = <IconShield className="h-2.5 w-2.5 text-[#D4846A]" />;
                         } else if (slot.status === "pending") {
-                          nodeStyle = "border-2 border-warm-amber bg-warm-amber/10 text-warm-amber animate-pulse font-bold";
+                          nodeStyle = "border-2 border-[#C8AE7D] bg-[#C8AE7D]/10 text-[#C8AE7D] font-bold";
                         } else {
-                          // Locked
-                          nodeStyle = "border border-warm-border bg-warm-surface2/30 text-warm-textHint/40";
+                          nodeStyle = "border border-[#2F372B] bg-[#282F24]/40 text-[#848F7F]/50";
                         }
 
                         const label = slot.label.split(" ")[1] || slot.label;
@@ -451,7 +442,7 @@ export default function ContractsPage() {
                           >
                             <span className="text-[9px] font-mono leading-none">{label}</span>
                             {nodeIcon && (
-                              <div className="absolute -bottom-1 -right-1 bg-warm-surface rounded-full p-[1px] border border-warm-border flex items-center justify-center">
+                              <div className="absolute -bottom-1 -right-1 bg-[#1F241C] rounded-full p-[1px] border border-[#2F372B] flex items-center justify-center">
                                 {nodeIcon}
                               </div>
                             )}
@@ -462,15 +453,15 @@ export default function ContractsPage() {
                   </div>
 
                   {/* Actions row */}
-                  <div className="flex flex-wrap items-center gap-3 border-t border-warm-border/50 pt-5">
+                  <div className="flex flex-wrap items-center gap-3 border-t border-[#2F372B] pt-5">
                     {status === "completed" && (
                       <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                        <div className="flex items-center gap-2 rounded-full border border-warm-teal/30 bg-warm-teal/10 px-5 py-2 text-xs font-quick font-bold text-warm-teal">
-                          <span>🏆</span> Oath Completed Successfully!
+                        <div className="flex items-center gap-2 rounded-full border border-[#98A869]/35 bg-[#98A869]/12 px-5 py-2 text-xs font-sans font-semibold text-[#98A869]">
+                          21-Day Cycle Completed
                         </div>
                         <button
                           onClick={() => handleRestart(contract.id)}
-                          className="rounded-full bg-warm-amber text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(240,168,104,0.15)] transition"
+                          className="rounded-full bg-[#C8AE7D] text-[#161A14] px-6 py-2.5 text-xs font-sans font-semibold hover:bg-[#C8AE7D]/90 transition"
                         >
                           Start New 21-Day Cycle
                         </button>
@@ -478,10 +469,10 @@ export default function ContractsPage() {
                           onClick={() => {
                             if (confirm("Are you sure you want to archive and remove this completed contract?")) {
                               deleteContract(contract.id);
-                              bus.emit("pet:react", { message: "Contract archived in your hall of records. 📜" });
+                              bus.emit("pet:react", { message: "Contract archived." });
                             }
                           }}
-                          className="rounded-full bg-warm-surface2 border border-warm-border text-warm-textMuted px-5 py-2 text-xs font-quick font-bold hover:text-warm-text hover:bg-warm-surface transition"
+                          className="rounded-full bg-[#282F24] border border-[#3E4839] text-[#B4BDB0] px-5 py-2 text-xs font-sans font-semibold hover:text-[#ECEFE8] transition"
                         >
                           Archive Contract
                         </button>
@@ -490,14 +481,14 @@ export default function ContractsPage() {
 
                     {status === "broken" && (
                       <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                        <div className="flex items-center gap-2 rounded-full border border-red-500/30 bg-red-950/15 px-5 py-2 text-xs font-quick font-bold text-red-400">
-                          <span>⚠️</span> Contract Broken (Shields Depleted)
+                        <div className="flex items-center gap-2 rounded-full border border-[#D4846A]/35 bg-[#D4846A]/12 px-5 py-2 text-xs font-sans font-semibold text-[#D4846A]">
+                          Contract Reset Needed (Shields Depleted)
                         </div>
                         <button
                           onClick={() => handleRestart(contract.id)}
-                          className="rounded-full bg-warm-amber text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(240,168,104,0.15)] transition"
+                          className="rounded-full bg-[#C8AE7D] text-[#161A14] px-6 py-2.5 text-xs font-sans font-semibold hover:bg-[#C8AE7D]/90 transition"
                         >
-                          Restart Habit Journey (Day 1)
+                          Restart Contract (Day 1)
                         </button>
                       </div>
                     )}
@@ -506,42 +497,42 @@ export default function ContractsPage() {
                       <button
                         onClick={() => handleCheckIn(contract.id)}
                         disabled={checkedInToday || checkingIn === contract.id}
-                        className={`relative flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-quick font-bold transition duration-200 active:scale-95 disabled:cursor-not-allowed ${
+                        className={`relative flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-sans font-semibold transition duration-200 active:scale-95 disabled:cursor-not-allowed ${
                           checkedInToday
-                            ? "border border-warm-teal/30 bg-warm-teal/10 text-warm-teal"
-                            : "bg-warm-amber text-warm-bg hover:shadow-[0_0_15px_rgba(240,168,104,0.15)]"
+                            ? "border border-[#98A869]/35 bg-[#98A869]/12 text-[#98A869]"
+                            : "bg-[#C8AE7D] text-[#161A14] hover:bg-[#C8AE7D]/90"
                         }`}
                       >
                         {checkingIn === contract.id ? (
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-warm-bg border-t-transparent" />
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#161A14] border-t-transparent" />
                         ) : checkedInToday ? (
-                          <><span>✓</span> Checked In Today</>
+                          <>Checked In Today</>
                         ) : (
-                          <><span>🛡️</span> Check In</>
+                          <>Check In</>
                         )}
                       </button>
                     )}
                   </div>
                   
-                  {/* AI Coach reflects (Roadmap insight block) */}
-                  <div className="border-t border-warm-border/50 pt-5">
-                    <div className="bg-warm-surface2 border-l-4 border-warm-purple rounded-r-xl p-4 flex gap-3.5">
-                      <div className="shrink-0 flex h-7 w-7 items-center justify-center rounded-full bg-warm-purple/10 text-warm-purple">
+                  {/* AI Coach reflects */}
+                  <div className="border-t border-[#2F372B] pt-5">
+                    <div className="bg-[#282F24] border-l-4 border-[#A794C8] rounded-r-xl p-4 flex gap-3.5">
+                      <div className="shrink-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#A794C8]/12 text-[#A794C8]">
                         <IconBook className="h-4 w-4" />
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-purple">
-                          AI Coach counsel:
+                        <p className="text-[10px] font-mono font-semibold uppercase tracking-widest text-[#A794C8]">
+                          Coach Note
                         </p>
-                        <p className="font-quick italic text-xs leading-relaxed text-warm-cream font-medium font-quick">
+                        <p className="font-reading text-xs leading-relaxed text-[#ECEFE8]">
                           {status === "completed" ? (
-                            <>“Magnificent! You completed all 21 habit slots. This habit is now forged into your character. Archive it or restart a new cycle!”</>
+                            <>You completed all 21 check-in slots. Archive this contract or start a new cycle whenever you&apos;re ready.</>
                           ) : status === "broken" ? (
-                            <>“The path of consistency has cracked. The shields are broken, but your journey does not end here. Restart your contract and rise again today.”</>
+                            <>Your shields ran out, which happens. Reset back to Day 1 and pick up where you left off.</>
                           ) : shieldsRemaining < contract.shieldsMax ? (
-                            <>“Shields have been depleted to protect your streak. The contract holds, but the margin of error is gone. Let's make today count.”</>
+                            <>A safety shield absorbed a missed day to protect your streak. Show up today to keep momentum steady.</>
                           ) : (
-                            <>“Your shields are fully intact. Consistency is not about perfection, but persistence. Keep taking it day by day.”</>
+                            <>All safety shields are intact. Consistency is about returning, not perfection.</>
                           )}
                         </p>
                       </div>
@@ -553,16 +544,6 @@ export default function ContractsPage() {
           })}
         </div>
       )}
-
-      <style>{`
-        @keyframes shieldGlow {
-          0%, 100% { filter: drop-shadow(0 0 4px rgba(240,168,104,0.3)); }
-          50% { filter: drop-shadow(0 0 10px rgba(240,168,104,0.6)); }
-        }
-        .shield-glow {
-          animation: shieldGlow 2s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 }

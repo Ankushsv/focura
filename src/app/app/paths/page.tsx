@@ -113,44 +113,41 @@ export default function PathsPage() {
 
   if (!loaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-warm-bg">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-warm-teal/30 border-t-warm-teal" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#5C728E]/30 border-t-[#5C728E]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-warm-bg px-4 py-6 sm:px-8 space-y-8">
+    <div className="space-y-6">
       {/* ── Map / Compass Hero ── */}
       <div className="relative mx-auto max-w-[1400px]">
-        <div className="relative overflow-hidden rounded-2xl border border-warm-border bg-warm-surface px-8 py-10 shadow-2xl">
-          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-warm-teal/5 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-warm-purple/5 blur-3xl" />
-
+        <div className="relative overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] px-7 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)]">
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-5">
               <div className="relative flex-shrink-0">
-                <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-warm-border bg-warm-surface2 text-4xl shadow-lg">
-                  <IconMap className="h-10 w-10 text-warm-teal" />
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#5C728E]/25 bg-[#282F24]">
+                  <IconMap className="h-8 w-8 text-[#5C728E]" />
                 </div>
               </div>
               <div className="space-y-1">
-                <div className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-teal">
-                  THE PATH OF MASTERY
+                <div className="text-[10px] font-mono font-semibold uppercase tracking-widest text-[#5C728E]">
+                  Long-Term Journeys
                 </div>
-                <h1 className="font-space text-xl sm:text-3xl font-bold text-warm-text">
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#ECEFE8] tracking-tight">
                   Mastery Paths
                 </h1>
-                <p className="font-quick italic text-xs sm:text-sm text-warm-textMuted">
-                  &ldquo;These are the journeys that will define you. Not in days — in years.&rdquo;
+                <p className="font-cursive text-lg text-[#B4BDB0]">
+                  &ldquo;The journeys that shape you — built one calm milestone at a time.&rdquo;
                 </p>
                 {(paths || []).length > 0 && (
-                  <div className="mt-4 flex gap-4 text-xs font-quick text-warm-textMuted">
+                  <div className="mt-3 flex gap-4 text-xs text-[#B4BDB0]">
                     <div>
-                      <span className="text-sm font-mono font-bold text-warm-text">{(paths || []).length}</span> active mastery paths
+                      <span className="text-sm font-mono font-semibold text-[#ECEFE8] tabular-nums">{(paths || []).length}</span> active paths
                     </div>
                     <div>
-                      <span className="text-sm font-mono font-bold text-warm-teal">
+                      <span className="text-sm font-mono font-semibold text-[#5C728E] tabular-nums">
                         {(paths || []).reduce((acc, p) => acc + (p.nodes || []).filter((n) => n.status === "done").length, 0)}
                       </span> milestones completed
                     </div>
@@ -161,25 +158,25 @@ export default function PathsPage() {
 
             <button
               onClick={() => setShowForm((v) => !v)}
-              className="rounded-full bg-warm-teal text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(94,234,212,0.15)] transition"
+              className="rounded-xl bg-[#5C728E] hover:bg-[#98A869] text-[#161A14] px-5 py-2.5 text-xs font-semibold transition shadow-sm"
             >
-              {showForm ? "✕ Cancel" : "+ Start a Mastery Path"}
+              {showForm ? "Cancel" : "+ Start Mastery Path"}
             </button>
           </div>
         </div>
 
         {/* ── New Path Form ── */}
         {showForm && (
-          <div className="mt-5 overflow-hidden rounded-2xl border border-warm-border bg-warm-surface shadow-xl border-l-4 border-l-warm-teal">
-            <div className="border-b border-warm-border bg-warm-surface2 px-6 py-4">
-              <h2 className="flex items-center gap-2 text-sm font-quick font-bold text-warm-text uppercase tracking-wider">
-                <IconMap className="h-4 w-4 text-warm-teal" /> Start a New Mastery Path
+          <div className="mt-5 overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] shadow-xl border-l-4 border-l-[#5C728E]">
+            <div className="border-b border-[#2F372B] bg-[#282F24] px-6 py-4">
+              <h2 className="flex items-center gap-2 text-sm font-sans font-semibold text-[#ECEFE8] uppercase tracking-wider">
+                <IconMap className="h-4 w-4 text-[#5C728E]" /> Start a New Mastery Path
               </h2>
             </div>
             <form onSubmit={handleAddPath} className="space-y-5 p-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
+                  <label className="mb-1.5 block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
                     Path Title
                   </label>
                   <input
@@ -187,24 +184,24 @@ export default function PathsPage() {
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Master the Rust Programming Language"
                     required
-                    className="w-full rounded-xl border border-warm-border bg-warm-surface2 px-4 py-2.5 text-sm font-quick text-warm-text placeholder-warm-textMuted/50 outline-none focus:border-warm-teal transition"
+                    className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-4 py-2.5 text-sm font-sans text-[#ECEFE8] placeholder-[#848F7F] outline-none focus:border-[#A794C8] transition"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
-                    Summit Vision (End Goal)
+                  <label className="mb-1.5 block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
+                    End Goal
                   </label>
                   <input
                     value={goal}
                     onChange={(e) => setGoal(e.target.value)}
-                    placeholder="e.g. Forge a full operating system"
-                    className="w-full rounded-xl border border-warm-border bg-warm-surface2 px-4 py-2.5 text-sm font-quick text-warm-text placeholder-warm-textMuted/50 outline-none focus:border-warm-teal transition"
+                    placeholder="e.g. Build a working CLI tool"
+                    className="w-full rounded-xl border border-[#3E4839] bg-[#282F24] px-4 py-2.5 text-sm font-sans text-[#ECEFE8] placeholder-[#848F7F] outline-none focus:border-[#A794C8] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-[10px] font-quick font-bold uppercase tracking-wider text-warm-textMuted">
+                <label className="mb-2 block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#B4BDB0]">
                   Discipline Category
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -213,10 +210,10 @@ export default function PathsPage() {
                       key={cat}
                       type="button"
                       onClick={() => setCategory(cat)}
-                      className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-quick font-bold transition duration-200 ${
+                      className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-sans font-semibold transition duration-200 ${
                         category === cat
-                          ? "border-warm-teal bg-warm-teal/15 text-warm-teal shadow"
-                          : "border-warm-border bg-warm-surface2 text-warm-textMuted hover:text-warm-text"
+                          ? "border-[#5C728E] bg-[#5C728E]/15 text-[#ECEFE8]"
+                          : "border-[#2F372B] bg-[#282F24] text-[#B4BDB0] hover:text-[#ECEFE8]"
                       }`}
                     >
                       <span>{CATEGORY_ICONS[cat]}</span>
@@ -230,15 +227,15 @@ export default function PathsPage() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="rounded-full bg-warm-teal text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(94,234,212,0.15)] transition"
+                  className="rounded-full bg-[#5C728E] text-[#161A14] px-6 py-2.5 text-xs font-sans font-semibold hover:bg-[#98A869] transition"
                 >
-                  {creating ? "Mapping path..." : "Start This Path 🚀"}
+                  {creating ? "Mapping path..." : "Start This Path"}
                 </button>
                 <button
                   type="button"
                   disabled={creating}
                   onClick={() => setShowForm(false)}
-                  className="rounded-full bg-warm-surface2 border border-warm-border text-warm-textMuted px-6 py-2.5 text-xs font-quick font-bold hover:text-warm-text hover:bg-warm-surface transition"
+                  className="rounded-full bg-[#282F24] border border-[#3E4839] text-[#B4BDB0] px-6 py-2.5 text-xs font-sans font-semibold hover:text-[#ECEFE8] transition"
                 >
                   Cancel
                 </button>
@@ -251,19 +248,19 @@ export default function PathsPage() {
       {/* ── Empty State ── */}
       {(paths || []).length === 0 && !showForm && (
         <div className="mx-auto max-w-[1400px]">
-          <div className="flex flex-col items-center gap-6 rounded-2xl border border-warm-teal/30 border-dashed bg-warm-surface px-8 py-20 text-center shadow">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-warm-teal/30 bg-warm-surface2">
-              <IconMap className="h-8 w-8 text-warm-teal" />
+          <div className="flex flex-col items-center gap-6 rounded-2xl border border-[#5C728E]/30 border-dashed bg-[#1F241C] px-8 py-20 text-center shadow">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#5C728E]/30 bg-[#282F24]">
+              <IconMap className="h-8 w-8 text-[#5C728E]" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-space text-lg font-bold text-warm-text">Begin a New Mastery Path</h2>
-              <p className="font-quick italic text-xs text-warm-textMuted max-w-sm mx-auto">
-                Every journey starts with a single step. Define your path, and begin your mastery journey today.
+              <h2 className="font-display text-lg font-semibold text-[#ECEFE8]">Begin a New Mastery Path</h2>
+              <p className="font-sans text-xs text-[#B4BDB0] max-w-sm mx-auto">
+                Every long-term goal starts with a clear sequence of small milestones.
               </p>
             </div>
             <button
               onClick={() => setShowForm(true)}
-              className="rounded-full bg-warm-teal text-warm-bg px-6 py-2.5 text-xs font-quick font-bold hover:shadow-[0_0_15px_rgba(94,234,212,0.15)] transition"
+              className="rounded-full bg-[#5C728E] text-[#161A14] px-6 py-2.5 text-xs font-sans font-semibold hover:bg-[#98A869] transition"
             >
               Begin a Mastery Path
             </button>
@@ -273,23 +270,23 @@ export default function PathsPage() {
 
       {/* ── Tabs Switcher ── */}
       {(paths || []).length > 0 && (
-        <div className="mx-auto mb-6 flex max-w-[1400px] gap-2 border-b border-warm-border pb-4">
+        <div className="mx-auto mb-6 flex max-w-[1400px] gap-2 border-b border-[#2F372B] pb-4">
           <button
             onClick={() => setActiveTab("active")}
-            className={`rounded-full px-5 py-2 text-xs font-quick font-bold transition duration-200 ${
+            className={`rounded-full px-5 py-2 text-xs font-sans font-semibold transition duration-200 ${
               activeTab === "active"
-                ? "bg-warm-teal/10 text-warm-teal border border-warm-teal/20"
-                : "text-warm-textMuted hover:text-warm-text"
+                ? "bg-[#5C728E]/15 text-[#ECEFE8] border border-[#5C728E]/40"
+                : "text-[#B4BDB0] hover:text-[#ECEFE8]"
             }`}
           >
             Active Paths ({activePaths.length})
           </button>
           <button
             onClick={() => setActiveTab("completed")}
-            className={`rounded-full px-5 py-2 text-xs font-quick font-bold transition duration-200 ${
+            className={`rounded-full px-5 py-2 text-xs font-sans font-semibold transition duration-200 ${
               activeTab === "completed"
-                ? "bg-warm-teal/10 text-warm-teal border border-warm-teal/20"
-                : "text-warm-textMuted hover:text-warm-text"
+                ? "bg-[#5C728E]/15 text-[#ECEFE8] border border-[#5C728E]/40"
+                : "text-[#B4BDB0] hover:text-[#ECEFE8]"
             }`}
           >
             Completed ({completedPaths.length})
@@ -301,10 +298,10 @@ export default function PathsPage() {
       {(paths || []).length > 0 && (
         <div className="relative mx-auto max-w-[1400px] space-y-8">
           {displayedPaths.length === 0 ? (
-            <div className="rounded-2xl border border-warm-border bg-warm-surface p-12 text-center text-warm-textMuted font-quick">
+            <div className="rounded-2xl border border-[#2F372B] bg-[#1F241C] p-12 text-center text-[#B4BDB0] font-sans">
               {activeTab === "active"
-                ? "All paths completed! Select a new mastery path to begin."
-                : "Your history has no mastered paths yet. Conquering milestones will build your stats."}
+                ? "All paths completed. Start a new mastery path when ready."
+                : "No completed paths yet. Finishing milestones will build your progress."}
             </div>
           ) : (
             displayedPaths.map((path) => {
@@ -313,8 +310,6 @@ export default function PathsPage() {
               const total = nodesList.length;
               const pct = total > 0 ? (done / total) * 100 : 0;
 
-              // Rank mappings:
-              // 0-24%: Novice, 25-49%: Apprentice, 50-74%: Practitioner, 75-99%: Specialist, 100%: Master
               const currentRank = 
                 pct === 100 ? "Master" : 
                 pct >= 75 ? "Specialist" :
@@ -325,47 +320,43 @@ export default function PathsPage() {
               return (
                 <div
                   key={path.id}
-                  className="group overflow-hidden rounded-2xl border border-warm-border bg-warm-surface p-6 shadow transition hover:shadow-lg"
+                  className="group overflow-hidden rounded-2xl border border-[#2F372B] bg-[#1F241C] p-6 shadow transition hover:border-[#3E4839]"
                 >
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-4 pb-4">
                     <div className="flex items-center gap-4">
                       <div
-                        className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl text-2xl"
-                        style={{
-                          backgroundColor: "rgba(240, 168, 104, 0.05)",
-                          border: "1px solid rgba(240, 168, 104, 0.15)",
-                        }}
+                        className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl text-2xl bg-[#282F24] border border-[#3E4839]"
                       >
                         {CATEGORY_ICONS[path.category]}
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-quick font-bold text-warm-text">{path.title}</h2>
+                          <h2 className="text-base font-display font-semibold text-[#ECEFE8]">{path.title}</h2>
                           <span
-                            className="rounded-full border border-warm-teal/20 bg-warm-teal/10 px-2.5 py-0.5 text-[9px] font-quick font-bold text-warm-teal uppercase tracking-wider"
+                            className="rounded-full border border-[#5C728E]/30 bg-[#5C728E]/12 px-2.5 py-0.5 text-[9px] font-mono font-semibold text-[#ECEFE8] uppercase tracking-wider"
                           >
                             {CATEGORY_LABELS[path.category]}
                           </span>
-                          <span className="rounded-full border border-warm-border bg-warm-surface2 px-2.5 py-0.5 font-mono text-[10px] text-warm-textMuted">
+                          <span className="rounded-full border border-[#2F372B] bg-[#282F24] px-2.5 py-0.5 font-mono text-[10px] text-[#B4BDB0] tabular-nums">
                             {done}/{total} milestones
                           </span>
                         </div>
                         {path.goal && (
-                          <p className="mt-1 text-xs font-quick italic text-warm-textMuted">🎯 Vision: {path.goal}</p>
+                          <p className="mt-1 text-xs font-sans text-[#B4BDB0]">Goal: {path.goal}</p>
                         )}
                       </div>
                     </div>
                     
                     {/* Rank Badge */}
                     <div className="flex items-center gap-3">
-                      <span className="rounded border border-warm-teal px-2.5 py-1 font-space text-[10px] font-bold text-warm-teal bg-warm-teal/10 uppercase tracking-wider">
+                      <span className="rounded border border-[#5C728E]/40 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#ECEFE8] bg-[#5C728E]/12 uppercase tracking-wider">
                         {currentRank}
                       </span>
                       <button
                         onClick={() => deletePath(path.id)}
-                        className="rounded-lg p-1.5 text-warm-textMuted opacity-0 hover:bg-warm-surface2 hover:text-priority-critical group-hover:opacity-100 transition"
-                        title="Abandon path"
+                        className="rounded-lg p-1.5 text-[#848F7F] opacity-0 hover:bg-[#282F24] hover:text-[#D4846A] group-hover:opacity-100 transition"
+                        title="Delete path"
                       >
                         ✕
                       </button>
@@ -373,37 +364,37 @@ export default function PathsPage() {
                   </div>
 
                   {/* Mountain visual & Progress bar */}
-                  <div className="py-4 grid grid-cols-1 md:grid-cols-[1fr_200px] gap-6 items-center border-t border-warm-border/50">
+                  <div className="py-4 grid grid-cols-1 md:grid-cols-[1fr_200px] gap-6 items-center border-t border-[#2F372B]">
                     <div className="space-y-2">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-warm-surface2 border border-warm-border">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#282F24] border border-[#2F372B]">
                         <div
-                          className="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-warm-teal to-warm-teal/70"
+                          className="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-[#5C728E] to-[#98A869]"
                           style={{
                             width: `${pct}%`,
                           }}
                         />
                       </div>
-                      <div className="flex justify-between font-mono text-[10px] text-warm-textMuted">
-                        <span>{Math.round(pct)}% of Path completed</span>
-                        <span>{total - done} steps to summit</span>
+                      <div className="flex justify-between font-mono text-[10px] text-[#B4BDB0] tabular-nums">
+                        <span>{Math.round(pct)}% of path completed</span>
+                        <span>{total - done} steps remaining</span>
                       </div>
                     </div>
 
                     {/* SVG Mountain visualization */}
-                    <div className="flex items-center justify-center bg-warm-surface2 border border-warm-border rounded-xl p-3 h-20 relative overflow-hidden">
+                    <div className="flex items-center justify-center bg-[#282F24] border border-[#2F372B] rounded-xl p-3 h-20 relative overflow-hidden">
                       <svg className="absolute inset-0 h-full w-full opacity-25" viewBox="0 0 100 40" preserveAspectRatio="none">
-                        <polygon points="0,40 50,5 100,40" fill="url(#goldGrad)" />
+                        <polygon points="0,40 50,5 100,40" fill="url(#sandGrad)" />
                         <defs>
-                          <linearGradient id="goldGrad" x1="0" y1="1" x2="0" y2="0">
-                            <stop offset="0%" stopColor="#f0a868" stopOpacity="0" />
-                            <stop offset="100%" stopColor="#f0a868" stopOpacity="0.4" />
+                          <linearGradient id="sandGrad" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0%" stopColor="#C8AE7D" stopOpacity="0" />
+                            <stop offset="100%" stopColor="#C8AE7D" stopOpacity="0.4" />
                           </linearGradient>
                         </defs>
                       </svg>
                       {/* Summit Flag */}
                       <span className="absolute top-1 text-sm select-none" style={{ left: "calc(50% - 7px)" }}>🏁</span>
                       
-                      {/* Climber climber emoji climbing mountain based on percentage */}
+                      {/* Climber emoji climbing mountain based on percentage */}
                       <span 
                         className="absolute text-sm select-none transition-all duration-1000"
                         style={{
@@ -414,16 +405,16 @@ export default function PathsPage() {
                       >
                         🧗
                       </span>
-                      <span className="text-[10px] font-quick font-bold text-warm-teal uppercase tracking-wider relative z-10">
+                      <span className="text-[10px] font-mono font-semibold text-[#5C728E] uppercase tracking-wider relative z-10">
                         THE CLIMB
                       </span>
                     </div>
                   </div>
 
                   {/* Skill Tree / Path of Mastery */}
-                  <div className="border-t border-warm-border/50 pt-5">
-                    <h3 className="text-xs font-quick font-bold uppercase tracking-widest text-warm-textMuted mb-4">
-                      The Path of Mastery
+                  <div className="border-t border-[#2F372B] pt-5">
+                    <h3 className="text-xs font-mono font-semibold uppercase tracking-widest text-[#B4BDB0] mb-4">
+                      Milestones
                     </h3>
                     <div className="mx-auto max-w-md">
                       {(path.nodes || []).map((node, idx) => {
@@ -438,7 +429,7 @@ export default function PathsPage() {
                               <div className="relative flex-shrink-0 z-10">
                                 {isDone && (
                                   <div
-                                    className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold bg-warm-teal text-warm-bg shadow-lg shadow-warm-teal/15"
+                                    className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold bg-[#98A869] text-[#161A14]"
                                   >
                                     ✓
                                   </div>
@@ -447,14 +438,14 @@ export default function PathsPage() {
                                   <button
                                     onClick={() => handleUnlock(path.id, node.id)}
                                     disabled={unlocking === node.id}
-                                    className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-warm-teal bg-warm-surface2 animate-pulse"
+                                    className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#5C728E] bg-[#282F24]"
                                     title="Unlock milestone"
                                   >
-                                    <span className="h-2 w-2 rounded-full bg-warm-teal" />
+                                    <span className="h-2 w-2 rounded-full bg-[#5C728E]" />
                                   </button>
                                 )}
                                 {isLocked && (
-                                  <div className="flex h-8 w-8 items-center justify-center rounded-full border border-warm-border bg-warm-surface2 text-xs text-warm-textMuted">
+                                  <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#2F372B] bg-[#282F24] text-xs text-[#848F7F]">
                                     <IconLock className="h-3.5 w-3.5" />
                                   </div>
                                 )}
@@ -463,20 +454,20 @@ export default function PathsPage() {
                               {/* Info */}
                               <div className="flex-1">
                                 <h4
-                                  className={`font-quick font-bold text-sm ${
-                                    isLocked ? "text-warm-textMuted" : "text-warm-text"
+                                  className={`font-sans font-semibold text-sm ${
+                                    isLocked ? "text-[#848F7F]" : "text-[#ECEFE8]"
                                   }`}
                                 >
                                   {node.label}
                                 </h4>
-                                <p className="text-xs font-quick text-warm-textMuted mt-0.5">{node.description}</p>
+                                <p className="text-xs font-sans text-[#B4BDB0] mt-0.5">{node.description}</p>
                               </div>
 
                               {/* XP value */}
                               <div className="text-right shrink-0">
                                 <span
-                                  className={`font-mono text-xs font-bold ${
-                                    isLocked ? "text-warm-textHint" : "text-warm-teal"
+                                  className={`font-mono text-xs font-semibold tabular-nums ${
+                                    isLocked ? "text-[#848F7F]" : "text-[#C8AE7D]"
                                   }`}
                                 >
                                   +{node.xp} XP
@@ -490,8 +481,7 @@ export default function PathsPage() {
                                 <div
                                   className="w-0.5 h-8 transition-colors duration-500"
                                   style={{
-                                    backgroundColor: isDone ? "var(--color-warm-teal)" : "var(--color-warm-border)",
-                                    boxShadow: isDone ? "0 0 8px var(--color-warm-teal)" : "none",
+                                    backgroundColor: isDone ? "#98A869" : "#2F372B",
                                   }}
                                 />
                               </div>
@@ -502,18 +492,18 @@ export default function PathsPage() {
                     </div>
                   </div>
 
-                  {/* AI Coach reflects (Roadmap insight block) */}
-                  <div className="mt-6 border-t border-warm-border/50 pt-5">
-                    <div className="bg-warm-surface2 border-l-4 border-warm-purple rounded-r-xl p-4 flex gap-3.5">
-                      <div className="shrink-0 flex h-7 w-7 items-center justify-center rounded-full bg-warm-purple/10 text-warm-purple">
+                  {/* AI Coach reflects */}
+                  <div className="mt-6 border-t border-[#2F372B] pt-5">
+                    <div className="bg-[#282F24] border-l-4 border-[#A794C8] rounded-r-xl p-4 flex gap-3.5">
+                      <div className="shrink-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#A794C8]/12 text-[#A794C8]">
                         <IconWand className="h-4 w-4" />
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[10px] font-quick font-bold uppercase tracking-widest text-warm-purple">
-                          AI Coach reflects:
+                        <p className="text-[10px] font-mono font-semibold uppercase tracking-widest text-[#A794C8]">
+                          Coach Note
                         </p>
-                        <p className="font-quick italic text-xs leading-relaxed text-warm-cream">
-                          &ldquo;This Mastery Path is a testament to your endurance. You are progressing well as a {currentRank}.&rdquo;
+                        <p className="font-reading text-xs leading-relaxed text-[#ECEFE8]">
+                          Progress on this path is steady. Current stage: {currentRank}.
                         </p>
                       </div>
                     </div>

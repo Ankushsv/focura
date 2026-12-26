@@ -47,11 +47,11 @@ interface DndTimelineProviderProps {
 function DragOverlayCard({ label, durationMinutes }: { label: string; durationMinutes: number }) {
   return (
     <div
-      className="rounded-xl border border-warm-purple/50 bg-warm-surface px-3 py-2 shadow-2xl pointer-events-none"
-      style={{ background: "rgba(167,139,250,0.15)", minWidth: "160px", opacity: 0.9 }}
+      className="rounded-xl border border-[#A794C8]/50 bg-[#282F24] px-3.5 py-2 shadow-2xl pointer-events-none ring-1 ring-[#A794C8]/30 backdrop-blur-md"
+      style={{ minWidth: "160px", opacity: 0.95 }}
     >
-      <p className="font-quick font-semibold text-xs text-warm-text truncate">{label}</p>
-      <p className="text-[10px] text-warm-textMuted font-space mt-0.5">⏱ {formatDuration(durationMinutes)}</p>
+      <p className="font-sans font-medium text-xs text-[#ECEFE8] truncate">{label}</p>
+      <p className="text-[10px] text-[#B4BDB0] font-mono tabular-nums mt-0.5">{formatDuration(durationMinutes)}</p>
     </div>
   );
 }
@@ -194,8 +194,8 @@ export default function DndTimelineProvider({
         const label = (conflict as any).task_title || conflict.life_label || "another block";
         const swap = await onConflictConfirm(label);
         if (!swap) return;
-        await onSwapBlocks(conflict.id, event.active.id as string);
-        return;
+        const newBlockEndTime = minutesToTime(dropMins + dur);
+        await onSwapBlocks(conflict.id, newBlockEndTime);
       }
 
       await onCreateBlock({
@@ -215,6 +215,20 @@ export default function DndTimelineProvider({
     // ── Drop: life chip from bank → timeline ────────────────────────
     } else if (data.type === "life") {
       const cat = data.category as LifeCategory;
+
+      const conflict = blocks.find(b => {
+        const bStart = timeToMinutes(b.start_time);
+        const bEnd = bStart + b.planned_duration_minutes;
+        return dropMins < bEnd && (dropMins + cat.defaultDurationMinutes) > bStart;
+      });
+
+      if (conflict && onConflictConfirm) {
+        const label = (conflict as any).task_title || conflict.life_label || "another block";
+        const swap = await onConflictConfirm(label);
+        if (!swap) return;
+        const newBlockEndTime = minutesToTime(dropMins + cat.defaultDurationMinutes);
+        await onSwapBlocks(conflict.id, newBlockEndTime);
+      }
 
       await onCreateBlock({
         date: toDateString(selectedDate),
