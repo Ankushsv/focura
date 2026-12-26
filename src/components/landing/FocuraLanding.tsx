@@ -20,7 +20,7 @@ import {
 
 const DOWNLOAD_URL =
   process.env.NEXT_PUBLIC_DOWNLOAD_URL ||
-  "https://github.com/Ankushsv/focura-main/releases/latest";
+  "https://github.com/Ankushsv/focura/releases/latest/download/focura.Setup.0.1.0.exe";
 
 const PRESETS = [
   { id: "warmup", label: "Warm up", minutes: 3, note: "Low-pressure entry. Never escalates to Challenge Mode." },
@@ -420,7 +420,7 @@ export default function FocuraLanding() {
                   </div>
 
                   <div className="space-y-2">
-                    <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="block">
+                    <a href={DOWNLOAD_URL} download="focura.Setup.0.1.0.exe" className="block">
                       <Button variant="primary" size="lg" className="w-full">
                         <IconDownload size={16} />
                         <span>Download focura Setup (.exe)</span>
@@ -428,7 +428,12 @@ export default function FocuraLanding() {
                     </a>
                     <p className="text-[11px] font-mono text-[#848F7F] text-center flex items-center justify-center gap-1.5">
                       <IconShieldCheck size={12} />
-                      Hosted via GitHub Releases · Windows 10/11
+                      Direct GitHub download · Windows 10/11 (unsigned indie build)
+                    </p>
+                    <p className="text-[11px] text-[#848F7F] text-center leading-relaxed">
+                      If Windows SmartScreen warns &ldquo;unrecognized app,&rdquo; choose{" "}
+                      <span className="text-[#B4BDB0]">More info → Run anyway</span>, or use the
+                      browser version above.
                     </p>
                   </div>
                 </Card>
