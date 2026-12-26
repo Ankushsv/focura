@@ -5,7 +5,10 @@ import {
   selectFairFightGhost,
   selectMicroRematch,
   shouldRecommendRest,
+  annotateSessionMoves,
 } from "../timer/youVsYou";
+import { saveLoadout, getSavedLoadout, clearLoadout } from "../timer/loadout";
+import { installMockWindowLocalStorage } from "./mockStorage";
 import type { FocusSession } from "../sessions";
 import type { GhostRunRecord } from "../timer/ghostRace";
 
@@ -155,5 +158,40 @@ describe("shouldRecommendRest (anti-tilt circuit breaker)", () => {
       recentEarlyBreaks: 1,
       reason: "wind_down",
     });
+  });
+});
+
+describe("annotateSessionMoves", () => {
+  it("labels Book Opening and Clean Run (!!) for spotless 10m+ sessions", () => {
+    const res = annotateSessionMoves(Array.from({ length: 12 }, () => 1));
+    expect(res.opening).toBe("Book Opening");
+    expect(res.highlight).toBe("Clean Run (!!)");
+    expect(res.dipCallout).toBeNull();
+  });
+
+  it("emits one soft dip callout and detects Steady Recovery", () => {
+    const res = annotateSessionMoves([1, 1, 1, 0.7, 0.9, 0.95, 1]);
+    expect(res.opening).toBe("Book Opening");
+    expect(res.highlight).toBe("Steady Recovery");
+    expect(res.dipCallout).toEqual({ minute: 4, label: "Early dip · min 4" });
+  });
+});
+
+describe("Hot-Drop Loadout persistence", () => {
+  it("saves, reads, and clears the last focus loadout", () => {
+    const mock = installMockWindowLocalStorage();
+    try {
+      expect(getSavedLoadout()).toBeNull();
+      saveLoadout({ taskId: "t-9", taskTitle: "Finish auth", minutes: 25, lastNote: "line 42" });
+      const loaded = getSavedLoadout();
+      expect(loaded?.taskId).toBe("t-9");
+      expect(loaded?.taskTitle).toBe("Finish auth");
+      expect(loaded?.minutes).toBe(25);
+      expect(loaded?.lastNote).toBe("line 42");
+      clearLoadout();
+      expect(getSavedLoadout()).toBeNull();
+    } finally {
+      mock.cleanup();
+    }
   });
 });

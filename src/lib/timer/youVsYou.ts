@@ -278,3 +278,42 @@ export function shouldRecommendRest(
 
   return { recommendRest: false, recentEarlyBreaks, reason: null };
 }
+
+// ── 6. Post-Match Move Annotator (Soft, Shame-Free Chess Telemetry) ──
+
+export interface MoveAnnotation {
+  opening: "Book Opening" | null;
+  highlight: "Clean Run (!!)" | "Steady Recovery" | null;
+  /** At most ONE soft-phrased dip callout (never scolding "Blunder") */
+  dipCallout: { minute: number; label: string } | null;
+}
+
+export function annotateSessionMoves(curve: number[]): MoveAnnotation {
+  if (!curve || curve.length === 0) {
+    return { opening: null, highlight: null, dipCallout: null };
+  }
+
+  const openingWindow = curve.slice(0, Math.min(3, curve.length));
+  const openingClean = openingWindow.length > 0 && openingWindow.every((v) => v >= 0.9);
+  const firstDip = findFirstDipMinute(curve);
+
+  if (firstDip === null) {
+    return {
+      opening: openingClean ? "Book Opening" : null,
+      highlight: curve.length >= 10 ? "Clean Run (!!)" : null,
+      dipCallout: null,
+    };
+  }
+
+  const afterDip = curve.slice(firstDip);
+  const recovered = afterDip.length >= 2 && afterDip.every((v) => v >= 0.85);
+
+  return {
+    opening: openingClean ? "Book Opening" : null,
+    highlight: recovered ? "Steady Recovery" : null,
+    dipCallout: {
+      minute: firstDip,
+      label: `Early dip · min ${firstDip}`,
+    },
+  };
+}

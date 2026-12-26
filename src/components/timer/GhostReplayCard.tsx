@@ -1,16 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import type { GhostComparisonResult } from "@/lib/timer/ghostRace";
-import { findFirstDipMinute } from "@/lib/timer/youVsYou";
+import { annotateSessionMoves } from "@/lib/timer/youVsYou";
 
 interface GhostReplayCardProps {
   result: GhostComparisonResult | null | undefined;
 }
 
 export default function GhostReplayCard({ result }: GhostReplayCardProps) {
+  const [dipDismissed, setDipDismissed] = useState(false);
+
   if (!result || result.mode === "off") return null;
 
-  const firstDip = findFirstDipMinute(result.yourCurve);
+  const annotation = annotateSessionMoves(result.yourCurve);
 
   return (
     <div className="bg-[#1F241C] border border-[#2F372B] rounded-[12px] p-4 text-left space-y-2.5">
@@ -73,12 +76,41 @@ export default function GhostReplayCard({ result }: GhostReplayCardProps) {
         </div>
       </div>
 
-      {/* Quiet single-sentence debrief */}
-      <p className="text-[11px] text-[#848F7F] font-sans pt-1 border-t border-[#2F372B]">
-        {firstDip === null
-          ? "Steady curve from start to finish — zero flow dips."
-          : `First dip at minute ${firstDip} — ${result.beatGhost ? "you stayed ahead of your mark." : "solid reps on the board."}`}
-      </p>
+      {/* Post-Match Move Annotator (calm, shame-free chess telemetry) */}
+      <div className="pt-2 border-t border-[#2F372B] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5 font-mono">
+          {annotation.opening && (
+            <span className="px-2 py-0.5 rounded bg-[#282F24] border border-[#3E4839] text-[#B4BDB0] text-[10px]">
+              {annotation.opening}
+            </span>
+          )}
+          {annotation.highlight && (
+            <span className="px-2 py-0.5 rounded bg-[rgba(152,168,105,0.12)] border border-[#98A869]/35 text-[#98A869] text-[10px]">
+              {annotation.highlight}
+            </span>
+          )}
+          {annotation.dipCallout && !dipDismissed && (
+            <span className="px-2 py-0.5 rounded bg-[rgba(200,174,125,0.10)] border border-[#C8AE7D]/30 text-[#C8AE7D] text-[10px]">
+              {annotation.dipCallout.label}
+            </span>
+          )}
+          {!annotation.dipCallout && (
+            <span className="text-[#848F7F] font-sans">
+              Steady curve from start to finish.
+            </span>
+          )}
+        </div>
+
+        {annotation.dipCallout && !dipDismissed && (
+          <button
+            type="button"
+            onClick={() => setDipDismissed(true)}
+            className="text-[10px] font-mono text-[#848F7F] hover:text-[#ECEFE8] transition-colors"
+          >
+            Away / Dismiss
+          </button>
+        )}
+      </div>
     </div>
   );
 }

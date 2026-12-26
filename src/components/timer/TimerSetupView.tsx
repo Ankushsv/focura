@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Task } from "@/lib/tasks/types";
 import type { GhostOpponentMode } from "@/lib/timer/ghostRace";
+import { getSavedLoadout, saveLoadout, type FocusLoadout } from "@/lib/timer/loadout";
 import { BUILT_IN_PRESETS, type CustomMix } from "@/lib/music/audioEngine";
 import BackgroundSelector from "@/components/timer/BackgroundSelector";
 import TimeRollerPicker from "@/components/timer/TimeRollerPicker";
@@ -117,7 +118,12 @@ export default function TimerSetupView({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showTaskList, setShowTaskList] = useState(false);
   const [showSoundscapeMenu, setShowSoundscapeMenu] = useState(false);
+  const [savedLoadout, setSavedLoadout] = useState<FocusLoadout | null>(null);
   const soundscapeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setSavedLoadout(getSavedLoadout());
+  }, []);
 
   useEffect(() => {
     if (!showSoundscapeMenu) return;
@@ -286,6 +292,30 @@ export default function TimerSetupView({
       </Card>
 
       {/* One-Tap Zero-Jargon Presets */}
+      {savedLoadout && (
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[#1F241C] border border-[#2F372B] text-xs">
+          <span className="text-[#848F7F] font-mono truncate">
+            Last loadout:{" "}
+            <span className="text-[#ECEFE8]">{savedLoadout.taskTitle}</span> ·{" "}
+            <span className="text-[#D6C7EB]">{savedLoadout.minutes}m</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (savedLoadout.taskId) setTaskId(savedLoadout.taskId);
+              setMinutes(savedLoadout.minutes);
+              setSetupTimingMode("blocks");
+              setCycleMode("single");
+              setIsCustomMode(![3, 25, 50].includes(savedLoadout.minutes));
+              onBegin();
+            }}
+            className="shrink-0 px-2.5 py-1 rounded-[6px] bg-[#2D3628] hover:bg-[#3E4839] border border-[#3E4839] text-[#D6C7EB] font-mono text-[11px] font-medium transition-colors"
+          >
+            Re-drop →
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-3 gap-3">
         {ONE_TAP_PRESETS.map((preset) => {
           const isSelected =
@@ -318,7 +348,15 @@ export default function TimerSetupView({
         <Button
           variant={timerMode === "challenge" ? "danger" : "primary"}
           size="lg"
-          onClick={onBegin}
+          onClick={() => {
+            const nextLoadout = saveLoadout({
+              taskId: taskId || null,
+              taskTitle: task?.title || "Free Focus",
+              minutes,
+            });
+            setSavedLoadout(nextLoadout);
+            onBegin();
+          }}
           className={`w-full py-3.5 text-[15px] ${
             timerMode === "challenge"
               ? "bg-[#D4846A] hover:bg-[#B45D43] text-[#161A14] border-transparent"

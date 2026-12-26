@@ -58,26 +58,62 @@ class SoundEngine {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.note(f, i * 0.15, 0.5, 0.14));
   }
 
-  /** Gentle 2-note meditation bowl chime for the 50% halfway mark. */
+  /** Subtractive air-pocket dip for the 50% halfway mark (soft, non-startling). */
   halfwayChime() {
-    this.note(528, 0, 0.6, 0.1);
-    this.note(660, 0.18, 0.7, 0.08);
+    const ctx = this.ensure();
+    if (!ctx) return;
+    // Brief warm low-pass triangle exhale instead of sharp sine bell
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(329.63, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(293.66, ctx.currentTime + 0.55);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(640, ctx.currentTime);
+    const peak = 0.055 * this.masterVolume;
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(peak, ctx.currentTime + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.75);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.8);
   }
 
   /** Soft 432Hz ambient pulse for the 5-minute landing horizon. */
   landingHorizonPulse() {
-    this.note(432, 0, 0.8, 0.08);
+    this.note(432, 0, 0.8, 0.06);
   }
 
-  /** Urgent pulsing alert for 30s remaining in Challenge Mode pause countdown. */
+  /** Calm two-step warning for 30s remaining in Challenge Mode pause countdown. */
   urgentWarning() {
-    this.note(880, 0, 0.1, 0.18);
-    this.note(740, 0.12, 0.15, 0.2);
+    this.note(523.25, 0, 0.16, 0.09);
+    this.note(440, 0.18, 0.22, 0.08);
   }
 
-  /** Minor descending collapse sting when Challenge Mode progress is wiped. */
+  /**
+   * Damped exhale latch when a Challenge block ends early.
+   * Replaces the harsh minor-descending sting to prevent RSD spikes.
+   */
   collapseSting() {
-    [440, 415.3, 370, 311.1].forEach((f, i) => this.note(f, i * 0.14, 0.45, 0.22));
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(246.94, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(174.61, ctx.currentTime + 0.65);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(480, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.65);
+    const peak = 0.08 * this.masterVolume;
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(peak, ctx.currentTime + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.75);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.8);
   }
 
   startAmbient(freq: number) {

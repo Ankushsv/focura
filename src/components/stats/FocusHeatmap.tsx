@@ -7,6 +7,7 @@ import {
   getSessionLocalDateKey,
 } from "@/lib/sessions";
 import { computeSameHourShadow } from "@/lib/timer/youVsYou";
+import BreakwaterHorizon from "@/components/stats/BreakwaterHorizon";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -479,6 +480,9 @@ export default function FocusHeatmap({ sessions, weeks }: FocusHeatmapProps) {
               </>
             )}
           </p>
+          <div className="mt-2">
+            <BreakwaterHorizon sessions={sessions} />
+          </div>
         </div>
 
         {/* View Mode Switcher Pills */}
