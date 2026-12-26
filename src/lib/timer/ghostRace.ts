@@ -1,3 +1,5 @@
+import { selectFairFightGhost } from "@/lib/timer/youVsYou";
+
 export type GhostOpponentMode = "pr" | "baseline" | "pure" | "off";
 
 export interface GhostRunRecord {
@@ -101,6 +103,24 @@ export function buildGhostTargetCurve(
 
   if (mode === "baseline") {
     const runs = getStoredGhostRuns().filter((r) => r.minuteCurve.length > 0);
+    // Prefer a real same-window 14-day trimmed-median opponent (Fair Fight Ghost)
+    const fairFight = selectFairFightGhost(runs, mins);
+    if (fairFight) {
+      const curve: number[] = [];
+      for (let i = 0; i < mins; i++) {
+        const idx = Math.min(
+          fairFight.run.minuteCurve.length - 1,
+          Math.floor((i / mins) * fairFight.run.minuteCurve.length)
+        );
+        curve.push(fairFight.run.minuteCurve[idx] ?? 0.88);
+      }
+      return {
+        curve,
+        targetScore: fairFight.targetScore,
+        label: `Fair Fight · ${fairFight.dateLabel} (${fairFight.targetScore}%)`,
+      };
+    }
+
     if (runs.length === 0) {
       return {
         curve: Array.from({ length: mins }, () => 0.88),

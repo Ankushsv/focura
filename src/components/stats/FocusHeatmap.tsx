@@ -6,6 +6,7 @@ import {
   getSessionAnchorTimestamp,
   getSessionLocalDateKey,
 } from "@/lib/sessions";
+import { computeSameHourShadow } from "@/lib/timer/youVsYou";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -63,6 +64,8 @@ export default function FocusHeatmap({ sessions, weeks }: FocusHeatmapProps) {
     t.setHours(0, 0, 0, 0);
     return t;
   }, []);
+
+  const sameHourShadow = useMemo(() => computeSameHourShadow(sessions), [sessions]);
 
   const todayKey = useMemo(() => {
     const d = new Date();
@@ -464,9 +467,17 @@ export default function FocusHeatmap({ sessions, weeks }: FocusHeatmapProps) {
               Multi-Month
             </span>
           </div>
-          <p className="text-xs text-[#848F7F] mt-1 flex items-center gap-2">
+          <p className="text-xs text-[#848F7F] mt-1 flex flex-wrap items-center gap-2">
             <span>Viewing:</span>
             <span className="text-[#98A869] font-mono font-medium">{viewTitle}</span>
+            {sameHourShadow && (
+              <>
+                <span className="text-[#3E4839]">·</span>
+                <span className="font-mono text-[11px] text-[#D6C7EB] bg-[#282F24] border border-[#2F372B] px-2 py-0.5 rounded-full">
+                  {sameHourShadow.summary}
+                </span>
+              </>
+            )}
           </p>
         </div>
 

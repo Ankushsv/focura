@@ -1,6 +1,7 @@
 "use client";
 
 import type { GhostComparisonResult } from "@/lib/timer/ghostRace";
+import { findFirstDipMinute } from "@/lib/timer/youVsYou";
 
 interface GhostReplayCardProps {
   result: GhostComparisonResult | null | undefined;
@@ -8,6 +9,8 @@ interface GhostReplayCardProps {
 
 export default function GhostReplayCard({ result }: GhostReplayCardProps) {
   if (!result || result.mode === "off") return null;
+
+  const firstDip = findFirstDipMinute(result.yourCurve);
 
   return (
     <div className="bg-[#1F241C] border border-[#2F372B] rounded-[12px] p-4 text-left space-y-2.5">
@@ -69,6 +72,13 @@ export default function GhostReplayCard({ result }: GhostReplayCardProps) {
           </span>
         </div>
       </div>
+
+      {/* Quiet single-sentence debrief */}
+      <p className="text-[11px] text-[#848F7F] font-sans pt-1 border-t border-[#2F372B]">
+        {firstDip === null
+          ? "Steady curve from start to finish — zero flow dips."
+          : `First dip at minute ${firstDip} — ${result.beatGhost ? "you stayed ahead of your mark." : "solid reps on the board."}`}
+      </p>
     </div>
   );
 }
