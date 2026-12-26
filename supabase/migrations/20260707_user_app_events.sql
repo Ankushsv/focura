@@ -19,7 +19,9 @@ ALTER TABLE user_app_events ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users see own events"
   ON user_app_events FOR ALL
-  USING (auth.uid() = user_id);
+  TO authenticated
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 -- Index for fast daily event lookups
 CREATE INDEX IF NOT EXISTS idx_user_app_events_user_date

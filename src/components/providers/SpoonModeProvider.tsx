@@ -33,6 +33,16 @@ export function SpoonModeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.dataset.spoonMode = spoonMode;
+    return () => {
+      if (document.documentElement.dataset.spoonMode === spoonMode) {
+        delete document.documentElement.dataset.spoonMode;
+      }
+    };
+  }, [spoonMode]);
+
   const setSpoonMode = useCallback((mode: SpoonMode) => {
     setSpoonModeState(mode);
     if (typeof window !== "undefined") {

@@ -40,8 +40,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${sora.variable} ${inter.variable} ${atkinson.variable} ${ibmPlexMono.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=localStorage.getItem('focura.spoon_mode');if(m==='gentle'||m==='flow'){document.documentElement.dataset.spoonMode=m;}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="font-sans antialiased selection:bg-[#A794C8]/25 selection:text-[#ECEFE8]">
         {children}
       </body>

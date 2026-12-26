@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import { XpProvider, useXp } from "@/components/providers/XpProvider";
 import { PetProvider } from "@/components/providers/PetProvider";
 import Mascot from "@/components/pet/Mascot";
@@ -513,6 +514,15 @@ function DesktopSidebar({
   );
 }
 
+function MotionGate({ children }: { children: React.ReactNode }) {
+  const { isGentleMode } = useSpoonMode();
+  return (
+    <MotionConfig reducedMotion={isGentleMode ? "always" : "user"}>
+      {children}
+    </MotionConfig>
+  );
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -717,6 +727,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <XpProvider>
       <PetProvider>
         <SpoonModeProvider>
+          <MotionGate>
           <TimerProvider>
           <div className={`h-screen w-screen bg-[#161A14] text-[#ECEFE8] select-none flex flex-col overflow-hidden relative ${
             equippedTheme === "r3" ? "theme-emerald" : equippedTheme === "r7" ? "theme-sunset" : ""
@@ -774,6 +785,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             />
           )}
         </TimerProvider>
+        </MotionGate>
       </SpoonModeProvider>
     </PetProvider>
   </XpProvider>

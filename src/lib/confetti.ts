@@ -15,6 +15,7 @@ type Particle = {
 export function fireConfetti(count = 90) {
   if (typeof window === "undefined") return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (document.documentElement.dataset.spoonMode === "gentle") return;
 
   const canvas = document.createElement("canvas");
   canvas.width = window.innerWidth;

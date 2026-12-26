@@ -80,7 +80,7 @@ export default function AbsenceReturnModal() {
   };
 
   return (
-    <Modal open={isVisible} className="relative overflow-hidden z-[125]">
+    <Modal open={isVisible} zIndexClass="z-[125]" className="overflow-hidden">
       {/* Top Header */}
       <div className="flex items-center gap-3 pb-3 border-b border-[#2F372B]">
         <div className="w-10 h-10 rounded-xl bg-[#A794C8]/12 border border-[#A794C8]/30 flex items-center justify-center text-[#A794C8]">

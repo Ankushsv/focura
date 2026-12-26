@@ -1046,21 +1046,54 @@ h1, h2, h3 {
 }
 
 /* ============================================================
-   REDUCED MOTION
+   UNIFIED REDUCED MOTION & GENTLE MODE KILL-SWITCH
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
-  .xp-orb, .pet-bounce, .vessel-ring, .wave, .pet-dance, .pet-bounce-loop,
-  .float-slow, .slide-down, .load-bar, .vessel-pop, .fade-in, .card-glow,
-  .wave-bar, .node-burst, .progress-shimmer, .pixel-mount, .check-pop,
-  .gradient-sweep, .neon-border, .hero-card, .scroll-bounce,
-  .boss-pulse, .vinyl-spin, .eq-bar, .music-glow, .arena-pulse,
-  .shield-glow, .coin-spin, .neural-pulse, .note-in, .stat-count-in,
-  .dash-in, .hero-shimmer-line {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  .fade-in { opacity: 1; }
+  .drifting-fog::before, .drifting-fog::after, .ambient-particle,
+  .morphing-blob-1, .morphing-blob-2, .morphing-blob-3,
+  .orb-pulse-anim, .realm-ring, .summit-burst, .scroll-guide,
+  .pet-aura, .orbit-item, .spark-ring-el, .animate-spin-slow,
+  .now-laser-line, .now-pulse-ring, .timeline-ghost,
+  .quest-shimmer-active::after, .animate-astrolabe-spin-slow,
+  .animate-astrolabe-spin-reverse, .animate-ambient-orb-slow,
+  .animate-ambient-orb-fast, .animate-marquee-left, .animate-marquee-right,
+  .coach-cursor::after, .typing-cursor::after, .module-orb::before,
+  .treasure-shine::after, .pet-float-anim, .animate-painting-drift,
+  .time-pausing-card {
+    animation: none !important;
+  }
+  .fade-in, .animate-card-rise { opacity: 1 !important; }
   .gradient-sweep { -webkit-text-fill-color: #c4b5fd; }
+}
+
+html[data-spoon-mode="gentle"] *,
+html[data-spoon-mode="gentle"] *::before,
+html[data-spoon-mode="gentle"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-spoon-mode="gentle"] .drifting-fog::before,
+html[data-spoon-mode="gentle"] .drifting-fog::after,
+html[data-spoon-mode="gentle"] .pet-float-anim,
+html[data-spoon-mode="gentle"] .animate-painting-drift,
+html[data-spoon-mode="gentle"] .now-pulse-ring,
+html[data-spoon-mode="gentle"] .now-laser-line,
+html[data-spoon-mode="gentle"] .time-pausing-card {
+  animation: none !important;
+}
+
+html[data-spoon-mode="gentle"] .fade-in,
+html[data-spoon-mode="gentle"] .animate-card-rise {
+  opacity: 1 !important;
 }
 
 /* ============================================================
@@ -1501,11 +1534,6 @@ h1, h2, h3 {
 .pet-float-anim {
   animation: pet-float 3s ease-in-out infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .pet-float-anim {
-    animation: none !important;
-  }
-}
 
 /* ── Premium Cinematic Overlays ── */
 .bg-film-grain {
@@ -1743,8 +1771,7 @@ h1, h2, h3 {
    INTERACTIVE BUTTON INTERACTIONS & PREMIUM GLOWS
    ============================================================ */
 
-/* Global button interactivity upgrade */
-button, 
+/* Global button interactivity upgrade (excludes bare `button` so Tailwind utilities win) */
 .btn-interactive,
 a.rounded-full[href^="/app"],
 nav a[href^="/app"] {
@@ -1864,12 +1891,6 @@ nav a[href^="/app"] {
 
 .time-pausing-card:hover {
   border-color: var(--border-default);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-painting-drift { animation: none; }
-  .animate-card-rise { animation: none; opacity: 1; }
-  .time-pausing-card { animation: none; }
 }
 
 

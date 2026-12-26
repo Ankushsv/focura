@@ -15,6 +15,7 @@ import {
 } from "@tabler/icons-react";
 
 interface BreakRunwayOverlayProps {
+  open?: boolean;
   breakRemaining: number;
   taskTitle?: string;
   onGlideBack: () => void;
@@ -23,6 +24,7 @@ interface BreakRunwayOverlayProps {
 }
 
 export default function BreakRunwayOverlay({
+  open = true,
   breakRemaining,
   taskTitle,
   onGlideBack,
@@ -33,15 +35,16 @@ export default function BreakRunwayOverlay({
   const isBreakFinished = breakRemaining <= 0;
 
   useEffect(() => {
+    if (!open) return;
     // Chime once when entering 60s mark
     if (breakRemaining === 60) {
       bus.emit("pet:react", {
         message: "Final 60 seconds of break. Hydrate, stretch, and get ready to glide back in.",
       });
     }
-  }, [breakRemaining]);
+  }, [open, breakRemaining]);
 
-  if (!isFinalRunway && !isBreakFinished) return null;
+  const isVisible = open && (isFinalRunway || isBreakFinished);
 
   const handleGlide = () => {
     fireConfetti();
@@ -55,7 +58,7 @@ export default function BreakRunwayOverlay({
   };
 
   return (
-    <Modal open={true} className="relative overflow-hidden text-center space-y-4">
+    <Modal open={isVisible} className="overflow-hidden text-center space-y-4">
       {/* Top accent line */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-[#98A869]" />
 

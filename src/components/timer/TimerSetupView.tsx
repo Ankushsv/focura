@@ -131,7 +131,7 @@ export default function TimerSetupView({
   };
 
   return (
-    <div className="flex-1 max-w-2xl mx-auto w-full flex flex-col justify-center py-4 space-y-5">
+    <div className="flex-1 max-w-2xl mx-auto w-full flex flex-col justify-start pt-4 pb-6 space-y-5">
       {/* Minimal Header */}
       <div className="flex items-center justify-between gap-3 border-b border-[#2F372B] pb-3">
         <div className="flex items-center gap-2.5">
@@ -166,7 +166,7 @@ export default function TimerSetupView({
       </div>
 
       {/* Spotlight Task Slot */}
-      <Card className="p-4 sm:p-5 space-y-3 bg-[#1F241C]/90 backdrop-blur-md">
+      <Card className="p-4 sm:p-5 space-y-3 bg-[#1F241C]">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#848F7F] flex items-center gap-1.5">
             <IconTarget size={14} className="text-[#A794C8]" /> Current Focus

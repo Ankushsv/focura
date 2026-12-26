@@ -929,7 +929,7 @@ function TimerInner() {
           {/* ── STRICT DISCIPLINE COOLDOWN MODAL (Anti-Impulse Reflection Barrier) ── */}
           <Modal
             open={showStopConfirm}
-            className="space-y-4 animate-scale-in text-center"
+            className="space-y-4 text-center"
           >
             <div className="w-12 h-12 rounded-full bg-[rgba(167,148,200,0.12)] border border-[#A794C8]/30 text-[#A794C8] flex items-center justify-center mx-auto text-xl font-bold tabular-nums">
               {cooldown > 0 ? cooldown : <IconShieldLock size={22} />}
@@ -1173,15 +1173,14 @@ function TimerInner() {
       <ChallengePauseModal />
 
       {/* ── 🧘 BREAK RE-ENTRY RUNWAY OVERLAY ── */}
-      {isBreakMode && (
-        <BreakRunwayOverlay
-          breakRemaining={breakDuration - breakElapsed}
-          taskTitle={task?.title}
-          onGlideBack={glideBackToFocus}
-          onExtendBreak={extendBreak}
-          onLaunchRescue={() => setShowRescueModal(true)}
-        />
-      )}
+      <BreakRunwayOverlay
+        open={isBreakMode}
+        breakRemaining={breakDuration - breakElapsed}
+        taskTitle={task?.title}
+        onGlideBack={glideBackToFocus}
+        onExtendBreak={extendBreak}
+        onLaunchRescue={() => setShowRescueModal(true)}
+      />
     </div>
   );
 }

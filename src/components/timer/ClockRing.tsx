@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 
 const fmt = (s: number) => {
   const m = Math.floor(s / 60);
@@ -46,6 +46,7 @@ export default function ClockRing({
   ghostDeltaSec = 0,
   flowCombo = 1,
 }: ClockRingProps) {
+  const gradId = useId();
   const strokeWidth = size >= 360 ? 10 : size >= 300 ? 8 : 7;
   const radius = size / 2 - strokeWidth * 2;
   const circumference = 2 * Math.PI * radius;
@@ -79,11 +80,24 @@ export default function ClockRing({
       />
 
       {/* SVG Progress Ring + Inner Ghost Arc */}
-      <svg width={size} height={size} className="absolute inset-0 -rotate-90 pointer-events-none">
+      <svg
+        width={size}
+        height={size}
+        className="absolute inset-0 -rotate-90 pointer-events-none"
+        style={{ isolation: "isolate" }}
+      >
         <defs>
-          <linearGradient id="clock-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={activeColor} />
-            <stop offset="100%" stopColor={isBreakMode ? "#98A869" : "#D6C7EB"} />
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+            <stop
+              offset="0%"
+              stopColor={activeColor}
+              style={{ transition: "stop-color 350ms ease-out" }}
+            />
+            <stop
+              offset="100%"
+              stopColor={isBreakMode ? "#98A869" : "#D6C7EB"}
+              style={{ transition: "stop-color 350ms ease-out" }}
+            />
           </linearGradient>
         </defs>
 
@@ -97,18 +111,22 @@ export default function ClockRing({
           strokeWidth={strokeWidth}
         />
 
-        {/* Active progress indicator */}
+        {/* Active progress indicator: transition stroke-dashoffset ONLY while running */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="url(#clock-grad)"
+          stroke={`url(#${gradId})`}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
-          className="transition-all duration-1000 ease-linear"
+          className={
+            running
+              ? "transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
+              : ""
+          }
         />
 
         {/* Inner Ghost Race Pace Arc */}
@@ -132,7 +150,11 @@ export default function ClockRing({
               strokeLinecap="round"
               strokeDasharray={ghostCircumference}
               strokeDashoffset={ghostDashoffset}
-              className="transition-all duration-1000 ease-linear"
+              className={
+                running
+                  ? "transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
+                  : ""
+              }
             />
           </>
         )}
