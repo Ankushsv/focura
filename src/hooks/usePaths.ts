@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getClientAiHeaders } from "@/lib/ai/provider";
 import {
   type MasteryPath,
   type PathNode,
@@ -148,6 +149,7 @@ export function usePaths() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            ...getClientAiHeaders(),
           },
           body: JSON.stringify({
             title: input.title,

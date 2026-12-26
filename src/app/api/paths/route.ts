@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
+import { resolveAiConfig } from "@/lib/ai/provider";
 
 // UUID generator matching the lib
 function uid() {
@@ -10,11 +11,11 @@ export async function POST(req: Request) {
   try {
     const { title, goal, category } = await req.json();
 
-    const apiKey = process.env.CEREBRAS_API_KEY;
-    if (!apiKey) {
+    const ai = resolveAiConfig(req);
+    if (!ai) {
       return NextResponse.json(
-        { error: "Cerebras API key not found in server environment." },
-        { status: 500 }
+        { error: "No AI API key configured. Add your own free Groq or Cerebras key in Settings → AI Key (BYOK)." },
+        { status: 400 }
       );
     }
 
@@ -43,14 +44,14 @@ Response Format:
 
 Do not include any chat wrapper, markdown block markers, explanation, or notes. Output ONLY the JSON array.`;
 
-    const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
+    const response = await fetch(ai.endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${ai.apiKey}`,
       },
       body: JSON.stringify({
-        model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
+        model: ai.model,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Generate a 6-step roadmap for: "${title}"` },
@@ -61,7 +62,7 @@ Do not include any chat wrapper, markdown block markers, explanation, or notes. 
     });
 
     if (!response.ok) {
-      throw new Error(`Cerebras API status: ${response.statusText}`);
+      throw new Error(`${ai.provider} API status: ${response.statusText}`);
     }
 
     const data = await response.json();

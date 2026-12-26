@@ -6,6 +6,7 @@ import { useXp } from "@/components/providers/XpProvider";
 import { usePet } from "@/components/providers/PetProvider";
 import { createClient } from "@/lib/supabase/client";
 import { bus } from "@/lib/events";
+import { AI_KEY_STORAGE, AI_MODEL_STORAGE } from "@/lib/ai/provider";
 
 const AVATAR_OPTIONS = ["🧗", "🦊", "🚀", "🧙‍♂️", "🎯", "🧠", "🎨", "⚡", "👾", "☕", "🦄", "🍀"];
 
@@ -54,6 +55,27 @@ export default function SettingsPage() {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("focura.labs_enabled") === "1";
   });
+  const [byokKey, setByokKey] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return localStorage.getItem(AI_KEY_STORAGE) || "";
+  });
+  const [byokModel, setByokModel] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return localStorage.getItem(AI_MODEL_STORAGE) || "";
+  });
+  const [byokSaved, setByokSaved] = useState(false);
+
+  const handleSaveByok = () => {
+    if (typeof window === "undefined") return;
+    const k = byokKey.trim();
+    const m = byokModel.trim();
+    if (k) localStorage.setItem(AI_KEY_STORAGE, k);
+    else localStorage.removeItem(AI_KEY_STORAGE);
+    if (m) localStorage.setItem(AI_MODEL_STORAGE, m);
+    else localStorage.removeItem(AI_MODEL_STORAGE);
+    setByokSaved(true);
+    setTimeout(() => setByokSaved(false), 2000);
+  };
 
   const handleToggleLabs = () => {
     setLabsEnabled((prev) => {
@@ -897,6 +919,59 @@ export default function SettingsPage() {
                 >
                   +50,000 XP
                 </button>
+              </div>
+            </div>
+
+            {/* BYOK AI API Key (Stored locally only) */}
+            <div className="bg-[#1F241C] rounded-[12px] border border-[#2F372B] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#98A869]">
+                  AI Key (Bring Your Own)
+                </h4>
+                <span className="text-[10px] font-mono text-[#848F7F]">Local only</span>
+              </div>
+              <p className="text-xs text-[#B4BDB0] leading-relaxed">
+                Paste your own free Groq (`gsk_...`) or Cerebras (`csk-...`) API key. Stored only
+                on this device so desktop/mobile builds never share a bundled key.
+              </p>
+              <input
+                type="password"
+                value={byokKey}
+                onChange={(e) => setByokKey(e.target.value)}
+                placeholder="gsk_... or csk-..."
+                className="w-full rounded-[8px] bg-[#282F24] border border-[#3E4839] px-3 py-2 text-xs font-mono text-[#ECEFE8] placeholder:text-[#848F7F] focus:outline-none focus:border-[#A794C8]"
+              />
+              <input
+                type="text"
+                value={byokModel}
+                onChange={(e) => setByokModel(e.target.value)}
+                placeholder="Optional model (default: qwen/qwen3.8-27b)"
+                className="w-full rounded-[8px] bg-[#282F24] border border-[#3E4839] px-3 py-2 text-xs font-mono text-[#ECEFE8] placeholder:text-[#848F7F] focus:outline-none focus:border-[#A794C8]"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveByok}
+                  className="px-3 py-1.5 rounded-[8px] bg-[#A794C8] hover:bg-[#B8A6D9] text-[#161A14] text-xs font-semibold transition-colors"
+                >
+                  {byokSaved ? "Saved locally" : "Save AI Key"}
+                </button>
+                {byokKey && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setByokKey("");
+                      setByokModel("");
+                      if (typeof window !== "undefined") {
+                        localStorage.removeItem(AI_KEY_STORAGE);
+                        localStorage.removeItem(AI_MODEL_STORAGE);
+                      }
+                    }}
+                    className="text-[11px] font-mono text-[#848F7F] hover:text-[#D4846A] transition-colors"
+                  >
+                    Clear key
+                  </button>
+                )}
               </div>
             </div>
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getClientAiHeaders } from "@/lib/ai/provider";
 import { useTasks } from "@/hooks/useTasks";
 import type { Task } from "@/lib/tasks/types";
 import type { FocusSession } from "@/lib/sessions";
@@ -260,6 +261,7 @@ export default function FloatingAICoach() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...getClientAiHeaders(),
         },
         body: JSON.stringify({
           messages: updatedMessages,

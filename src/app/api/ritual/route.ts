@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
+import { resolveAiConfig } from "@/lib/ai/provider";
 
 export async function POST(req: Request) {
   try {
     const { avoidingTask } = await req.json();
 
-    const apiKey = process.env.CEREBRAS_API_KEY;
-    if (!apiKey) {
+    const ai = resolveAiConfig(req);
+    if (!ai) {
       return NextResponse.json(
-        { error: "Cerebras API key not found in server environment." },
-        { status: 500 }
+        { error: "No AI API key configured. Add your own free Groq or Cerebras key in Settings → AI Key (BYOK)." },
+        { status: 400 }
       );
     }
 
@@ -52,14 +53,14 @@ Return ONLY a JSON object, no markdown, no code fences:
 Maximum 3 steps. Minimum 1.
 The opening_line should acknowledge the specific task, not be generic.`;
 
-    const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
+    const response = await fetch(ai.endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${ai.apiKey}`,
       },
       body: JSON.stringify({
-        model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
+        model: ai.model,
         messages: [
           { role: "system", content: systemPrompt },
           {
@@ -74,9 +75,9 @@ The opening_line should acknowledge the specific task, not be generic.`;
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Cerebras API Error:", errorText);
+      console.error(`${ai.provider} API Error:`, errorText);
       return NextResponse.json(
-        { error: `Cerebras API error: ${response.statusText}` },
+        { error: `${ai.provider} API error: ${response.statusText}` },
         { status: response.status }
       );
     }

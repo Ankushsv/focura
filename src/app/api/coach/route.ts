@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
+import { resolveAiConfig } from "@/lib/ai/provider";
 
 export async function POST(req: Request) {
   try {
     const { messages, sessions, tasks } = await req.json();
 
-    const apiKey = process.env.CEREBRAS_API_KEY;
-    if (!apiKey) {
+    const ai = resolveAiConfig(req);
+    if (!ai) {
       return NextResponse.json(
-        { error: "Cerebras API key not found in server environment." },
-        { status: 500 }
+        { error: "No AI API key configured. Add your own free Groq or Cerebras key in Settings → AI Key (BYOK)." },
+        { status: 400 }
       );
     }
 
@@ -52,15 +53,15 @@ Format your response in GitHub-style Markdown. Keep responses relatively short s
       })),
     ];
 
-    // 4. Send request to Cerebras Systems API
-    const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
+    // 4. Send request to resolved AI provider (BYOK or server fallback)
+    const response = await fetch(ai.endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${ai.apiKey}`,
       },
       body: JSON.stringify({
-        model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
+        model: ai.model,
         messages: formattedMessages,
         temperature: 0.7,
         max_tokens: 2000,
@@ -69,9 +70,9 @@ Format your response in GitHub-style Markdown. Keep responses relatively short s
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Cerebras API Error response:", errorText);
+      console.error(`${ai.provider} API Error response:`, errorText);
       return NextResponse.json(
-        { error: `Cerebras API error: ${response.statusText}` },
+        { error: `${ai.provider} API error: ${response.statusText}` },
         { status: response.status }
       );
     }

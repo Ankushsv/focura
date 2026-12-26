@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveAiConfig } from "@/lib/ai/provider";
 
 export async function POST(req: Request) {
   try {
@@ -11,10 +12,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const apiKey = process.env.CEREBRAS_API_KEY || process.env.OPENAI_API_KEY;
+    const ai = resolveAiConfig(req);
 
-    // If an API key is available, attempt remote LLM decomposition
-    if (apiKey) {
+    // If an AI key is available (BYOK or server env), attempt remote LLM decomposition
+    if (ai) {
       try {
         if (type === "breakdown") {
           let stepCount = 5;
@@ -43,14 +44,14 @@ Response Format:
 ]
 Output ONLY raw JSON. No chat wrapper, markdown quotes, or notes.`;
 
-          const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
+          const response = await fetch(ai.endpoint, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${apiKey}`,
+              Authorization: `Bearer ${ai.apiKey}`,
             },
             body: JSON.stringify({
-              model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
+              model: ai.model,
               messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: `Break down the task: "${title}"` },
@@ -81,14 +82,14 @@ Generate exactly ONE actionable 90-second micro-step to shatter initiation freez
 The step must be mechanical and ridiculously easy (e.g., "Just open the document and type your name").
 Limit response to one punchy sentence (max 20 words). Output ONLY the sentence.`;
 
-          const response = await fetch("https://api.cerebras.ai/v1/chat/completions", {
+          const response = await fetch(ai.endpoint, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${apiKey}`,
+              Authorization: `Bearer ${ai.apiKey}`,
             },
             body: JSON.stringify({
-              model: process.env.CEREBRAS_MODEL || "qwen-3.8-27b",
+              model: ai.model,
               messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: `I'm frozen on: "${title}"` },

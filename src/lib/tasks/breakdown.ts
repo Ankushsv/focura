@@ -1,4 +1,5 @@
 import { uid, type Subtask } from "./types";
+import { getClientAiHeaders } from "@/lib/ai/provider";
 
 export type Granularity = "nano" | "flow" | "deep";
 
@@ -233,7 +234,7 @@ export async function generateBreakdown(
   try {
     const response = await fetch("/api/tasks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getClientAiHeaders() },
       body: JSON.stringify({ type: "breakdown", title, granularity }),
     });
 
@@ -275,7 +276,7 @@ export async function generateMicroStep(title: string): Promise<string> {
   try {
     const response = await fetch("/api/tasks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getClientAiHeaders() },
       body: JSON.stringify({ type: "rescue", title }),
     });
 

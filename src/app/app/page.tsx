@@ -15,8 +15,6 @@ import { dedupeSessions, getLocalDateKey, getSessionLocalDateKey } from "@/lib/s
 import type { Task, Energy } from "@/lib/tasks/types";
 import { CATEGORY_ICONS } from "@/lib/paths/types";
 import DayVessel from "@/components/dashboard/DayVessel";
-import RitualOverlay from "@/components/ritual/RitualOverlay";
-import { useStuckDetection } from "@/hooks/useStuckDetection";
 import { logUserEvent } from "@/lib/userEvents";
 import { useTimer } from "@/components/providers/TimerProvider";
 import Mascot from "@/components/pet/Mascot";
@@ -89,10 +87,7 @@ function DashboardInner() {
   const pct = Math.round((progress.current / progress.required) * 100);
   const timerContext = useTimer();
 
-  // ── Ritual State ──
-  const [showRitual, setShowRitual] = useState(false);
-  const [ritualTask, setRitualTask] = useState<string | undefined>(undefined);
-  const { shouldTrigger: stuckTrigger } = useStuckDetection();
+  // ── Ritual auto-trigger removed so returning after being offline never interrupts flow ──
 
   // States
   const [user, setUser] = useState<any>(null);
@@ -109,25 +104,10 @@ function DashboardInner() {
   const [petPopoverOpen, setPetPopoverOpen] = useState(false);
   const [quote] = useState(() => QUOTES[Math.floor(Math.random() * QUOTES.length)]);
 
-  // ── Log app_opened + check URL params for ritual trigger ──
+  // ── Log app_opened ──
   useEffect(() => {
     logUserEvent("app_opened");
-
-    // Check if redirected here with ?ritual=true
-    const ritualParam = searchParams.get("ritual");
-    const taskParam = searchParams.get("task");
-    if (ritualParam === "true") {
-      setRitualTask(taskParam || undefined);
-      setShowRitual(true);
-    }
-  }, [searchParams]);
-
-  // ── Stuck detection auto-trigger ──
-  useEffect(() => {
-    if (stuckTrigger && !showRitual) {
-      setShowRitual(true);
-    }
-  }, [stuckTrigger, showRitual]);
+  }, []);
 
   // Load Date
   const currentDate = useMemo(() => {
@@ -587,17 +567,7 @@ function DashboardInner() {
 
   return (
     <>
-    {/* ── Ritual Overlay ── */}
-    <AnimatePresence>
-      {showRitual && (
-        <RitualOverlay
-          initialTask={ritualTask}
-          onClose={() => { setShowRitual(false); setRitualTask(undefined); }}
-        />
-      )}
-    </AnimatePresence>
-
-    <div className={`mx-auto max-w-[1400px] w-full space-y-6 animate-fade-in transition-opacity duration-500 ${showRitual ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
+    <div className="mx-auto max-w-[1400px] w-full space-y-6 animate-fade-in">
 
       {/* ── Morning Briefing Modal ── */}
       <MorningBriefingModal

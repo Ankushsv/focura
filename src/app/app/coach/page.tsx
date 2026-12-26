@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import type { Task } from "@/lib/tasks/types";
 import type { FocusSession } from "@/lib/sessions";
 import { createClient } from "@/lib/supabase/client";
+import { getClientAiHeaders } from "@/lib/ai/provider";
 import { useTasks } from "@/hooks/useTasks";
 import { 
   IconSparkles, 
@@ -354,6 +355,7 @@ export default function CoachPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...getClientAiHeaders(),
         },
         body: JSON.stringify({
           messages: updatedMessages,
