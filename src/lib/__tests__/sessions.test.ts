@@ -5,6 +5,9 @@ import {
   getLocalDateKey,
   formatDurationHrMin,
   dedupeSessions,
+  MIN_LOGGED_SESSION_MINUTES,
+  isSessionLongEnoughToLog,
+  logSession,
   type FocusSession,
 } from "../sessions";
 
@@ -139,5 +142,36 @@ describe("dedupeSessions", () => {
     const a = makeSession({ id: "s1", taskTitle: "Task A", endedAt: baseTime });
     const b = makeSession({ id: "s2", taskTitle: "Task B", endedAt: baseTime });
     expect(dedupeSessions([a, b])).toHaveLength(2);
+  });
+});
+
+describe("minimum session duration threshold", () => {
+  it("exports a 5-minute minimum threshold", () => {
+    expect(MIN_LOGGED_SESSION_MINUTES).toBe(5);
+  });
+
+  it("rejects sessions under 5 minutes", () => {
+    expect(isSessionLongEnoughToLog({ actualMinutes: 0 })).toBe(false);
+    expect(isSessionLongEnoughToLog({ actualMinutes: 1 })).toBe(false);
+    expect(isSessionLongEnoughToLog({ actualMinutes: 4 })).toBe(false);
+    expect(isSessionLongEnoughToLog({ actualMinutes: 4.9 })).toBe(false);
+  });
+
+  it("accepts sessions at or above 5 minutes (including lostMinutes for cancelled sessions)", () => {
+    expect(isSessionLongEnoughToLog({ actualMinutes: 5 })).toBe(true);
+    expect(isSessionLongEnoughToLog({ actualMinutes: 25 })).toBe(true);
+    expect(isSessionLongEnoughToLog({ actualMinutes: 0, lostMinutes: 5 })).toBe(true);
+  });
+
+  it("skips persisting sessions shorter than 5 minutes in logSession()", async () => {
+    const stored = await logSession({
+      taskId: null,
+      taskTitle: "Accidental click",
+      plannedMinutes: 25,
+      actualMinutes: 2,
+      endedAt: Date.now(),
+      status: "aborted",
+    });
+    expect(stored).toBe(false);
   });
 });

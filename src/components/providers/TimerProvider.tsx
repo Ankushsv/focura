@@ -23,7 +23,7 @@ import {
 } from "@/lib/timer/ghostRace";
 import { sound } from "@/lib/timer/sound";
 import { audioEngine, BUILT_IN_PRESETS } from "@/lib/music/audioEngine";
-import { logSession } from "@/lib/sessions";
+import { logSession, MIN_LOGGED_SESSION_MINUTES } from "@/lib/sessions";
 import { useTasks } from "@/hooks/useTasks";
 import { useXp } from "@/components/providers/XpProvider";
 import { usePet } from "@/components/providers/PetProvider";
@@ -339,28 +339,30 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const collapseChallengeSession = useCallback(async () => {
     sound.collapseSting();
     const survivedMins = Math.max(0, Math.floor(elapsedRef.current / 60));
+    const meetsMinDuration = survivedMins >= MIN_LOGGED_SESSION_MINUTES;
     bus.emit("pet:react", {
-      message:
-        survivedMins > 0
-          ? `Challenge bonus forfeited. Banked ${survivedMins}m as partial focus.`
-          : "Challenge block ended early. Ready whenever you want a fresh start.",
+      message: meetsMinDuration
+        ? `Challenge bonus forfeited. Banked ${survivedMins}m as partial focus.`
+        : `Challenge block ended under ${MIN_LOGGED_SESSION_MINUTES}m — discarded (not saved).`,
     });
 
     if (!sessionLoggedRef.current) {
       sessionLoggedRef.current = true;
-      const startedAt = sessionStartTimeRef.current || Date.now() - elapsedRef.current * 1000;
-      void logSession({
-        taskId,
-        taskTitle,
-        plannedMinutes: minutes,
-        // Honest partial banking: preserve survived minutes as isolated partialMinutes
-        actualMinutes: survivedMins,
-        startedAt,
-        endedAt: Date.now(),
-        status: "cancelled",
-        lostMinutes: survivedMins,
-      });
-      bus.emit("timer:session-complete", { minutes: survivedMins });
+      if (meetsMinDuration) {
+        const startedAt = sessionStartTimeRef.current || Date.now() - elapsedRef.current * 1000;
+        void logSession({
+          taskId,
+          taskTitle,
+          plannedMinutes: minutes,
+          // Honest partial banking: preserve survived minutes as isolated partialMinutes
+          actualMinutes: survivedMins,
+          startedAt,
+          endedAt: Date.now(),
+          status: "cancelled",
+          lostMinutes: survivedMins,
+        });
+        bus.emit("timer:session-complete", { minutes: survivedMins });
+      }
     }
 
     if (activeBlockId) {
@@ -1377,24 +1379,31 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const minsFocused = Math.max(0, Math.floor(elapsedRef.current / 60));
     const startedAt = sessionStartTimeRef.current || Date.now() - elapsedRef.current * 1000;
     setActualMinutesFocused(minsFocused);
-    incrementFocusMinutes(minsFocused);
-    void logSession({
-      taskId,
-      taskTitle,
-      plannedMinutes: minutes,
-      actualMinutes: minsFocused,
-      startedAt,
-      endedAt: Date.now(),
-      status: "completed",
-    });
-    finalizeGhostRun(elapsedRef.current, minsFocused);
-    if (taskId && minsFocused > 0) {
-      updateTimeCalibration(taskId, minsFocused);
+    if (minsFocused >= MIN_LOGGED_SESSION_MINUTES) {
+      incrementFocusMinutes(minsFocused);
+      void logSession({
+        taskId,
+        taskTitle,
+        plannedMinutes: minutes,
+        actualMinutes: minsFocused,
+        startedAt,
+        endedAt: Date.now(),
+        status: "completed",
+      });
+      if (taskId) {
+        updateTimeCalibration(taskId, minsFocused);
+      }
+      logUserEvent("session_completed", { task_id: taskId, actual_minutes: minsFocused });
     }
+    finalizeGhostRun(elapsedRef.current, minsFocused);
     fireConfetti();
     bus.emit("timer:session-complete", { minutes: minsFocused });
-    bus.emit("pet:react", { message: "Focus session completed! Great job!" });
-    logUserEvent("session_completed", { task_id: taskId, actual_minutes: minsFocused });
+    bus.emit("pet:react", {
+      message:
+        minsFocused >= MIN_LOGGED_SESSION_MINUTES
+          ? "Focus session completed! Great job!"
+          : `Warm-up complete! (Sessions under ${MIN_LOGGED_SESSION_MINUTES}m aren't logged to history.)`,
+    });
 
     if (isRescueMode) {
       bus.emit("timer:rescue-momentum", { elapsed, currentMinutes: minutes });
@@ -1442,24 +1451,31 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const minsFocused = Math.max(0, Math.floor(finalElapsed / 60));
     const startedAt = sessionStartTimeRef.current || Date.now() - finalElapsed * 1000;
     setActualMinutesFocused(minsFocused);
-    incrementFocusMinutes(minsFocused);
-    void logSession({
-      taskId,
-      taskTitle,
-      plannedMinutes: minutes,
-      actualMinutes: minsFocused,
-      startedAt,
-      endedAt: Date.now(),
-      status: "completed",
-    });
-    finalizeGhostRun(finalElapsed, minsFocused);
-    if (taskId && minsFocused > 0) {
-      updateTimeCalibration(taskId, minsFocused);
+    if (minsFocused >= MIN_LOGGED_SESSION_MINUTES) {
+      incrementFocusMinutes(minsFocused);
+      void logSession({
+        taskId,
+        taskTitle,
+        plannedMinutes: minutes,
+        actualMinutes: minsFocused,
+        startedAt,
+        endedAt: Date.now(),
+        status: "completed",
+      });
+      if (taskId) {
+        updateTimeCalibration(taskId, minsFocused);
+      }
+      logUserEvent("session_completed", { task_id: taskId, actual_minutes: minsFocused });
     }
+    finalizeGhostRun(finalElapsed, minsFocused);
     fireConfetti();
     bus.emit("timer:session-complete", { minutes: minsFocused });
-    bus.emit("pet:react", { message: "Focus session completed! Great job!" });
-    logUserEvent("session_completed", { task_id: taskId, actual_minutes: minsFocused });
+    bus.emit("pet:react", {
+      message:
+        minsFocused >= MIN_LOGGED_SESSION_MINUTES
+          ? "Focus session completed! Great job!"
+          : `Warm-up complete! (Sessions under ${MIN_LOGGED_SESSION_MINUTES}m aren't logged to history.)`,
+    });
 
     if (isRescueMode) {
       bus.emit("timer:rescue-momentum", { elapsed });
@@ -1515,26 +1531,27 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const secsFocused = elapsedRef.current;
     const minsFocused = Math.max(0, Math.floor(secsFocused / 60));
     const startedAt = sessionStartTimeRef.current || Date.now() - secsFocused * 1000;
+    const meetsMinDuration = minsFocused >= MIN_LOGGED_SESSION_MINUTES;
 
     if (!sessionLoggedRef.current && secsFocused > 0) {
       sessionLoggedRef.current = true;
-      if (minsFocused > 0) {
+      if (meetsMinDuration) {
         incrementFocusMinutes(minsFocused);
         if (taskId) {
           updateTimeCalibration(taskId, minsFocused);
         }
+        void logSession({
+          taskId,
+          taskTitle,
+          plannedMinutes: minutes,
+          actualMinutes: minsFocused,
+          startedAt,
+          endedAt: Date.now(),
+          status: "aborted",
+        });
+        logUserEvent("session_aborted", { task_id: taskId, actual_minutes: minsFocused });
+        bus.emit("timer:session-complete", { minutes: minsFocused });
       }
-      void logSession({
-        taskId,
-        taskTitle,
-        plannedMinutes: minutes,
-        actualMinutes: minsFocused,
-        startedAt,
-        endedAt: Date.now(),
-        status: "aborted",
-      });
-      logUserEvent("session_aborted", { task_id: taskId, actual_minutes: minsFocused });
-      bus.emit("timer:session-complete", { minutes: minsFocused });
     }
 
     const blockToUpdate = activeBlockId;

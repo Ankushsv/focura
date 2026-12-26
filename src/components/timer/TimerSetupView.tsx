@@ -24,6 +24,7 @@ import {
   IconRocket,
   IconChevronDown,
   IconChevronUp,
+  IconPlus,
 } from "@tabler/icons-react";
 
 export interface TimerSetupViewProps {
@@ -43,6 +44,7 @@ export interface TimerSetupViewProps {
   taskId: string;
   setTaskId: (id: string) => void;
   activeTasks: Task[];
+  onAddTask?: (title: string) => void;
   onOpenRescueModal: () => void;
   isGentleMode: boolean;
   setupTimingMode: "blocks" | "pomo";
@@ -91,6 +93,7 @@ export default function TimerSetupView({
   taskId,
   setTaskId,
   activeTasks,
+  onAddTask,
   onOpenRescueModal,
   isGentleMode,
   setupTimingMode,
@@ -117,9 +120,20 @@ export default function TimerSetupView({
 }: TimerSetupViewProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showTaskList, setShowTaskList] = useState(false);
+  const [showQuickAddTask, setShowQuickAddTask] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
   const [showSoundscapeMenu, setShowSoundscapeMenu] = useState(false);
   const [savedLoadout, setSavedLoadout] = useState<FocusLoadout | null>(null);
   const soundscapeRef = useRef<HTMLDivElement>(null);
+
+  const handleQuickAddTask = () => {
+    const trimmed = newTaskTitle.trim();
+    if (!trimmed || !onAddTask) return;
+    onAddTask(trimmed);
+    setNewTaskTitle("");
+    setShowQuickAddTask(false);
+    setShowTaskList(false);
+  };
 
   useEffect(() => {
     setSavedLoadout(getSavedLoadout());
@@ -208,6 +222,19 @@ export default function TimerSetupView({
             <IconTarget size={14} className="text-[#A794C8]" /> Current Focus
           </span>
           <div className="flex items-center gap-3">
+            {onAddTask && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowQuickAddTask((v) => !v);
+                  setShowTaskList(false);
+                }}
+                className="text-[11px] font-mono text-[#7EB59B] hover:text-[#ECEFE8] flex items-center gap-1"
+              >
+                <IconPlus size={12} />
+                {showQuickAddTask ? "Cancel" : "New task"}
+              </button>
+            )}
             {taskId && (
               <button
                 type="button"
@@ -219,13 +246,54 @@ export default function TimerSetupView({
             )}
             <button
               type="button"
-              onClick={() => setShowTaskList((v) => !v)}
+              onClick={() => {
+                setShowTaskList((v) => !v);
+                setShowQuickAddTask(false);
+              }}
               className="text-[11px] font-mono text-[#A794C8] hover:text-[#D6C7EB]"
             >
               {showTaskList ? "Hide queue" : activeTasks.length > 0 ? "Switch task" : "Tasks"}
             </button>
           </div>
         </div>
+
+        <AnimatePresence initial={false}>
+          {showQuickAddTask && onAddTask && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14, ease: "easeOut" }}
+              className="flex items-center gap-2 pt-1"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleQuickAddTask();
+                  } else if (e.key === "Escape") {
+                    setShowQuickAddTask(false);
+                  }
+                }}
+                placeholder="What are you focusing on?"
+                className="flex-1 rounded-[8px] border border-[#606F58] bg-[#282F24] px-3 py-2 text-[13px] text-[#ECEFE8] placeholder:text-[#95A190] focus:border-[#A794C8] focus:outline-none"
+              />
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleQuickAddTask}
+                disabled={!newTaskTitle.trim()}
+                className="shrink-0 px-3 py-2"
+              >
+                Add & Lock
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {task && taskId ? (
           <div className="flex items-center justify-between gap-3">

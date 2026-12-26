@@ -83,7 +83,7 @@ export default function TimerPage() {
 function TimerInner() {
   const { isGentleMode } = useSpoonMode();
   const currentLengths = isGentleMode ? GENTLE_LENGTHS : FLOW_LENGTHS;
-  const { tasks, completeTask, rateDifficultyAfter } = useTasks();
+  const { tasks, addTask, completeTask, rateDifficultyAfter } = useTasks();
   const { awardXp } = useXp();
   const { addTokens, repayLoanWithEarned } = useRestTokens();
   const params = useSearchParams();
@@ -530,6 +530,14 @@ function TimerInner() {
           taskId={taskId}
           setTaskId={setTaskId}
           activeTasks={activeTasks}
+          onAddTask={(title) => {
+            const created = addTask({
+              title,
+              priority: "medium",
+              energy: isGentleMode ? "low" : "medium",
+            });
+            setTaskId(created.id);
+          }}
           onOpenRescueModal={() => setShowRescueModal(true)}
           isGentleMode={isGentleMode}
           setupTimingMode={setupTimingMode}

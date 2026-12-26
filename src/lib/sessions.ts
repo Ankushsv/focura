@@ -59,6 +59,20 @@ export function formatDurationHrMin(minutes: number): string {
 const SESSIONS_STORAGE_KEY = "focura.sessions.v1";
 
 /**
+ * Minimum duration (in minutes) required for a focus session to be stored in
+ * local history or Supabase. Prevents accidental immediate starts/stops from
+ * polluting stats and session logs.
+ */
+export const MIN_LOGGED_SESSION_MINUTES = 5;
+
+export function isSessionLongEnoughToLog(
+  session: Pick<FocusSession, "actualMinutes" | "lostMinutes">
+): boolean {
+  const effectiveMinutes = Math.max(session.actualMinutes || 0, session.lostMinutes || 0);
+  return effectiveMinutes >= MIN_LOGGED_SESSION_MINUTES;
+}
+
+/**
  * Deduplicate sessions by id or near-identical timestamp/title/duration
  * (prevents accidental double-writes or local+cloud timestamp format mismatches from doubling focus time).
  */
@@ -98,7 +112,11 @@ export function dedupeSessions(list: FocusSession[]): FocusSession[] {
   return result;
 }
 
-export async function logSession(session: Omit<FocusSession, "id">) {
+export async function logSession(session: Omit<FocusSession, "id">): Promise<boolean> {
+  if (!isSessionLongEnoughToLog(session)) {
+    return false;
+  }
+
   const fullSession: FocusSession = {
     id:
       typeof crypto !== "undefined" && crypto.randomUUID
@@ -127,7 +145,7 @@ export async function logSession(session: Omit<FocusSession, "id">) {
         const next = dedupeSessions([fullSession, ...list]).slice(0, 500);
         localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(next));
       } else {
-        return;
+        return false;
       }
     } catch (e) {
       console.warn("LocalStorage session write error:", e);
@@ -140,7 +158,7 @@ export async function logSession(session: Omit<FocusSession, "id">) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) return true;
 
     const basePayload = {
       user_id: user.id,
@@ -166,4 +184,6 @@ export async function logSession(session: Omit<FocusSession, "id">) {
   } catch (err) {
     console.warn("Failed to log focus session to Supabase:", err);
   }
+
+  return true;
 }

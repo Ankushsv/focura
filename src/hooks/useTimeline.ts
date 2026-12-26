@@ -13,6 +13,32 @@ import {
   toDateString,
 } from "@/lib/timeline/types";
 
+// ─── Supabase column whitelist (task_title is local-only) ───────────────────
+function toDbBlockPayload(block: Partial<TimelineBlock>): Record<string, unknown> {
+  const allowed: (keyof TimelineBlock)[] = [
+    "date",
+    "block_type",
+    "task_id",
+    "life_category",
+    "life_label",
+    "life_emoji",
+    "start_time",
+    "planned_duration_minutes",
+    "actual_duration_minutes",
+    "status",
+    "position_order",
+    "layer",
+    "pauses",
+  ];
+  const payload: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (block[key] !== undefined) {
+      payload[key] = block[key];
+    }
+  }
+  return payload;
+}
+
 // ─── Local-First Timeline Store ──────────────────────────────────────────────
 
 export function useTimeline(date: string) {
@@ -60,18 +86,20 @@ export function useTimeline(date: string) {
 
   // ── Load blocks for the given date ─────────────────────────────────────
   const loadBlocks = useCallback(async () => {
-    // 1. Instant local read
+    // 1. Instant local read (always replace state so stale blocks from another date never linger)
+    let localBlocks: TimelineBlock[] = [];
     if (typeof window !== "undefined") {
       try {
         const raw = localStorage.getItem(`focura.timeline.blocks.${date}`);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setBlocks(parsed);
+          if (Array.isArray(parsed)) {
+            localBlocks = parsed;
           }
         }
       } catch {}
     }
+    setBlocks(localBlocks);
 
     // 2. Cloud sync if authenticated
     try {
@@ -87,9 +115,26 @@ export function useTimeline(date: string) {
         .order("start_time", { ascending: true });
 
       if (!error && data) {
-        setBlocks(data as TimelineBlock[]);
+        const localById = new Map(localBlocks.map((b) => [b.id, b]));
+        const cloudBlocks = (data as TimelineBlock[]).map((cb) => {
+          const cached = localById.get(cb.id);
+          return cached?.task_title && !cb.task_title
+            ? { ...cb, task_title: cached.task_title }
+            : cb;
+        });
+
+        // Keep any unsynced local-only blocks so offline/fallback entries don't vanish
+        const cloudIds = new Set(cloudBlocks.map((b) => b.id));
+        const unsyncedLocal = localBlocks.filter(
+          (b) => b.id.startsWith("tb_") && !cloudIds.has(b.id)
+        );
+        const merged = [...cloudBlocks, ...unsyncedLocal].sort((a, b) =>
+          a.start_time.localeCompare(b.start_time)
+        );
+
+        setBlocks(merged);
         if (typeof window !== "undefined") {
-          localStorage.setItem(`focura.timeline.blocks.${date}`, JSON.stringify(data));
+          localStorage.setItem(`focura.timeline.blocks.${date}`, JSON.stringify(merged));
         }
       }
     } catch (err) {
@@ -271,14 +316,18 @@ export function useTimeline(date: string) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return newLocalBlock;
 
+      const dbPayload = { ...toDbBlockPayload(block), user_id: user.id };
       const { data, error } = await supabase
         .from("timeline_blocks")
-        .insert({ ...block, user_id: user.id })
+        .insert(dbPayload)
         .select()
         .single();
 
       if (!error && data) {
-        const cloudBlock = data as TimelineBlock;
+        const cloudBlock: TimelineBlock = {
+          ...(data as TimelineBlock),
+          ...(block.task_title ? { task_title: block.task_title } : {}),
+        };
         setBlocks(prev => {
           const updated = prev.map(b => b.id === tempId ? cloudBlock : b);
           if (typeof window !== "undefined") {
@@ -287,6 +336,8 @@ export function useTimeline(date: string) {
           return updated;
         });
         return cloudBlock;
+      } else if (error) {
+        console.warn("Failed to insert timeline block to Supabase:", error.message);
       }
     } catch (err) {
       console.warn("Failed to create cloud block:", err);
@@ -307,9 +358,14 @@ export function useTimeline(date: string) {
       return updated;
     });
 
+    if (id.startsWith("tb_")) return;
+
     try {
       const supabase = createClient();
-      await supabase.from("timeline_blocks").update(updates).eq("id", id);
+      const dbUpdates = toDbBlockPayload(updates);
+      if (Object.keys(dbUpdates).length === 0) return;
+      const { error } = await supabase.from("timeline_blocks").update(dbUpdates).eq("id", id);
+      if (error) console.warn("Failed to update cloud block:", error.message);
     } catch (err) {
       console.warn("Failed to update cloud block:", err);
     }
@@ -325,9 +381,12 @@ export function useTimeline(date: string) {
       return updated;
     });
 
+    if (id.startsWith("tb_")) return;
+
     try {
       const supabase = createClient();
-      await supabase.from("timeline_blocks").delete().eq("id", id);
+      const { error } = await supabase.from("timeline_blocks").delete().eq("id", id);
+      if (error) console.warn("Failed to delete cloud block:", error.message);
     } catch (err) {
       console.warn("Failed to delete cloud block:", err);
     }
