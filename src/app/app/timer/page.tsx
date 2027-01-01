@@ -26,6 +26,9 @@ import DraggableFloatingWidget from "@/components/timer/DraggableFloatingWidget"
 import TimerSetupView from "@/components/timer/TimerSetupView";
 import TimerCompleteView from "@/components/timer/TimerCompleteView";
 import JourneyCanvas from "@/components/timer/JourneyCanvas";
+import ChallengeCanvas from "@/components/expedition/ChallengeCanvas";
+import { getMeridianStation } from "@/lib/expedition/meridianStory";
+import { meridianAudio } from "@/lib/expedition/meridianAudio";
 import {
   JOURNEY_THEMES,
   getStoredVisualTheme,
@@ -262,6 +265,11 @@ function TimerInner() {
       saveExpeditionState(nextState);
       void pushExpeditionToCloud(nextState);
 
+      const stationDef = getMeridianStation(activeExpedition.level);
+      if (stationDef.isLock || activeExpedition.level === 100) {
+        meridianAudio.playSluiceBell(soundVolume);
+      }
+
       const zeroPauseEarned =
         activeExpedition.twist === "zero_pause_bonus" &&
         expeditionPauseCountRef.current === 0;
@@ -272,11 +280,7 @@ function TimerInner() {
       awardXp(activeExpedition.rewardXp, "expedition");
       addTokens(tokensAwarded);
       bus.emit("pet:react", {
-        message: newlyUnlockedSkinId
-          ? `Level ${activeExpedition.level} Summit! Unlocked beacon: ${newlyUnlockedSkinId}.${zeroPauseEarned ? " Zero-Pause 2× Tokens!" : ""} ${activeExpedition.campNote}`
-          : zeroPauseEarned
-          ? `Zero-Pause Bonus! +${tokensAwarded}m rest tokens (2×). Level ${activeExpedition.level} secured!`
-          : `Level ${activeExpedition.level} secured${timerMode === "challenge" ? " with a Challenge Crown" : ""}! ${activeExpedition.campNote}`,
+        message: `${stationDef.title} secured${timerMode === "challenge" ? " with Surveyor's Seal" : ""}. ${stationDef.cliffhanger}`,
       });
     }
   }, [stage, activeExpedition, actualMinutesFocused, timerMode, awardXp, addTokens]);
@@ -286,28 +290,40 @@ function TimerInner() {
     setStoredVisualTheme(nextTheme);
   };
 
-  // Sync dual-mode Journey audio (plays /audio/<theme>.mp3 if present, else procedural soundscape)
+  // Sync audio: Meridian Weir leitmotif on Challenge climbs, Journey audio on regular timer journeys
   useEffect(() => {
     const activeJourney =
       stage === "session" && running && !muted && isJourneyTheme(visualTheme);
 
-    if (activeJourney) {
-      // Only take over audio when user hasn't picked a custom audioEngine mix, or always provide journey ambience when muted is off
+    if (activeExpedition && stage === "session" && running && !muted) {
+      sound.stopAmbient();
+      audioEngine.stop();
+      journeyAudio.stop();
+      meridianAudio.start(
+        getMeridianStation(activeExpedition.level).act.id,
+        activeExpedition.level,
+        soundVolume
+      );
+    } else if (activeJourney && !activeExpedition) {
+      meridianAudio.stop();
       sound.stopAmbient();
       audioEngine.stop();
       const themeCfg = JOURNEY_THEMES[visualTheme];
       void journeyAudio.play(visualTheme, themeCfg.audioTrackUrl, soundVolume);
     } else {
       journeyAudio.stop();
+      meridianAudio.stop();
     }
 
     return () => {
       journeyAudio.stop();
+      meridianAudio.stop();
     };
-  }, [stage, running, muted, visualTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stage, running, muted, visualTheme, activeExpedition]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     journeyAudio.setVolume(soundVolume);
+    meridianAudio.setVolume(soundVolume);
   }, [soundVolume]);
 
   const [selectedBg, setSelectedBg] = useState<string>(() => {
@@ -702,8 +718,46 @@ function TimerInner() {
       {/* ── STAGE 2: SESSION & ENTRANCE ── */}
       {(stage === "session" || stage === "entrance") && (
         <div className="flex-1 w-full flex flex-col justify-between py-2 relative">
-          {/* Full-Canvas Journey Mode (slides sidebar & tools away to empty space) */}
-          {stage === "session" && isJourneyTheme(visualTheme) && (
+          {/* Dedicated Meridian Weir Canvas for 100-Day Challenge Climbs */}
+          {stage === "session" && activeExpedition && (
+            <ChallengeCanvas
+              station={getMeridianStation(activeExpedition.level)}
+              progressPct={isBreakMode ? (breakElapsed / breakDuration) * 100 : progress}
+              remainingSeconds={isBreakMode ? breakDuration - breakElapsed : remaining}
+              running={running}
+              muted={muted}
+              isCrownRun={timerMode === "challenge"}
+              beaconColor={beaconColorOverride}
+              onTogglePlay={() => {
+                const next = !running;
+                setRunning(next);
+                if (next) {
+                  bus.emit("timer:resume", {});
+                } else {
+                  bus.emit("timer:pause", {});
+                  sound.stopAmbient();
+                  audioEngine.stop();
+                  meridianAudio.stop();
+                }
+              }}
+              onRetreat={() => {
+                if (elapsed > 0 && elapsed < duration) {
+                  setWasRunningBeforeConfirm(running);
+                  setRunning(false);
+                  sound.stopAmbient();
+                  audioEngine.stop();
+                  meridianAudio.stop();
+                  setShowStopConfirm(true);
+                } else {
+                  transitionToComplete(elapsed);
+                }
+              }}
+              onToggleMute={toggleMute}
+            />
+          )}
+
+          {/* Full-Canvas Journey Mode (regular Focus Timer visual journeys stay untouched!) */}
+          {stage === "session" && !activeExpedition && isJourneyTheme(visualTheme) && (
             <JourneyCanvas
               themeId={visualTheme}
               onChangeTheme={handleSelectVisualTheme}
@@ -716,10 +770,6 @@ function TimerInner() {
               completedCycles={breakCycleCount}
               isChallengeMode={timerMode === "challenge"}
               muted={muted}
-              expeditionLevel={activeExpedition?.level}
-              expeditionTitle={activeExpedition?.title}
-              expeditionTwist={activeExpedition?.twist}
-              atmosphereTint={activeExpedition?.atmosphereTint}
               beaconColorOverride={beaconColorOverride}
               onTogglePlay={() => {
                 const next = !running;
