@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   JOURNEY_LIST,
@@ -144,7 +145,12 @@ export default function JourneyCanvas({
   const theme = JOURNEY_THEMES[themeId];
   const [controlsVisible, setControlsVisible] = useState(true);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const revealControls = () => {
     setControlsVisible(true);
@@ -209,7 +215,9 @@ export default function JourneyCanvas({
     ? theme.challengeColor
     : theme.accentColor;
 
-  return (
+  if (!mounted || typeof document === "undefined") return null;
+
+  return createPortal(
     <motion.div
       initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -217,7 +225,7 @@ export default function JourneyCanvas({
       transition={{ duration: 0.35, ease: "easeOut" }}
       onMouseMove={revealControls}
       onClick={revealControls}
-      className="fixed inset-0 z-40 overflow-hidden select-none"
+      className="fixed inset-0 z-[45] overflow-hidden select-none"
       style={{ backgroundColor: theme.skyTop }}
     >
       {/* Full-Bleed Procedural SVG Landscape */}
@@ -607,6 +615,7 @@ export default function JourneyCanvas({
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 }

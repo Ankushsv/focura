@@ -418,6 +418,18 @@ export default function TimerSetupView({
       </div>
 
       {/* Primary Launch Button */}
+      {onSelectVisualTheme && (
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between text-[11px] font-mono px-0.5">
+            <span className="text-[#B4BDB0]">Session Visual</span>
+            <span className="text-[#848F7F]">
+              {visualTheme === "ring" ? "Classic Ring" : "Full-Canvas Journey"}
+            </span>
+          </div>
+          <JourneyPicker value={visualTheme} onChange={onSelectVisualTheme} />
+        </div>
+      )}
+
       <div className="flex flex-col items-center space-y-2 pt-1">
         <Button
           variant={timerMode === "challenge" ? "danger" : "primary"}
@@ -676,19 +688,6 @@ export default function TimerSetupView({
                 ))}
               </div>
             </div>
-
-            {/* Focus Journey Scene Picker (Default: Classic Ring) */}
-            {onSelectVisualTheme && (
-              <div className="border-t border-[#2F372B] pt-4 space-y-2.5">
-                <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-[#B4BDB0]">Session Visual</span>
-                  <span className="text-[#848F7F]">
-                    {visualTheme === "ring" ? "Classic Ring" : "Full-Canvas Journey"}
-                  </span>
-                </div>
-                <JourneyPicker value={visualTheme} onChange={onSelectVisualTheme} />
-              </div>
-            )}
 
             {/* Soundscape & Spotify */}
             <div className="border-t border-[#2F372B] pt-4 space-y-2.5">

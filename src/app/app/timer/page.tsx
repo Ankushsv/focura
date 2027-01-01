@@ -70,6 +70,7 @@ import {
   IconLayoutSidebarLeftCollapse,
   IconArrowsMinimize,
   IconArrowsMaximize,
+  IconCompass,
 } from "@tabler/icons-react";
 
 const FLOW_LENGTHS = [3, 15, 25, 45, 60];
@@ -738,6 +739,16 @@ function TimerInner() {
                   <span className="text-[11px]">Swap</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => handleSelectVisualTheme("alpine")}
+                title="Switch to Full-Canvas Journey Mode"
+                className="h-8 flex items-center gap-1.5 px-2.5 rounded-lg bg-[#282F24]/50 hover:bg-[#282F24] border border-[#2F372B] text-[#B4BDB0] hover:text-[#ECEFE8] text-[11px] font-medium transition shrink-0"
+              >
+                <IconCompass size={13} className="text-[#E8B968]" />
+                <span className="hidden sm:inline text-[11px]">Journey</span>
+              </button>
 
               <button
                 type="button"
