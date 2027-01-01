@@ -142,3 +142,117 @@ export function getSelectedBeaconColor(state: ExpeditionState): string {
 export function countCrowns(state: ExpeditionState): number {
   return Object.values(state.completed).filter((c) => c.crown).length;
 }
+
+/**
+ * Pure merge of local and cloud expedition states so offline progress is never lost.
+ * Keeps the highest currentLevel, unions completed levels (preserving any Crown),
+ * and unions unlocked beacon skins.
+ */
+export function mergeExpeditionStates(
+  local: ExpeditionState,
+  cloud: ExpeditionState
+): ExpeditionState {
+  const mergedCompleted: Record<number, CompletedExpeditionEntry> = { ...cloud.completed };
+  for (const [key, entry] of Object.entries(local.completed)) {
+    const lvl = Number(key);
+    const existing = mergedCompleted[lvl];
+    if (!existing) {
+      mergedCompleted[lvl] = entry;
+    } else {
+      mergedCompleted[lvl] = {
+        clearedAt: Math.min(existing.clearedAt, entry.clearedAt),
+        actualMinutes: Math.max(existing.actualMinutes, entry.actualMinutes),
+        crown: Boolean(existing.crown || entry.crown),
+      };
+    }
+  }
+
+  const unlockedSet = new Set([...cloud.unlockedSkinIds, ...local.unlockedSkinIds, "amber"]);
+  const lastClearedDate =
+    local.lastClearedDate && cloud.lastClearedDate
+      ? local.lastClearedDate > cloud.lastClearedDate
+        ? local.lastClearedDate
+        : cloud.lastClearedDate
+      : local.lastClearedDate || cloud.lastClearedDate || null;
+
+  return {
+    currentLevel: Math.max(local.currentLevel, cloud.currentLevel),
+    lastClearedDate,
+    completed: mergedCompleted,
+    unlockedSkinIds: Array.from(unlockedSet),
+    selectedBeaconSkinId: local.selectedBeaconSkinId || cloud.selectedBeaconSkinId || "amber",
+  };
+}
+
+export async function pushExpeditionToCloud(state: ExpeditionState): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    const { createClient } = await import("@/lib/supabase/client");
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+
+    await supabase.from("expedition_progress").upsert({
+      user_id: user.id,
+      current_level: state.currentLevel,
+      last_cleared_date: state.lastClearedDate,
+      completed: state.completed,
+      unlocked_skin_ids: state.unlockedSkinIds,
+      selected_beacon_skin_id: state.selectedBeaconSkinId,
+      updated_at: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.warn("Failed to sync expedition progress to Supabase:", err);
+  }
+}
+
+export async function syncExpeditionFromCloud(): Promise<ExpeditionState> {
+  const local = getStoredExpeditionState();
+  if (typeof window === "undefined") return local;
+  try {
+    const { createClient } = await import("@/lib/supabase/client");
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return local;
+
+    const { data, error } = await supabase
+      .from("expedition_progress")
+      .select("current_level, last_cleared_date, completed, unlocked_skin_ids, selected_beacon_skin_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (error || !data) {
+      if (Object.keys(local.completed).length > 0) {
+        void pushExpeditionToCloud(local);
+      }
+      return local;
+    }
+
+    const cloud: ExpeditionState = {
+      currentLevel: data.current_level ?? 1,
+      lastClearedDate: data.last_cleared_date ?? null,
+      completed: (data.completed as Record<number, CompletedExpeditionEntry>) || {},
+      unlockedSkinIds: Array.isArray(data.unlocked_skin_ids) && data.unlocked_skin_ids.length > 0
+        ? data.unlocked_skin_ids
+        : ["amber"],
+      selectedBeaconSkinId: data.selected_beacon_skin_id || "amber",
+    };
+
+    const merged = mergeExpeditionStates(local, cloud);
+    saveExpeditionState(merged);
+    if (
+      merged.currentLevel !== cloud.currentLevel ||
+      Object.keys(merged.completed).length !== Object.keys(cloud.completed).length
+    ) {
+      void pushExpeditionToCloud(merged);
+    }
+    return merged;
+  } catch (err) {
+    console.warn("Failed to load expedition progress from Supabase:", err);
+    return local;
+  }
+}

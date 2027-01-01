@@ -16,7 +16,9 @@ import {
   countCrowns,
   getStoredExpeditionState,
   hasClearedToday,
+  pushExpeditionToCloud,
   saveExpeditionState,
+  syncExpeditionFromCloud,
   type ExpeditionState,
 } from "@/lib/expedition/state";
 import { formatDurationHrMin, getLocalDateKey } from "@/lib/sessions";
@@ -44,6 +46,18 @@ export default function ExpeditionPage() {
     if (loaded.currentLevel <= 100) {
       setSelectedLevel(getExpeditionLevel(loaded.currentLevel));
     }
+
+    let active = true;
+    void syncExpeditionFromCloud().then((merged) => {
+      if (!active) return;
+      setState(merged);
+      if (merged.currentLevel <= 100) {
+        setSelectedLevel(getExpeditionLevel(merged.currentLevel));
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const allLevels = useMemo(() => getAllExpeditionLevels(), []);
@@ -70,6 +84,7 @@ export default function ExpeditionPage() {
     const next: ExpeditionState = { ...state, selectedBeaconSkinId: skinId };
     setState(next);
     saveExpeditionState(next);
+    void pushExpeditionToCloud(next);
   };
 
   const handleStartClimb = (level: number) => {

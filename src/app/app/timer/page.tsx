@@ -38,6 +38,7 @@ import { getExpeditionLevel, type ExpeditionLevel } from "@/lib/expedition/level
 import {
   getSelectedBeaconColor,
   getStoredExpeditionState,
+  pushExpeditionToCloud,
   recordLevelCompletion,
   saveExpeditionState,
 } from "@/lib/expedition/state";
@@ -198,6 +199,21 @@ function TimerInner() {
   const [activeExpedition, setActiveExpedition] = useState<ExpeditionLevel | null>(null);
   const [beaconColorOverride, setBeaconColorOverride] = useState<string | undefined>(undefined);
   const expeditionRecordedRef = useRef<number | null>(null);
+  const expeditionPauseCountRef = useRef<number>(0);
+
+  // Track real pause count for strict Zero-Pause Bonus verification
+  useEffect(() => {
+    const unsubStart = bus.on("timer:start", () => {
+      expeditionPauseCountRef.current = 0;
+    });
+    const unsubPause = bus.on("timer:pause", () => {
+      expeditionPauseCountRef.current += 1;
+    });
+    return () => {
+      unsubStart();
+      unsubPause();
+    };
+  }, []);
 
   useEffect(() => {
     setVisualTheme(getStoredVisualTheme());
@@ -244,11 +260,22 @@ function TimerInner() {
 
     if (nextState !== prev) {
       saveExpeditionState(nextState);
+      void pushExpeditionToCloud(nextState);
+
+      const zeroPauseEarned =
+        activeExpedition.twist === "zero_pause_bonus" &&
+        expeditionPauseCountRef.current === 0;
+      const tokensAwarded = zeroPauseEarned
+        ? activeExpedition.bonusTokens * 2
+        : activeExpedition.bonusTokens;
+
       awardXp(activeExpedition.rewardXp, "expedition");
-      addTokens(activeExpedition.bonusTokens);
+      addTokens(tokensAwarded);
       bus.emit("pet:react", {
         message: newlyUnlockedSkinId
-          ? `Level ${activeExpedition.level} Summit! Unlocked new beacon: ${newlyUnlockedSkinId}. ${activeExpedition.campNote}`
+          ? `Level ${activeExpedition.level} Summit! Unlocked beacon: ${newlyUnlockedSkinId}.${zeroPauseEarned ? " Zero-Pause 2× Tokens!" : ""} ${activeExpedition.campNote}`
+          : zeroPauseEarned
+          ? `Zero-Pause Bonus! +${tokensAwarded}m rest tokens (2×). Level ${activeExpedition.level} secured!`
           : `Level ${activeExpedition.level} secured${timerMode === "challenge" ? " with a Challenge Crown" : ""}! ${activeExpedition.campNote}`,
       });
     }

@@ -9,6 +9,7 @@ import {
   countCrowns,
   createInitialExpeditionState,
   hasClearedToday,
+  mergeExpeditionStates,
   recordLevelCompletion,
 } from "../expedition/state";
 
@@ -79,5 +80,37 @@ describe("100-day expedition state progression", () => {
     expect(state.currentLevel).toBe(11);
     expect(countCrowns(state)).toBe(5);
     expect(state.unlockedSkinIds).toContain("emerald");
+  });
+
+  it("merges local and cloud states without losing offline progress or crowns", () => {
+    const local = {
+      currentLevel: 4,
+      lastClearedDate: "2027-01-04",
+      completed: {
+        1: { clearedAt: 100, actualMinutes: 30, crown: true },
+        2: { clearedAt: 200, actualMinutes: 35, crown: false },
+        3: { clearedAt: 300, actualMinutes: 40, crown: false },
+      },
+      unlockedSkinIds: ["amber"],
+      selectedBeaconSkinId: "emerald",
+    };
+    const cloud = {
+      currentLevel: 3,
+      lastClearedDate: "2027-01-03",
+      completed: {
+        1: { clearedAt: 120, actualMinutes: 30, crown: false },
+        2: { clearedAt: 200, actualMinutes: 35, crown: true },
+      },
+      unlockedSkinIds: ["amber", "emerald"],
+      selectedBeaconSkinId: "amber",
+    };
+
+    const merged = mergeExpeditionStates(local, cloud);
+    expect(merged.currentLevel).toBe(4);
+    expect(merged.lastClearedDate).toBe("2027-01-04");
+    expect(merged.completed[1].crown).toBe(true);
+    expect(merged.completed[2].crown).toBe(true);
+    expect(merged.completed[3]).toBeDefined();
+    expect(merged.unlockedSkinIds).toContain("emerald");
   });
 });
