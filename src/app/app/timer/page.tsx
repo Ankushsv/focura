@@ -200,7 +200,6 @@ function TimerInner() {
   const expeditionRecordedRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setVisualTheme(getStoredVisualTheme());
     const expState = getStoredExpeditionState();
     setBeaconColorOverride(getSelectedBeaconColor(expState));
   }, []);
@@ -210,6 +209,7 @@ function TimerInner() {
     const rawExp = params.get("expedition");
     if (!rawExp) {
       setActiveExpedition(null);
+      setVisualTheme("ring");
       return;
     }
     const parsed = parseInt(rawExp, 10);
@@ -218,7 +218,6 @@ function TimerInner() {
     const lvl = getExpeditionLevel(parsed);
     setActiveExpedition(lvl);
     setVisualTheme(lvl.sceneId);
-    setStoredVisualTheme(lvl.sceneId);
     setMinutes(lvl.durationMinutes);
     setIsCustomMode(true);
     setCustomMinutes(String(lvl.durationMinutes));
@@ -666,8 +665,6 @@ function TimerInner() {
           setMuted={setMuted}
           soundVolume={soundVolume}
           setSoundVolume={setSoundVolume}
-          visualTheme={visualTheme}
-          onSelectVisualTheme={handleSelectVisualTheme}
           onBegin={begin}
         />
       )}
@@ -675,8 +672,8 @@ function TimerInner() {
       {/* ── STAGE 2: SESSION & ENTRANCE ── */}
       {(stage === "session" || stage === "entrance") && (
         <div className="flex-1 w-full flex flex-col justify-between py-2 relative">
-          {/* Full-Canvas Journey Mode (slides sidebar & tools away to empty space) */}
-          {stage === "session" && isJourneyTheme(visualTheme) && (
+          {/* Full-Canvas Journey Mode (exclusively for Challenge / Expedition climbs) */}
+          {stage === "session" && activeExpedition && isJourneyTheme(visualTheme) && (
             <JourneyCanvas
               themeId={visualTheme}
               onChangeTheme={handleSelectVisualTheme}
@@ -806,16 +803,6 @@ function TimerInner() {
                   <span className="text-[11px]">Swap</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => handleSelectVisualTheme("alpine")}
-                title="Switch to Full-Canvas Journey Mode"
-                className="h-8 flex items-center gap-1.5 px-2.5 rounded-lg bg-[#282F24]/50 hover:bg-[#282F24] border border-[#2F372B] text-[#B4BDB0] hover:text-[#ECEFE8] text-[11px] font-medium transition shrink-0"
-              >
-                <IconCompass size={13} className="text-[#E8B968]" />
-                <span className="hidden sm:inline text-[11px]">Journey</span>
-              </button>
 
               <button
                 type="button"

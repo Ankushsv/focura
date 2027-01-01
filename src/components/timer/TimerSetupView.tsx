@@ -9,7 +9,6 @@ import { getSavedLoadout, saveLoadout, type FocusLoadout } from "@/lib/timer/loa
 import { BUILT_IN_PRESETS, type CustomMix } from "@/lib/music/audioEngine";
 import BackgroundSelector from "@/components/timer/BackgroundSelector";
 import TimeRollerPicker from "@/components/timer/TimeRollerPicker";
-import JourneyPicker from "@/components/timer/JourneyPicker";
 import type { VisualThemeId } from "@/lib/timer/journeys";
 import { Badge, Button, Card } from "@/components/ui";
 import {
@@ -418,18 +417,6 @@ export default function TimerSetupView({
       </div>
 
       {/* Primary Launch Button */}
-      {onSelectVisualTheme && (
-        <div className="space-y-2 pt-1">
-          <div className="flex items-center justify-between text-[11px] font-mono px-0.5">
-            <span className="text-[#B4BDB0]">Session Visual</span>
-            <span className="text-[#848F7F]">
-              {visualTheme === "ring" ? "Classic Ring" : "Full-Canvas Journey"}
-            </span>
-          </div>
-          <JourneyPicker value={visualTheme} onChange={onSelectVisualTheme} />
-        </div>
-      )}
-
       <div className="flex flex-col items-center space-y-2 pt-1">
         <Button
           variant={timerMode === "challenge" ? "danger" : "primary"}
