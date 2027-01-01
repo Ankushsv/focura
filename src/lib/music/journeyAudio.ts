@@ -120,6 +120,7 @@ class JourneyAudioPlayer {
       const filter = ctx.createBiquadFilter();
       const filterConfig: Record<JourneyThemeId, { type: BiquadFilterType; freq: number; q: number; pad: number[] }> = {
         alpine: { type: "bandpass", freq: 340, q: 0.7, pad: [146.83, 220.0] }, // D3 + A3 cool ridge wind
+        "highland-valley": { type: "lowpass", freq: 310, q: 0.6, pad: [130.81, 196.0] }, // C3 + G3 serene valley breeze
         "deep-sea": { type: "lowpass", freq: 210, q: 1.2, pad: [98.0, 146.83] }, // G2 + D3 muffled depth
         orbital: { type: "lowpass", freq: 180, q: 0.5, pad: [130.81, 196.0, 246.94] }, // C3 + G3 + B3 celestial
         desert: { type: "bandpass", freq: 420, q: 0.6, pad: [110.0, 164.81] }, // A2 + E3 warm dusk breeze

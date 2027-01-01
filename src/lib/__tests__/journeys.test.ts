@@ -13,8 +13,8 @@ import {
 } from "../timer/journeys";
 
 describe("journey themes & helpers", () => {
-  it("defines all 5 journey themes with 3 milestones each", () => {
-    expect(JOURNEY_LIST).toHaveLength(5);
+  it("defines all 6 journey themes with 3 milestones each", () => {
+    expect(JOURNEY_LIST).toHaveLength(6);
     for (const theme of JOURNEY_LIST) {
       expect(theme.milestones).toHaveLength(3);
       expect(theme.trailPoints.length).toBeGreaterThanOrEqual(5);
@@ -25,6 +25,7 @@ describe("journey themes & helpers", () => {
 
   it("validates journey theme IDs properly", () => {
     expect(isJourneyTheme("alpine")).toBe(true);
+    expect(isJourneyTheme("highland-valley")).toBe(true);
     expect(isJourneyTheme("deep-sea")).toBe(true);
     expect(isJourneyTheme("orbital")).toBe(true);
     expect(isJourneyTheme("desert")).toBe(true);

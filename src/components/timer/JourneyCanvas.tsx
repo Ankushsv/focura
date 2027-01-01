@@ -17,6 +17,7 @@ import {
   type VisualThemeId,
 } from "@/lib/timer/journeys";
 import { sound } from "@/lib/timer/sound";
+import HighlandValleyScene from "@/components/timer/scenes/HighlandValleyScene";
 import DeepSeaScene from "@/components/timer/scenes/DeepSeaScene";
 import OrbitalScene from "@/components/timer/scenes/OrbitalScene";
 import DesertScene from "@/components/timer/scenes/DesertScene";
@@ -303,8 +304,17 @@ export default function JourneyCanvas({
       className="fixed inset-0 z-[45] overflow-hidden select-none"
       style={{ backgroundColor: theme.skyTop }}
     >
-      {/* Full-Bleed Procedural SVG Landscape (Alpine preserved, 4 bespoke compositions) */}
-      {themeId === "deep-sea" ? (
+      {/* Full-Bleed Procedural SVG Landscape (Alpine preserved, Highland Valley painterly, 4 bespoke compositions) */}
+      {themeId === "highland-valley" ? (
+        <HighlandValleyScene
+          theme={theme}
+          telemetry={telemetry}
+          running={running}
+          isBreakMode={effectiveIsBreak}
+          activeStroke={activeStroke}
+          prefersReduced={Boolean(prefersReduced)}
+        />
+      ) : themeId === "deep-sea" ? (
         <DeepSeaScene
           theme={theme}
           telemetry={telemetry}
@@ -622,13 +632,45 @@ export default function JourneyCanvas({
           {formatJourneyClock(displayedSeconds)}
         </div>
 
-        <div className="font-mono text-lg sm:text-2xl text-[#D2D8CD]/90 tracking-[0.12em] mt-4 tabular-nums">
+        {/* Segmented Horizontal Leg Progress Bar (signature Highland Valley HUD) */}
+        {themeId === "highland-valley" && (
+          <div className="flex items-center gap-1.5 mt-4 w-64 sm:w-72" aria-label="Journey progress">
+            {theme.milestones.map((ms, idx) => {
+              const prevT = idx === 0 ? 0 : theme.milestones[idx - 1].t;
+              const segSpan = Math.max(0.01, ms.t - prevT);
+              const fillPct = Math.max(
+                0,
+                Math.min(100, ((telemetry.progressT - prevT) / segSpan) * 100)
+              );
+              return (
+                <div key={ms.id} className="flex items-center gap-1.5 flex-1">
+                  <div className="h-[3.5px] flex-1 bg-white/25 overflow-hidden rounded-full">
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{
+                        width: `${fillPct}%`,
+                        backgroundColor: activeStroke,
+                      }}
+                    />
+                  </div>
+                  {idx < theme.milestones.length - 1 && (
+                    <div className="w-2.5 h-[3.5px] rounded-full bg-white/35 shrink-0" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="font-mono text-lg sm:text-2xl text-[#D2D8CD]/90 tracking-[0.12em] mt-3.5 tabular-nums">
+          {theme.metricPrefix ? `${theme.metricPrefix}  ` : ""}
           {telemetry.metricLabel}
         </div>
 
         <div className="font-mono text-[11px] sm:text-xs text-[#95A190] tracking-[0.2em] uppercase mt-1.5">
-          LEG {telemetry.legIndex} OF {telemetry.totalLegs} · NEXT:{" "}
-          {telemetry.nextMilestoneLabel}
+          {themeId === "highland-valley"
+            ? `NEXT  ${telemetry.nextMilestoneLabel}`
+            : `LEG ${telemetry.legIndex} OF ${telemetry.totalLegs} · NEXT: ${telemetry.nextMilestoneLabel}`}
         </div>
       </div>
 

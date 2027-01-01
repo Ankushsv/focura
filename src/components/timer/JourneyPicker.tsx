@@ -9,6 +9,18 @@ import {
 } from "@/lib/timer/journeys";
 
 function MiniJourneyPreview({ theme }: { theme: JourneyTheme }) {
+  if (theme.backgroundImage) {
+    return (
+      <div className="w-full h-11 rounded-[6px] overflow-hidden relative bg-[#131D2E]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={theme.backgroundImage}
+          alt={theme.name}
+          className="w-full h-full object-cover"
+        />
+      </div>
+    );
+  }
   const path = buildPolylinePath(theme.trailPoints);
   return (
     <svg

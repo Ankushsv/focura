@@ -1,5 +1,6 @@
 export type JourneyThemeId =
   | "alpine"
+  | "highland-valley"
   | "deep-sea"
   | "orbital"
   | "desert"
@@ -40,6 +41,10 @@ export interface JourneyTheme {
   endValue: number;
   /** Optional real audio track path (drop file into public/audio/<id>.mp3) */
   audioTrackUrl: string;
+  /** Optional painterly illustration image for overhead diorama themes */
+  backgroundImage?: string;
+  /** Optional metric readout label prefix (e.g. "ALTITUDE") */
+  metricPrefix?: string;
   /** Color palette */
   skyTop: string;
   skyMid: string;
@@ -133,6 +138,56 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     celestialPos: { x: 1272, y: 128 },
     stars: true,
     hazeY: 735,
+  },
+
+  "highland-valley": {
+    id: "highland-valley",
+    name: "Highland Valley",
+    subtitle: "Painted aerial diorama",
+    unit: "M",
+    metricPrefix: "ALTITUDE",
+    startValue: 0,
+    endValue: 2960,
+    audioTrackUrl: "/audio/alpine.mp3",
+    backgroundImage: "/journeys/highland-valley.jpg",
+    skyTop: "#131D2E",
+    skyMid: "#1B283E",
+    skyBottom: "#141D22",
+    silhouetteBack: "#1D2A44",
+    silhouetteMid: "#2A362E",
+    silhouetteFront: "#161F1A",
+    contourColor: "rgba(232, 185, 104, 0.12)",
+    accentColor: "#F2C679",
+    accentGlow: "rgba(242, 198, 121, 0.72)",
+    challengeColor: "#D4846A",
+    campColor: "#D9C398",
+    scaleTicks: [2960, 1850, 340, 0],
+    trailPoints: [
+      { x: 348, y: 558 }, // River Mouth (0 M)
+      { x: 425, y: 615 },
+      { x: 505, y: 682 },
+      { x: 608, y: 730 },
+      { x: 705, y: 765 }, // Lower Lake (340 M)
+      { x: 805, y: 742 },
+      { x: 892, y: 684 },
+      { x: 942, y: 608 },
+      { x: 938, y: 515 },
+      { x: 994, y: 420 }, // West Ridge (1850 M)
+      { x: 1052, y: 315 },
+      { x: 1122, y: 210 },
+      { x: 1188, y: 86 }, // Summit (2960 M)
+    ],
+    backRidgePath: "",
+    midRidgePath: "",
+    milestones: [
+      { id: "camp-1", label: "LOWER LAKE", t: 0.34, value: 340, kind: "camp" },
+      { id: "camp-2", label: "WEST RIDGE", t: 0.68, value: 1850, kind: "camp" },
+      { id: "summit", label: "SUMMIT", t: 1.0, value: 2960, kind: "summit" },
+    ],
+    annotations: [],
+    celestial: "moon",
+    celestialPos: { x: 0, y: 0 },
+    stars: false,
   },
 
   "deep-sea": {
@@ -343,6 +398,7 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
 
 export const JOURNEY_LIST: JourneyTheme[] = [
   JOURNEY_THEMES.alpine,
+  JOURNEY_THEMES["highland-valley"],
   JOURNEY_THEMES["deep-sea"],
   JOURNEY_THEMES.orbital,
   JOURNEY_THEMES.desert,
