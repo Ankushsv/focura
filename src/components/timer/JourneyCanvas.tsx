@@ -15,6 +15,10 @@ import {
   type JourneyThemeId,
   type VisualThemeId,
 } from "@/lib/timer/journeys";
+import DeepSeaScene from "@/components/timer/scenes/DeepSeaScene";
+import OrbitalScene from "@/components/timer/scenes/OrbitalScene";
+import DesertScene from "@/components/timer/scenes/DesertScene";
+import NightExpressScene from "@/components/timer/scenes/NightExpressScene";
 import {
   IconPlayerPause,
   IconPlayerPlay,
@@ -228,8 +232,45 @@ export default function JourneyCanvas({
       className="fixed inset-0 z-[45] overflow-hidden select-none"
       style={{ backgroundColor: theme.skyTop }}
     >
-      {/* Full-Bleed Procedural SVG Landscape */}
-      <svg
+      {/* Full-Bleed Procedural SVG Landscape (Alpine preserved, 4 bespoke compositions) */}
+      {themeId === "deep-sea" ? (
+        <DeepSeaScene
+          theme={theme}
+          telemetry={telemetry}
+          running={running}
+          isBreakMode={isBreakMode}
+          activeStroke={activeStroke}
+          prefersReduced={Boolean(prefersReduced)}
+        />
+      ) : themeId === "orbital" ? (
+        <OrbitalScene
+          theme={theme}
+          telemetry={telemetry}
+          running={running}
+          isBreakMode={isBreakMode}
+          activeStroke={activeStroke}
+          prefersReduced={Boolean(prefersReduced)}
+        />
+      ) : themeId === "desert" ? (
+        <DesertScene
+          theme={theme}
+          telemetry={telemetry}
+          running={running}
+          isBreakMode={isBreakMode}
+          activeStroke={activeStroke}
+          prefersReduced={Boolean(prefersReduced)}
+        />
+      ) : themeId === "night-train" ? (
+        <NightExpressScene
+          theme={theme}
+          telemetry={telemetry}
+          running={running}
+          isBreakMode={isBreakMode}
+          activeStroke={activeStroke}
+          prefersReduced={Boolean(prefersReduced)}
+        />
+      ) : (
+        <svg
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
         className="w-full h-full block"
@@ -487,9 +528,18 @@ export default function JourneyCanvas({
           })}
         </g>
       </svg>
+      )}
 
-      {/* Open-Sky Left Countdown Telemetry */}
-      <div className="pointer-events-none fixed left-8 sm:left-14 top-16 sm:top-24 z-10 flex flex-col">
+      {/* Adaptive Open-Space Countdown Telemetry (natural empty space per world) */}
+      <div
+        className={`pointer-events-none fixed z-10 flex flex-col ${
+          themeId === "deep-sea"
+            ? "right-8 sm:right-16 top-20 sm:top-28 text-right items-end"
+            : themeId === "desert" || themeId === "night-train"
+            ? "left-1/2 -translate-x-1/2 top-14 sm:top-20 text-center items-center"
+            : "left-8 sm:left-14 top-16 sm:top-24 text-left items-start"
+        }`}
+      >
         <span
           className="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.28em]"
           style={{ color: statusColor }}

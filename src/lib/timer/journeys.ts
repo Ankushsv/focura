@@ -156,17 +156,16 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#9ED1CC",
     scaleTicks: [0, 1000, 2000, 3000, 4200],
     trailPoints: [
-      { x: 65, y: 205 },
-      { x: 170, y: 235 },
-      { x: 280, y: 295 },
-      { x: 410, y: 365 },
-      { x: 520, y: 420 }, // Twilight
-      { x: 640, y: 485 },
-      { x: 760, y: 555 },
-      { x: 870, y: 602 }, // Midnight
-      { x: 970, y: 668 },
-      { x: 1085, y: 742 },
-      { x: 1170, y: 778 }, // Trench floor
+      { x: 420, y: 120 },
+      { x: 445, y: 205 },
+      { x: 525, y: 285 },
+      { x: 590, y: 365 }, // Twilight
+      { x: 515, y: 455 },
+      { x: 410, y: 535 },
+      { x: 465, y: 615 }, // Midnight
+      { x: 575, y: 690 },
+      { x: 545, y: 765 },
+      { x: 470, y: 815 }, // Trench
     ],
     backRidgePath:
       "M 0 360 Q 190 420 350 470 Q 520 520 710 615 Q 910 680 1120 790 L 1440 820 L 1440 900 L 0 900 Z",
@@ -208,16 +207,16 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#D6C7EB",
     scaleTicks: [400, 300, 200, 100, 0],
     trailPoints: [
-      { x: 95, y: 775 },
-      { x: 195, y: 710 },
-      { x: 315, y: 635 },
-      { x: 455, y: 545 },
-      { x: 560, y: 482 }, // Stratosphere
-      { x: 690, y: 412 },
-      { x: 825, y: 342 }, // Orbit
-      { x: 960, y: 282 },
-      { x: 1090, y: 236 },
-      { x: 1185, y: 206 }, // Lunar Point
+      { x: 185, y: 725 },
+      { x: 215, y: 635 },
+      { x: 285, y: 540 },
+      { x: 390, y: 450 },
+      { x: 515, y: 375 }, // Stratosphere
+      { x: 665, y: 305 },
+      { x: 830, y: 250 }, // Low Orbit
+      { x: 1005, y: 215 },
+      { x: 1165, y: 205 },
+      { x: 1265, y: 220 }, // Apoapsis
     ],
     backRidgePath:
       "M 0 790 Q 480 650 960 660 Q 1220 665 1440 725 L 1440 900 L 0 900 Z",
@@ -262,17 +261,16 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#E8D4A8",
     scaleTicks: [48, 36, 24, 12, 0],
     trailPoints: [
-      { x: 40, y: 748 },
-      { x: 160, y: 722 },
-      { x: 290, y: 702 },
-      { x: 420, y: 678 },
-      { x: 525, y: 652 }, // Oasis 1
-      { x: 645, y: 615 },
-      { x: 760, y: 582 },
-      { x: 870, y: 545 }, // Oasis 2
-      { x: 985, y: 500 },
-      { x: 1095, y: 452 },
-      { x: 1185, y: 416 }, // Citadel
+      { x: 70, y: 678 },
+      { x: 210, y: 652 },
+      { x: 345, y: 642 },
+      { x: 470, y: 656 }, // Oasis 1
+      { x: 625, y: 625 },
+      { x: 770, y: 604 },
+      { x: 920, y: 618 }, // Oasis 2
+      { x: 1075, y: 586 },
+      { x: 1225, y: 556 },
+      { x: 1320, y: 544 }, // Citadel
     ],
     backRidgePath:
       "M 0 650 Q 220 560 440 620 Q 680 680 940 535 Q 1180 410 1440 480 L 1440 900 L 0 900 Z",
@@ -314,17 +312,14 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#A5D0BC",
     scaleTicks: [120, 90, 60, 30, 0],
     trailPoints: [
-      { x: 30, y: 745 },
-      { x: 165, y: 718 },
-      { x: 305, y: 682 },
-      { x: 430, y: 642 },
-      { x: 545, y: 608 }, // Viaduct
-      { x: 675, y: 572 },
-      { x: 800, y: 525 },
-      { x: 905, y: 486 }, // Tunnel
-      { x: 1020, y: 446 },
-      { x: 1125, y: 412 },
-      { x: 1210, y: 382 }, // Lighthouse
+      { x: 40, y: 560 },
+      { x: 220, y: 560 },
+      { x: 420, y: 560 },
+      { x: 575, y: 560 }, // Bridge center
+      { x: 760, y: 560 },
+      { x: 930, y: 560 }, // Tunnel portal
+      { x: 1090, y: 552 },
+      { x: 1245, y: 545 }, // Lighthouse headland
     ],
     backRidgePath:
       "M 0 680 Q 190 590 380 630 Q 600 660 820 510 Q 1040 370 1280 410 L 1440 445 L 1440 900 L 0 900 Z",
