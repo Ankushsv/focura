@@ -667,8 +667,8 @@ export default function JourneyCanvas({
           </div>
         )}
 
-        {/* Segmented Horizontal Leg Progress Bar (signature Highland Valley HUD) */}
-        {themeId === "highland-valley" && (
+        {/* Segmented Horizontal Leg Progress Bar (Highland Valley & all 100-Day Challenge climbs) */}
+        {(themeId === "highland-valley" || Boolean(expeditionLevel)) && (
           <div className="flex items-center gap-1.5 mt-4 w-64 sm:w-72" aria-label="Journey progress">
             {theme.milestones.map((ms, idx) => {
               const prevT = idx === 0 ? 0 : theme.milestones[idx - 1].t;
@@ -708,6 +708,31 @@ export default function JourneyCanvas({
             : `LEG ${telemetry.legIndex} OF ${telemetry.totalLegs} · NEXT: ${telemetry.nextMilestoneLabel}`}
         </div>
       </div>
+
+      {/* Distinct 100-Day Challenge Crest (only shown on Expedition climbs, not regular timer journeys) */}
+      {expeditionLevel && (
+        <div className="pointer-events-none fixed top-6 right-6 z-20 flex flex-col items-end gap-2">
+          <div className="flex items-center gap-2 rounded-full border border-[#F2C679]/35 bg-[#0B1015]/78 backdrop-blur-md px-4 py-1.5 font-mono text-[11px] text-[#ECEFE8] shadow-xl">
+            <span className="w-2 h-2 rounded-full bg-[#F2C679]" />
+            <span className="tracking-[0.14em] uppercase">
+              Challenge · Day {expeditionLevel} / 100
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {expeditionTwist && expeditionTwist !== "steady" && (
+              <span className="rounded-full border border-[#D6C7EB]/35 bg-[#0B1015]/72 backdrop-blur-md px-3 py-1 font-mono text-[10px] tracking-[0.12em] uppercase text-[#D6C7EB]">
+                {expeditionTwist.replace(/_/g, " ")}
+              </span>
+            )}
+            {isChallengeMode && (
+              <span className="rounded-full border border-[#F2C679]/40 bg-[#F2C679]/15 backdrop-blur-md px-3 py-1 font-mono text-[10px] tracking-[0.12em] uppercase text-[#F2C679]">
+                Crown Run
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Non-Blocking Camp Arrival Prompt (for single blocks >= 45m) */}
       <AnimatePresence>

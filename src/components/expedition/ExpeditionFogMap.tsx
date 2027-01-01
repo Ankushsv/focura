@@ -103,6 +103,26 @@ export default function ExpeditionFogMap({
         <span className="text-[#F2C679] tabular-nums">{revealedPct}% REVEALED</span>
       </div>
 
+      {/* Top-right Map Legend */}
+      <div className="pointer-events-none absolute top-4 right-4 z-20 hidden sm:flex items-center gap-3 rounded-full border border-white/10 bg-[#0B0F12]/72 backdrop-blur-md px-3.5 py-1.5 font-mono text-[10px] text-[#B4BDB0]">
+        <span className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-[#7EB59B]" /> Visited
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-[#F2C679]" /> Crown
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span
+            className="w-2 h-2 rounded-full ring-2 ring-white/40"
+            style={{ backgroundColor: beaconColor }}
+          />
+          Current
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-[#2F372B]" /> Mist
+        </span>
+      </div>
+
       {/* Horizontal scroll wrapper on smaller viewports */}
       <div className="overflow-x-auto">
         <svg
