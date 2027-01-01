@@ -20,19 +20,23 @@ import {
   type ExpeditionState,
 } from "@/lib/expedition/state";
 import { formatDurationHrMin, getLocalDateKey } from "@/lib/sessions";
+import ExpeditionFogMap from "@/components/expedition/ExpeditionFogMap";
 import {
   IconCheck,
   IconCrown,
   IconLock,
+  IconMap,
   IconMountain,
   IconPlayerPlay,
   IconSparkles,
+  IconLayoutGrid,
 } from "@tabler/icons-react";
 
 export default function ExpeditionPage() {
   const router = useRouter();
   const [state, setState] = useState<ExpeditionState | null>(null);
   const [selectedLevel, setSelectedLevel] = useState<ExpeditionLevel | null>(null);
+  const [activeTab, setActiveTab] = useState<"map" | "levels">("map");
 
   useEffect(() => {
     const loaded = getStoredExpeditionState();
@@ -188,6 +192,50 @@ export default function ExpeditionPage() {
         </div>
       </div>
 
+      {/* Challenge View Switcher: Fog-of-War World Map vs 100 Levels */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="inline-flex items-center rounded-xl border border-[#2F372B] bg-[#1F241C] p-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("map")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-mono transition ${
+              activeTab === "map"
+                ? "bg-[#2D3628] text-[#ECEFE8] border border-[#3E4839]"
+                : "text-[#848F7F] hover:text-[#ECEFE8]"
+            }`}
+          >
+            <IconMap size={14} />
+            <span>World Map</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("levels")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-mono transition ${
+              activeTab === "levels"
+                ? "bg-[#2D3628] text-[#ECEFE8] border border-[#3E4839]"
+                : "text-[#848F7F] hover:text-[#ECEFE8]"
+            }`}
+          >
+            <IconLayoutGrid size={14} />
+            <span>All 100 Levels</span>
+          </button>
+        </div>
+
+        <span className="text-[11px] font-mono text-[#848F7F] hidden sm:inline">
+          Only visited camps break the mist
+        </span>
+      </div>
+
+      {/* Fog-of-War World Map */}
+      {activeTab === "map" && (
+        <ExpeditionFogMap
+          state={state}
+          levels={allLevels}
+          selectedLevel={selectedLevel}
+          onSelectLevel={setSelectedLevel}
+        />
+      )}
+
       {/* Selected Level Inspector */}
       {selectedLevel && (
         <div className="rounded-2xl border border-[#3E4839] bg-[#1F241C] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -250,6 +298,7 @@ export default function ExpeditionPage() {
       )}
 
       {/* 5 Biome Expedition Bands (20 Levels each) */}
+      {activeTab === "levels" && (
       <div className="space-y-6">
         {EXPEDITION_BIOMES.map((biome) => {
           const biomeLevels = allLevels.filter((l) => l.biome.id === biome.id);
@@ -352,6 +401,7 @@ export default function ExpeditionPage() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }
