@@ -25,6 +25,15 @@ import BackgroundSelector, { BACKGROUND_OPTIONS } from "@/components/timer/Backg
 import DraggableFloatingWidget from "@/components/timer/DraggableFloatingWidget";
 import TimerSetupView from "@/components/timer/TimerSetupView";
 import TimerCompleteView from "@/components/timer/TimerCompleteView";
+import JourneyCanvas from "@/components/timer/JourneyCanvas";
+import {
+  JOURNEY_THEMES,
+  getStoredVisualTheme,
+  isJourneyTheme,
+  setStoredVisualTheme,
+  type VisualThemeId,
+} from "@/lib/timer/journeys";
+import { journeyAudio } from "@/lib/music/journeyAudio";
 import { Button, Modal } from "@/components/ui";
 import { useSpoonMode } from "@/components/providers/SpoonModeProvider";
 import Mascot from "@/components/pet/Mascot";
@@ -177,6 +186,41 @@ function TimerInner() {
   const [breatherSecondsLeft, setBreatherSecondsLeft] = useState(300);
 
   // 🖼️ Focus Atmosphere Background State
+  const [visualTheme, setVisualTheme] = useState<VisualThemeId>("ring");
+
+  useEffect(() => {
+    setVisualTheme(getStoredVisualTheme());
+  }, []);
+
+  const handleSelectVisualTheme = (nextTheme: VisualThemeId) => {
+    setVisualTheme(nextTheme);
+    setStoredVisualTheme(nextTheme);
+  };
+
+  // Sync dual-mode Journey audio (plays /audio/<theme>.mp3 if present, else procedural soundscape)
+  useEffect(() => {
+    const activeJourney =
+      stage === "session" && running && !muted && isJourneyTheme(visualTheme);
+
+    if (activeJourney) {
+      // Only take over audio when user hasn't picked a custom audioEngine mix, or always provide journey ambience when muted is off
+      sound.stopAmbient();
+      audioEngine.stop();
+      const themeCfg = JOURNEY_THEMES[visualTheme];
+      void journeyAudio.play(visualTheme, themeCfg.audioTrackUrl, soundVolume);
+    } else {
+      journeyAudio.stop();
+    }
+
+    return () => {
+      journeyAudio.stop();
+    };
+  }, [stage, running, muted, visualTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    journeyAudio.setVolume(soundVolume);
+  }, [soundVolume]);
+
   const [selectedBg, setSelectedBg] = useState<string>(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("focura.timer.bg") || "none";
@@ -560,6 +604,8 @@ function TimerInner() {
           setMuted={setMuted}
           soundVolume={soundVolume}
           setSoundVolume={setSoundVolume}
+          visualTheme={visualTheme}
+          onSelectVisualTheme={handleSelectVisualTheme}
           onBegin={begin}
         />
       )}
@@ -567,6 +613,49 @@ function TimerInner() {
       {/* ── STAGE 2: SESSION & ENTRANCE ── */}
       {(stage === "session" || stage === "entrance") && (
         <div className="flex-1 w-full flex flex-col justify-between py-2 relative">
+          {/* Full-Canvas Journey Mode (slides sidebar & tools away to empty space) */}
+          {stage === "session" && isJourneyTheme(visualTheme) && (
+            <JourneyCanvas
+              themeId={visualTheme}
+              onChangeTheme={handleSelectVisualTheme}
+              progressPct={isBreakMode ? (breakElapsed / breakDuration) * 100 : progress}
+              remainingSeconds={isBreakMode ? breakDuration - breakElapsed : remaining}
+              running={running}
+              isBreakMode={isBreakMode}
+              isMultiCycle={cycleMode !== "single"}
+              completedCycles={breakCycleCount}
+              isChallengeMode={timerMode === "challenge"}
+              muted={muted}
+              onTogglePlay={() => {
+                const next = !running;
+                setRunning(next);
+                if (next) {
+                  bus.emit("timer:resume", {});
+                } else {
+                  bus.emit("timer:pause", {});
+                  sound.stopAmbient();
+                  audioEngine.stop();
+                  journeyAudio.stop();
+                }
+              }}
+              onStop={() => {
+                if (isBreakMode) {
+                  skipBreak();
+                } else if (elapsed > 0 && elapsed < duration) {
+                  setWasRunningBeforeConfirm(running);
+                  setRunning(false);
+                  sound.stopAmbient();
+                  audioEngine.stop();
+                  journeyAudio.stop();
+                  setShowStopConfirm(true);
+                } else {
+                  transitionToComplete(elapsed);
+                }
+              }}
+              onToggleMute={toggleMute}
+            />
+          )}
+
           {/* Top: Active Focus Target Bar */}
           <div className="w-full bg-[#1F241C]/90 backdrop-blur-md border border-[#2F372B] rounded-xl px-4 py-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">

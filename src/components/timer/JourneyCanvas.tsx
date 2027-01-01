@@ -1,0 +1,612 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  JOURNEY_LIST,
+  JOURNEY_THEMES,
+  buildPartialPolylinePath,
+  buildPolylinePath,
+  computeJourneyTelemetry,
+  formatJourneyClock,
+  samplePolyline,
+  type JourneyTheme,
+  type JourneyThemeId,
+  type VisualThemeId,
+} from "@/lib/timer/journeys";
+import {
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlayerStop,
+  IconVolume,
+  IconVolumeOff,
+  IconCompass,
+  IconCircle,
+} from "@tabler/icons-react";
+
+export interface JourneyCanvasProps {
+  themeId: JourneyThemeId;
+  onChangeTheme: (theme: VisualThemeId) => void;
+  progressPct: number;
+  remainingSeconds: number;
+  running: boolean;
+  isBreakMode: boolean;
+  isMultiCycle: boolean;
+  completedCycles: number;
+  isChallengeMode: boolean;
+  muted: boolean;
+  onTogglePlay: () => void;
+  onStop: () => void;
+  onToggleMute: () => void;
+}
+
+/** Deterministic PRNG so stars never shift or cause hydration mismatch. */
+function makeStars(count: number, seed = 42) {
+  let s = seed;
+  const next = () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+  return Array.from({ length: count }, (_, i) => ({
+    id: i,
+    cx: next() * 1440,
+    cy: next() * 520,
+    r: 0.6 + next() * 1.45,
+    opacity: 0.22 + next() * 0.62,
+  }));
+}
+
+const STARS = makeStars(115, 2027);
+
+function CelestialElement({ theme }: { theme: JourneyTheme }) {
+  const { x, y } = theme.celestialPos;
+
+  if (theme.celestial === "moon") {
+    return (
+      <g>
+        <circle cx={x} cy={y} r="95" fill={`url(#celestial-halo-${theme.id})`} />
+        <path
+          d={`M ${x + 6} ${y - 26} A 26 26 0 1 0 ${x + 6} ${y + 26} A 20 20 0 1 1 ${x + 6} ${y - 26} Z`}
+          fill="#F4EEDB"
+        />
+      </g>
+    );
+  }
+
+  if (theme.celestial === "planet") {
+    return (
+      <g>
+        <circle cx={x} cy={y} r="88" fill={`url(#celestial-halo-${theme.id})`} />
+        <ellipse
+          cx={x}
+          cy={y}
+          rx="42"
+          ry="10"
+          fill="none"
+          stroke="rgba(214,199,235,0.45)"
+          strokeWidth="2.5"
+          transform={`rotate(-18 ${x} ${y})`}
+        />
+        <circle cx={x} cy={y} r="22" fill="#2A334A" stroke="rgba(214,199,235,0.4)" strokeWidth="1.2" />
+      </g>
+    );
+  }
+
+  if (theme.celestial === "dusk-sun") {
+    return (
+      <g>
+        <circle cx={x} cy={y} r="130" fill={`url(#celestial-halo-${theme.id})`} />
+        <circle cx={x} cy={y} r="32" fill="#E8C690" fillOpacity="0.82" />
+      </g>
+    );
+  }
+
+  if (theme.celestial === "lighthouse") {
+    return (
+      <g>
+        <circle cx={x} cy={y} r="95" fill={`url(#celestial-halo-${theme.id})`} />
+        <polygon
+          points={`${x},${y} ${x - 240},${y - 48} ${x - 240},${y + 18}`}
+          fill="rgba(165,208,188,0.12)"
+        />
+        <rect x={x - 6} y={y + 4} width="12" height="58" fill="#1C2621" />
+        <circle cx={x} cy={y} r="7" fill="#E8F0E5" />
+      </g>
+    );
+  }
+
+  // Deep sea surface buoy glow
+  return (
+    <g>
+      <ellipse cx={x} cy={y} rx="120" ry="26" fill="rgba(120,194,189,0.10)" />
+      <rect x={x - 4} y={y - 16} width="8" height="22" rx="3" fill="#9ED1CC" fillOpacity="0.7" />
+      <circle cx={x} cy={y - 18} r="4.5" fill="#E3F5F2" />
+    </g>
+  );
+}
+
+export default function JourneyCanvas({
+  themeId,
+  onChangeTheme,
+  progressPct,
+  remainingSeconds,
+  running,
+  isBreakMode,
+  isMultiCycle,
+  completedCycles,
+  isChallengeMode,
+  muted,
+  onTogglePlay,
+  onStop,
+  onToggleMute,
+}: JourneyCanvasProps) {
+  const prefersReduced = useReducedMotion();
+  const theme = JOURNEY_THEMES[themeId];
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [showThemeMenu, setShowThemeMenu] = useState(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const revealControls = () => {
+    setControlsVisible(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    if (running && !showThemeMenu) {
+      hideTimerRef.current = setTimeout(() => {
+        setControlsVisible(false);
+      }, 3200);
+    }
+  };
+
+  useEffect(() => {
+    if (!running || showThemeMenu) {
+      setControlsVisible(true);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      return;
+    }
+    hideTimerRef.current = setTimeout(() => setControlsVisible(false), 3200);
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, [running, showThemeMenu]);
+
+  const telemetry = useMemo(
+    () =>
+      computeJourneyTelemetry(theme, {
+        progressPct,
+        isMultiCycle,
+        completedCycles,
+        isBreakMode,
+      }),
+    [theme, progressPct, isMultiCycle, completedCycles, isBreakMode]
+  );
+
+  const fullTrailPath = useMemo(
+    () => buildPolylinePath(theme.trailPoints),
+    [theme.trailPoints]
+  );
+  const activeTrailPath = useMemo(
+    () => buildPartialPolylinePath(theme.trailPoints, telemetry.progressT),
+    [theme.trailPoints, telemetry.progressT]
+  );
+  const beacon = useMemo(
+    () => samplePolyline(theme.trailPoints, telemetry.progressT),
+    [theme.trailPoints, telemetry.progressT]
+  );
+
+  const activeStroke =
+    !running && isChallengeMode && !isBreakMode
+      ? theme.challengeColor
+      : theme.accentColor;
+
+  const statusLabel = isBreakMode
+    ? "REST AT CAMP"
+    : !running
+    ? "PAUSED"
+    : "FOCUS";
+
+  const statusColor = isBreakMode
+    ? "#98A869"
+    : !running && isChallengeMode
+    ? theme.challengeColor
+    : theme.accentColor;
+
+  return (
+    <motion.div
+      initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      onMouseMove={revealControls}
+      onClick={revealControls}
+      className="fixed inset-0 z-40 overflow-hidden select-none"
+      style={{ backgroundColor: theme.skyTop }}
+    >
+      {/* Full-Bleed Procedural SVG Landscape */}
+      <svg
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        className="w-full h-full block"
+        role="img"
+        aria-label={`${theme.name} focus journey`}
+      >
+        <defs>
+          <linearGradient id={`sky-${theme.id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={theme.skyTop} />
+            <stop offset="52%" stopColor={theme.skyMid} />
+            <stop offset="100%" stopColor={theme.skyBottom} />
+          </linearGradient>
+
+          <radialGradient id={`celestial-halo-${theme.id}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={theme.accentColor} stopOpacity="0.24" />
+            <stop offset="55%" stopColor={theme.accentColor} stopOpacity="0.06" />
+            <stop offset="100%" stopColor={theme.accentColor} stopOpacity="0" />
+          </radialGradient>
+
+          <radialGradient id={`beacon-glow-${theme.id}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={activeStroke} stopOpacity="0.95" />
+            <stop offset="35%" stopColor={activeStroke} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={activeStroke} stopOpacity="0" />
+          </radialGradient>
+
+          <linearGradient id={`haze-${theme.id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#94A9C4" stopOpacity="0" />
+            <stop offset="50%" stopColor="#94A9C4" stopOpacity="0.11" />
+            <stop offset="100%" stopColor="#94A9C4" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Sky */}
+        <rect width="1440" height="900" fill={`url(#sky-${theme.id})`} />
+
+        {/* Stars */}
+        {theme.stars &&
+          STARS.map((s) => (
+            <circle
+              key={s.id}
+              cx={s.cx}
+              cy={s.cy}
+              r={s.r}
+              fill="#DCE5F2"
+              opacity={s.opacity}
+            />
+          ))}
+
+        {/* Celestial Body / Lighthouse / Buoy */}
+        <CelestialElement theme={theme} />
+
+        {/* Distant Back Ridge */}
+        <path d={theme.backRidgePath} fill={theme.silhouetteBack} />
+
+        {/* Mid Ridge / Landscape */}
+        <path d={theme.midRidgePath} fill={theme.silhouetteMid} />
+
+        {/* Subtle Topographic Contour Lines */}
+        {[34, 72, 118, 172, 232].map((offset) => (
+          <path
+            key={offset}
+            d={theme.midRidgePath}
+            fill="none"
+            stroke={theme.contourColor}
+            strokeWidth="1.2"
+            transform={`translate(0, ${offset})`}
+          />
+        ))}
+
+        {/* Optional Snowcap / Atmospheric Rim Highlight */}
+        {theme.highlightPath && (
+          <path d={theme.highlightPath} fill={theme.highlightColor} />
+        )}
+
+        {/* Subtle Horizon Haze Band */}
+        {theme.hazeY !== undefined && (
+          <rect
+            x="0"
+            y={theme.hazeY - 40}
+            width="680"
+            height="80"
+            fill={`url(#haze-${theme.id})`}
+          />
+        )}
+
+        {/* Subtle Environmental Annotations */}
+        {theme.annotations.map((ann) => (
+          <text
+            key={ann.text}
+            x={ann.x}
+            y={ann.y}
+            fill="rgba(186, 200, 218, 0.36)"
+            fontSize="14"
+            fontStyle="italic"
+            fontFamily="var(--font-inter), sans-serif"
+            letterSpacing="0.06em"
+          >
+            {ann.text}
+          </text>
+        ))}
+
+        {/* Full Unwalked Dotted Trail */}
+        <path
+          d={fullTrailPath}
+          fill="none"
+          stroke="rgba(220, 229, 242, 0.42)"
+          strokeWidth="2.4"
+          strokeDasharray="3 9"
+          strokeLinecap="round"
+        />
+
+        {/* Active Completed Glow Trail */}
+        {activeTrailPath && (
+          <>
+            <path
+              d={activeTrailPath}
+              fill="none"
+              stroke={activeStroke}
+              strokeWidth="10"
+              strokeOpacity="0.22"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d={activeTrailPath}
+              fill="none"
+              stroke={activeStroke}
+              strokeWidth="3.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
+        )}
+
+        {/* Milestone Markers (Camp 1, Camp 2, Summit) */}
+        {theme.milestones.map((ms, idx) => {
+          const pt = samplePolyline(theme.trailPoints, ms.t);
+          const reached = telemetry.progressT >= ms.t - 0.005;
+          const restingHere = isBreakMode && telemetry.activeCampIndex === idx;
+          const stemHeight = ms.kind === "summit" ? 72 : 58;
+          return (
+            <g key={ms.id}>
+              <line
+                x1={pt.x}
+                y1={pt.y - 6}
+                x2={pt.x}
+                y2={pt.y - stemHeight}
+                stroke={reached ? theme.accentColor : "rgba(210, 220, 234, 0.38)"}
+                strokeWidth="1.2"
+              />
+              {ms.kind === "summit" ? (
+                <polygon
+                  points={`${pt.x},${pt.y - 42} ${pt.x + 22},${pt.y - 34} ${pt.x},${pt.y - 26}`}
+                  fill={theme.accentColor}
+                />
+              ) : (
+                <polygon
+                  points={`${pt.x},${pt.y - 12} ${pt.x - 9},${pt.y + 4} ${pt.x + 9},${pt.y + 4}`}
+                  fill={reached ? theme.accentColor : theme.campColor}
+                  fillOpacity={reached ? 0.95 : 0.72}
+                />
+              )}
+              {restingHere && (
+                <circle
+                  cx={pt.x}
+                  cy={pt.y - 2}
+                  r={prefersReduced ? 22 : 28}
+                  fill={`url(#beacon-glow-${theme.id})`}
+                />
+              )}
+              <text
+                x={pt.x}
+                y={pt.y - stemHeight - 10}
+                textAnchor="middle"
+                fill={reached ? "#ECEFE8" : "rgba(220, 229, 242, 0.78)"}
+                fontSize="13.5"
+                fontFamily="var(--font-mono), monospace"
+                letterSpacing="0.14em"
+              >
+                {ms.label} · {ms.value.toLocaleString()} {theme.unit}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Active Traveler Beacon */}
+        <g>
+          <motion.circle
+            cx={beacon.x}
+            cy={beacon.y}
+            r={isBreakMode ? 36 : 30}
+            fill={`url(#beacon-glow-${theme.id})`}
+            animate={
+              running && !prefersReduced
+                ? { opacity: [0.65, 1, 0.65] }
+                : { opacity: running ? 0.9 : 0.45 }
+            }
+            transition={
+              running && !prefersReduced
+                ? { duration: isBreakMode ? 2.4 : 3.2, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 0.3 }
+            }
+          />
+          <circle
+            cx={beacon.x}
+            cy={beacon.y}
+            r={running ? 6.5 : 5.5}
+            fill={activeStroke}
+            opacity={running ? 1 : 0.72}
+          />
+          <circle
+            cx={beacon.x}
+            cy={beacon.y}
+            r="2.6"
+            fill="#FFF7E4"
+            opacity={running ? 0.95 : 0.55}
+          />
+        </g>
+
+        {/* Subtle Right-Edge Vertical Scale */}
+        <g>
+          <line
+            x1="1406"
+            y1="250"
+            x2="1406"
+            y2="780"
+            stroke="rgba(210, 220, 234, 0.22)"
+            strokeWidth="1"
+          />
+          {theme.scaleTicks.map((val, i) => {
+            const yPos = 265 + (i / (theme.scaleTicks.length - 1)) * 500;
+            return (
+              <g key={val}>
+                <line
+                  x1="1394"
+                  y1={yPos}
+                  x2="1406"
+                  y2={yPos}
+                  stroke="rgba(210, 220, 234, 0.28)"
+                  strokeWidth="1"
+                />
+                <text
+                  x="1384"
+                  y={yPos + 4}
+                  textAnchor="end"
+                  fill="rgba(210, 220, 234, 0.48)"
+                  fontSize="12"
+                  fontFamily="var(--font-mono), monospace"
+                  letterSpacing="0.06em"
+                >
+                  {val.toLocaleString()} {theme.unit}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
+      {/* Open-Sky Left Countdown Telemetry */}
+      <div className="pointer-events-none fixed left-8 sm:left-14 top-16 sm:top-24 z-10 flex flex-col">
+        <span
+          className="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.28em]"
+          style={{ color: statusColor }}
+        >
+          {statusLabel}
+        </span>
+
+        <div className="font-sans font-extralight text-[#ECEFE8] text-6xl sm:text-8xl tracking-[-0.03em] leading-none mt-2 tabular-nums">
+          {formatJourneyClock(remainingSeconds)}
+        </div>
+
+        <div className="font-mono text-lg sm:text-2xl text-[#D2D8CD]/90 tracking-[0.12em] mt-4 tabular-nums">
+          {telemetry.metricLabel}
+        </div>
+
+        <div className="font-mono text-[11px] sm:text-xs text-[#95A190] tracking-[0.2em] uppercase mt-1.5">
+          LEG {telemetry.legIndex} OF {telemetry.totalLegs} · NEXT:{" "}
+          {telemetry.nextMilestoneLabel}
+        </div>
+      </div>
+
+      {/* Hover-Revealed Minimal Controls */}
+      <AnimatePresence>
+        {controlsVisible && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed bottom-7 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-[#0E1318]/75 backdrop-blur-md px-3.5 py-2 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={onStop}
+              title={isBreakMode ? "Skip break" : "End session"}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#B4BDB0] hover:text-[#D4846A] hover:bg-white/10 transition"
+            >
+              <IconPlayerStop size={16} />
+            </button>
+
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              title={running ? "Pause" : "Resume"}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-[#0B111A] transition"
+              style={{ backgroundColor: statusColor }}
+            >
+              {running ? (
+                <IconPlayerPause size={18} className="fill-current" />
+              ) : (
+                <IconPlayerPlay size={18} className="fill-current ml-0.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleMute}
+              title={muted ? "Unmute" : "Mute"}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#B4BDB0] hover:text-[#ECEFE8] hover:bg-white/10 transition"
+            >
+              {muted ? <IconVolumeOff size={16} /> : <IconVolume size={16} />}
+            </button>
+
+            <div className="w-px h-5 bg-white/15 mx-1" />
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowThemeMenu((v) => !v)}
+                className="h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-mono text-[#D2D8CD] hover:text-[#ECEFE8] hover:bg-white/10 transition"
+              >
+                <IconCompass size={14} />
+                <span className="hidden sm:inline">{theme.name}</span>
+              </button>
+
+              <AnimatePresence>
+                {showThemeMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={{ duration: 0.14 }}
+                    className="absolute bottom-full right-0 mb-2 w-48 rounded-xl border border-white/15 bg-[#12171D]/95 backdrop-blur-lg p-1.5 shadow-2xl space-y-0.5"
+                  >
+                    {JOURNEY_LIST.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          onChangeTheme(opt.id);
+                          setShowThemeMenu(false);
+                        }}
+                        className={`w-full text-left px-3 py-1.5 rounded-lg text-xs flex items-center justify-between transition ${
+                          opt.id === themeId
+                            ? "bg-white/12 text-[#ECEFE8] font-medium"
+                            : "text-[#B4BDB0] hover:bg-white/5 hover:text-[#ECEFE8]"
+                        }`}
+                      >
+                        <span>{opt.name}</span>
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: opt.accentColor }}
+                        />
+                      </button>
+                    ))}
+                    <div className="border-t border-white/10 my-1" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChangeTheme("ring");
+                        setShowThemeMenu(false);
+                      }}
+                      className="w-full text-left px-3 py-1.5 rounded-lg text-xs text-[#B4BDB0] hover:bg-white/5 hover:text-[#ECEFE8] flex items-center gap-2 transition"
+                    >
+                      <IconCircle size={13} />
+                      <span>Return to Ring View</span>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}

@@ -9,6 +9,8 @@ import { getSavedLoadout, saveLoadout, type FocusLoadout } from "@/lib/timer/loa
 import { BUILT_IN_PRESETS, type CustomMix } from "@/lib/music/audioEngine";
 import BackgroundSelector from "@/components/timer/BackgroundSelector";
 import TimeRollerPicker from "@/components/timer/TimeRollerPicker";
+import JourneyPicker from "@/components/timer/JourneyPicker";
+import type { VisualThemeId } from "@/lib/timer/journeys";
 import { Badge, Button, Card } from "@/components/ui";
 import {
   IconTarget,
@@ -67,6 +69,8 @@ export interface TimerSetupViewProps {
   setMuted: (v: boolean) => void;
   soundVolume: number;
   setSoundVolume: (v: number) => void;
+  visualTheme?: VisualThemeId;
+  onSelectVisualTheme?: (theme: VisualThemeId) => void;
   onBegin: () => void;
 }
 
@@ -116,6 +120,8 @@ export default function TimerSetupView({
   setMuted,
   soundVolume,
   setSoundVolume,
+  visualTheme = "ring",
+  onSelectVisualTheme,
   onBegin,
 }: TimerSetupViewProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -670,6 +676,19 @@ export default function TimerSetupView({
                 ))}
               </div>
             </div>
+
+            {/* Focus Journey Scene Picker (Default: Classic Ring) */}
+            {onSelectVisualTheme && (
+              <div className="border-t border-[#2F372B] pt-4 space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-[#B4BDB0]">Session Visual</span>
+                  <span className="text-[#848F7F]">
+                    {visualTheme === "ring" ? "Classic Ring" : "Full-Canvas Journey"}
+                  </span>
+                </div>
+                <JourneyPicker value={visualTheme} onChange={onSelectVisualTheme} />
+              </div>
+            )}
 
             {/* Soundscape & Spotify */}
             <div className="border-t border-[#2F372B] pt-4 space-y-2.5">
