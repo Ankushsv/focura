@@ -193,14 +193,16 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
   "deep-sea": {
     id: "deep-sea",
     name: "Deep Sea Dive",
-    subtitle: "Bathymetry descent",
+    subtitle: "Abyssal canyon descent",
     unit: "M",
+    metricPrefix: "DEPTH",
     startValue: 0,
     endValue: 4200,
     audioTrackUrl: "/audio/deep-sea.mp3",
-    skyTop: "#0D2430",
-    skyMid: "#091822",
-    skyBottom: "#060D14",
+    backgroundImage: "/journeys/deep-sea.jpg",
+    skyTop: "#06121C",
+    skyMid: "#0E2C3B",
+    skyBottom: "#040A10",
     silhouetteBack: "#0C212C",
     silhouetteMid: "#081720",
     silhouetteFront: "#050D13",
@@ -211,16 +213,14 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#9ED1CC",
     scaleTicks: [0, 1000, 2000, 3000, 4200],
     trailPoints: [
-      { x: 420, y: 120 },
-      { x: 445, y: 205 },
-      { x: 525, y: 285 },
-      { x: 590, y: 365 }, // Twilight
-      { x: 515, y: 455 },
-      { x: 410, y: 535 },
-      { x: 465, y: 615 }, // Midnight
-      { x: 575, y: 690 },
-      { x: 545, y: 765 },
-      { x: 470, y: 815 }, // Trench
+      { x: 382, y: 92 },
+      { x: 420, y: 205 },
+      { x: 495, y: 318 },
+      { x: 565, y: 425 }, // Twilight
+      { x: 655, y: 535 },
+      { x: 735, y: 635 },
+      { x: 795, y: 705 }, // Midnight
+      { x: 915, y: 765 }, // Trench
     ],
     backRidgePath:
       "M 0 360 Q 190 420 350 470 Q 520 520 710 615 Q 910 680 1120 790 L 1440 820 L 1440 900 L 0 900 Z",
@@ -243,14 +243,16 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
 
   orbital: {
     id: "orbital",
-    name: "Orbital Ascent",
-    subtitle: "Launch into starfield",
+    name: "Summit Ascent",
+    subtitle: "Edge of space horizon",
     unit: "KM",
+    metricPrefix: "ALTITUDE",
     startValue: 0,
     endValue: 408,
     audioTrackUrl: "/audio/orbital.mp3",
-    skyTop: "#070912",
-    skyMid: "#0E1322",
+    backgroundImage: "/journeys/orbital.jpg",
+    skyTop: "#060914",
+    skyMid: "#0D162B",
     skyBottom: "#172033",
     silhouetteBack: "#121B2E",
     silhouetteMid: "#0D1524",
@@ -262,16 +264,14 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#D6C7EB",
     scaleTicks: [400, 300, 200, 100, 0],
     trailPoints: [
-      { x: 185, y: 725 },
-      { x: 215, y: 635 },
-      { x: 285, y: 540 },
-      { x: 390, y: 450 },
-      { x: 515, y: 375 }, // Stratosphere
-      { x: 665, y: 305 },
-      { x: 830, y: 250 }, // Low Orbit
-      { x: 1005, y: 215 },
-      { x: 1165, y: 205 },
-      { x: 1265, y: 220 }, // Apoapsis
+      { x: 145, y: 785 },
+      { x: 320, y: 705 },
+      { x: 505, y: 625 },
+      { x: 685, y: 552 }, // Stratosphere
+      { x: 845, y: 502 },
+      { x: 995, y: 455 }, // High Peaks
+      { x: 1105, y: 432 },
+      { x: 1192, y: 420 }, // Grand Summit
     ],
     backRidgePath:
       "M 0 790 Q 480 650 960 660 Q 1220 665 1440 725 L 1440 900 L 0 900 Z",
@@ -298,14 +298,16 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
   desert: {
     id: "desert",
     name: "Desert Crossing",
-    subtitle: "Dusk dune expedition",
+    subtitle: "Twilight dune expedition",
     unit: "KM",
+    metricPrefix: "DISTANCE",
     startValue: 0,
     endValue: 48,
     audioTrackUrl: "/audio/desert.mp3",
-    skyTop: "#151218",
-    skyMid: "#231B1B",
-    skyBottom: "#382820",
+    backgroundImage: "/journeys/desert.jpg",
+    skyTop: "#16131D",
+    skyMid: "#3B2622",
+    skyBottom: "#7A4D38",
     silhouetteBack: "#2B1F1B",
     silhouetteMid: "#201715",
     silhouetteFront: "#15100E",
@@ -316,16 +318,15 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#E8D4A8",
     scaleTicks: [48, 36, 24, 12, 0],
     trailPoints: [
-      { x: 70, y: 678 },
-      { x: 210, y: 652 },
-      { x: 345, y: 642 },
-      { x: 470, y: 656 }, // Oasis 1
-      { x: 625, y: 625 },
-      { x: 770, y: 604 },
-      { x: 920, y: 618 }, // Oasis 2
-      { x: 1075, y: 586 },
-      { x: 1225, y: 556 },
-      { x: 1320, y: 544 }, // Citadel
+      { x: 125, y: 720 },
+      { x: 295, y: 730 },
+      { x: 465, y: 728 }, // Oasis 1
+      { x: 640, y: 652 },
+      { x: 785, y: 604 },
+      { x: 895, y: 575 }, // Oasis 2
+      { x: 1045, y: 530 },
+      { x: 1125, y: 486 },
+      { x: 1185, y: 446 }, // Citadel
     ],
     backRidgePath:
       "M 0 650 Q 220 560 440 620 Q 680 680 940 535 Q 1180 410 1440 480 L 1440 900 L 0 900 Z",
@@ -349,13 +350,15 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
   "night-train": {
     id: "night-train",
     name: "Night Express",
-    subtitle: "Coastal rail journey",
+    subtitle: "Coastal viaduct crossing",
     unit: "KM",
+    metricPrefix: "DISTANCE",
     startValue: 0,
     endValue: 120,
     audioTrackUrl: "/audio/night-train.mp3",
-    skyTop: "#0E1312",
-    skyMid: "#151D1A",
+    backgroundImage: "/journeys/night-train.jpg",
+    skyTop: "#0B1416",
+    skyMid: "#142529",
     skyBottom: "#1E2924",
     silhouetteBack: "#18211C",
     silhouetteMid: "#121915",
@@ -367,14 +370,17 @@ export const JOURNEY_THEMES: Record<JourneyThemeId, JourneyTheme> = {
     campColor: "#A5D0BC",
     scaleTicks: [120, 90, 60, 30, 0],
     trailPoints: [
-      { x: 40, y: 560 },
-      { x: 220, y: 560 },
-      { x: 420, y: 560 },
-      { x: 575, y: 560 }, // Bridge center
-      { x: 760, y: 560 },
-      { x: 930, y: 560 }, // Tunnel portal
-      { x: 1090, y: 552 },
-      { x: 1245, y: 545 }, // Lighthouse headland
+      { x: 0, y: 742 },
+      { x: 145, y: 690 },
+      { x: 310, y: 642 },
+      { x: 495, y: 604 },
+      { x: 560, y: 594 }, // Bridge
+      { x: 745, y: 568 },
+      { x: 935, y: 548 },
+      { x: 1125, y: 534 },
+      { x: 1205, y: 525 }, // Tunnel
+      { x: 1095, y: 465 },
+      { x: 912, y: 365 }, // Lighthouse
     ],
     backRidgePath:
       "M 0 680 Q 190 590 380 630 Q 600 660 820 510 Q 1040 370 1280 410 L 1440 445 L 1440 900 L 0 900 Z",

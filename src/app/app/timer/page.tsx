@@ -34,6 +34,13 @@ import {
   type VisualThemeId,
 } from "@/lib/timer/journeys";
 import { journeyAudio } from "@/lib/music/journeyAudio";
+import { getExpeditionLevel, type ExpeditionLevel } from "@/lib/expedition/levels";
+import {
+  getSelectedBeaconColor,
+  getStoredExpeditionState,
+  recordLevelCompletion,
+  saveExpeditionState,
+} from "@/lib/expedition/state";
 import { Button, Modal } from "@/components/ui";
 import { useSpoonMode } from "@/components/providers/SpoonModeProvider";
 import Mascot from "@/components/pet/Mascot";
@@ -188,10 +195,64 @@ function TimerInner() {
 
   // 🖼️ Focus Atmosphere Background State
   const [visualTheme, setVisualTheme] = useState<VisualThemeId>("ring");
+  const [activeExpedition, setActiveExpedition] = useState<ExpeditionLevel | null>(null);
+  const [beaconColorOverride, setBeaconColorOverride] = useState<string | undefined>(undefined);
+  const expeditionRecordedRef = useRef<number | null>(null);
 
   useEffect(() => {
     setVisualTheme(getStoredVisualTheme());
+    const expState = getStoredExpeditionState();
+    setBeaconColorOverride(getSelectedBeaconColor(expState));
   }, []);
+
+  // Preload 100-Day Expedition level when launched from /app/expedition?expedition=N
+  useEffect(() => {
+    const rawExp = params.get("expedition");
+    if (!rawExp) {
+      setActiveExpedition(null);
+      return;
+    }
+    const parsed = parseInt(rawExp, 10);
+    if (isNaN(parsed) || parsed < 1 || parsed > 100) return;
+
+    const lvl = getExpeditionLevel(parsed);
+    setActiveExpedition(lvl);
+    setVisualTheme(lvl.sceneId);
+    setStoredVisualTheme(lvl.sceneId);
+    setMinutes(lvl.durationMinutes);
+    setIsCustomMode(true);
+    setCustomMinutes(String(lvl.durationMinutes));
+    setCycleMode("single");
+    expeditionRecordedRef.current = null;
+  }, [params, setMinutes, setCycleMode]);
+
+  // Record 100-Day Expedition level completion when the session reaches complete
+  useEffect(() => {
+    if (stage !== "complete" || !activeExpedition) return;
+    if (expeditionRecordedRef.current === activeExpedition.level) return;
+    if (actualMinutesFocused < Math.max(5, Math.floor(activeExpedition.durationMinutes * 0.9))) {
+      return;
+    }
+
+    expeditionRecordedRef.current = activeExpedition.level;
+    const prev = getStoredExpeditionState();
+    const { nextState, newlyUnlockedSkinId } = recordLevelCompletion(prev, {
+      level: activeExpedition.level,
+      actualMinutes: actualMinutesFocused,
+      isChallengeMode: timerMode === "challenge",
+    });
+
+    if (nextState !== prev) {
+      saveExpeditionState(nextState);
+      awardXp(activeExpedition.rewardXp, "expedition");
+      addTokens(activeExpedition.bonusTokens);
+      bus.emit("pet:react", {
+        message: newlyUnlockedSkinId
+          ? `Level ${activeExpedition.level} Summit! Unlocked new beacon: ${newlyUnlockedSkinId}. ${activeExpedition.campNote}`
+          : `Level ${activeExpedition.level} secured${timerMode === "challenge" ? " with a Challenge Crown" : ""}! ${activeExpedition.campNote}`,
+      });
+    }
+  }, [stage, activeExpedition, actualMinutesFocused, timerMode, awardXp, addTokens]);
 
   const handleSelectVisualTheme = (nextTheme: VisualThemeId) => {
     setVisualTheme(nextTheme);
@@ -628,6 +689,11 @@ function TimerInner() {
               completedCycles={breakCycleCount}
               isChallengeMode={timerMode === "challenge"}
               muted={muted}
+              expeditionLevel={activeExpedition?.level}
+              expeditionTitle={activeExpedition?.title}
+              expeditionTwist={activeExpedition?.twist}
+              atmosphereTint={activeExpedition?.atmosphereTint}
+              beaconColorOverride={beaconColorOverride}
               onTogglePlay={() => {
                 const next = !running;
                 setRunning(next);

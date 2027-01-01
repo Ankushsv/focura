@@ -31,6 +31,7 @@ import {
   IconPlayerPlay,
   IconPlayerPause,
   IconCalendarTime,
+  IconMountain,
   IconShieldCheck,
   IconCompass,
   IconBrain,
@@ -342,6 +343,7 @@ function DesktopSidebar({
       group: "WORKSPACE",
       items: [
         { href: "/app", label: "Dashboard", icon: IconLayoutDashboard, matchExact: true },
+        { href: "/app/expedition", label: "100-Day Climb", icon: IconMountain },
         { href: "/app/tasks", label: "Tasks", icon: IconChecklist },
         { href: "/app/timer", label: "Focus Timer", icon: IconPlayerPlay },
         { href: "/app/timeline", label: "Timeline", icon: IconCalendarTime },

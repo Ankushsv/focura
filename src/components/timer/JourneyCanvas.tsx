@@ -18,6 +18,7 @@ import {
 } from "@/lib/timer/journeys";
 import { sound } from "@/lib/timer/sound";
 import HighlandValleyScene from "@/components/timer/scenes/HighlandValleyScene";
+import PaintedDioramaScene from "@/components/timer/scenes/PaintedDioramaScene";
 import DeepSeaScene from "@/components/timer/scenes/DeepSeaScene";
 import OrbitalScene from "@/components/timer/scenes/OrbitalScene";
 import DesertScene from "@/components/timer/scenes/DesertScene";
@@ -44,6 +45,12 @@ export interface JourneyCanvasProps {
   completedCycles: number;
   isChallengeMode: boolean;
   muted: boolean;
+  /** Optional 100-Day Expedition props */
+  expeditionLevel?: number;
+  expeditionTitle?: string;
+  expeditionTwist?: "steady" | "blind_horizon" | "zero_pause_bonus" | "milestone_aura";
+  atmosphereTint?: string;
+  beaconColorOverride?: string;
   onTogglePlay: () => void;
   onStop: () => void;
   onToggleMute: () => void;
@@ -146,6 +153,11 @@ export default function JourneyCanvas({
   completedCycles,
   isChallengeMode,
   muted,
+  expeditionLevel,
+  expeditionTitle,
+  expeditionTwist,
+  atmosphereTint,
+  beaconColorOverride,
   onTogglePlay,
   onStop,
   onToggleMute,
@@ -277,7 +289,14 @@ export default function JourneyCanvas({
   const activeStroke =
     !running && isChallengeMode && !isBreakMode
       ? theme.challengeColor
-      : theme.accentColor;
+      : beaconColorOverride || theme.accentColor;
+
+  const isBlindHorizonActive =
+    expeditionTwist === "blind_horizon" &&
+    running &&
+    !effectiveIsBreak &&
+    telemetry.progressT >= 0.4 &&
+    telemetry.progressT <= 0.6;
 
   const statusLabel = effectiveIsBreak
     ? "REST AT CAMP"
@@ -304,7 +323,7 @@ export default function JourneyCanvas({
       className="fixed inset-0 z-[45] overflow-hidden select-none"
       style={{ backgroundColor: theme.skyTop }}
     >
-      {/* Full-Bleed Procedural SVG Landscape (Alpine preserved, Highland Valley painterly, 4 bespoke compositions) */}
+      {/* Full-Bleed Painterly Diorama Scenes (Nano Banana backdrops + lightweight SVG overlays) */}
       {themeId === "highland-valley" ? (
         <HighlandValleyScene
           theme={theme}
@@ -312,6 +331,16 @@ export default function JourneyCanvas({
           running={running}
           isBreakMode={effectiveIsBreak}
           activeStroke={activeStroke}
+          prefersReduced={Boolean(prefersReduced)}
+        />
+      ) : theme.backgroundImage ? (
+        <PaintedDioramaScene
+          theme={theme}
+          telemetry={telemetry}
+          running={running}
+          isBreakMode={effectiveIsBreak}
+          activeStroke={activeStroke}
+          atmosphereTint={atmosphereTint}
           prefersReduced={Boolean(prefersReduced)}
         />
       ) : themeId === "deep-sea" ? (
@@ -625,12 +654,18 @@ export default function JourneyCanvas({
           className="font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.28em]"
           style={{ color: statusColor }}
         >
-          {statusLabel}
+          {expeditionLevel ? `LVL ${expeditionLevel} · ${statusLabel}` : statusLabel}
         </span>
 
         <div className="font-sans font-extralight text-[#ECEFE8] text-6xl sm:text-8xl tracking-[-0.03em] leading-none mt-2 tabular-nums">
-          {formatJourneyClock(displayedSeconds)}
+          {isBlindHorizonActive ? "··:··" : formatJourneyClock(displayedSeconds)}
         </div>
+        {expeditionTitle && (
+          <div className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#D2D8CD]/65 mt-1">
+            {expeditionTitle}
+            {isBlindHorizonActive ? " · BLIND HORIZON" : ""}
+          </div>
+        )}
 
         {/* Segmented Horizontal Leg Progress Bar (signature Highland Valley HUD) */}
         {themeId === "highland-valley" && (
