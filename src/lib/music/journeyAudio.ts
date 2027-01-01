@@ -140,7 +140,17 @@ class JourneyAudioPlayer {
       noiseGain.connect(master);
       noise.start();
 
-      this.cleanupNodes.push(noise, filter, noiseGain);
+      // Gentle breathing LFO so wind/water/atmosphere swells naturally instead of droning flat
+      const lfo = ctx.createOscillator();
+      lfo.type = "sine";
+      lfo.frequency.value = theme === "deep-sea" ? 0.08 : 0.11;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = cfg.freq * 0.28;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+
+      this.cleanupNodes.push(noise, filter, noiseGain, lfo, lfoGain);
 
       // Gentle slow harmonic chord pad
       for (const freq of cfg.pad) {
