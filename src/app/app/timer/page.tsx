@@ -621,6 +621,7 @@ function TimerInner() {
               onChangeTheme={handleSelectVisualTheme}
               progressPct={isBreakMode ? (breakElapsed / breakDuration) * 100 : progress}
               remainingSeconds={isBreakMode ? breakDuration - breakElapsed : remaining}
+              plannedMinutes={minutes}
               running={running}
               isBreakMode={isBreakMode}
               isMultiCycle={cycleMode !== "single"}

@@ -180,6 +180,30 @@ export default function DeepSeaScene({
         />
       ))}
 
+      {/* Bioluminescent Plankton Motes */}
+      {[
+        { cx: 760, cy: 290, r: 1.8 },
+        { cx: 880, cy: 430, r: 1.4 },
+        { cx: 690, cy: 560, r: 2.0 },
+        { cx: 310, cy: 360, r: 1.5 },
+        { cx: 615, cy: 210, r: 1.3 },
+        { cx: 990, cy: 340, r: 1.6 },
+      ].map((m, i) => (
+        <motion.circle
+          key={`mote-${i}`}
+          cx={m.cx}
+          cy={m.cy}
+          r={m.r}
+          fill="#9ED1CC"
+          animate={
+            running && !prefersReduced
+              ? { opacity: [0.1, 0.65, 0.1], y: [0, -14, 0] }
+              : { opacity: 0.22 }
+          }
+          transition={{ duration: 5.5 + i * 0.9, repeat: Infinity, ease: "easeInOut" }}
+        />
+      ))}
+
       {/* Vertical S-Curve Unwalked Descent Line */}
       <path
         d={fullPath}

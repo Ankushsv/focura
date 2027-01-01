@@ -538,3 +538,17 @@ export function formatJourneyClock(seconds: number): string {
   }
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+
+/**
+ * Computes the optional camp rest duration (in minutes) for non-Pomodoro
+ * single blocks so long sessions offer natural recovery stops without
+ * requiring upfront Pomodoro setup.
+ * Returns 0 for sessions under 45 minutes (keeps short blocks uninterrupted).
+ */
+export function computeCampBreakMinutes(totalPlannedMinutes: number): number {
+  if (totalPlannedMinutes < 45) return 0;
+  if (totalPlannedMinutes < 90) return 5;
+  if (totalPlannedMinutes < 150) return 10;
+  return 15;
+}
+

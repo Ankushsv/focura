@@ -9,6 +9,7 @@ import {
   isJourneyTheme,
   samplePolyline,
   buildPartialPolylinePath,
+  computeCampBreakMinutes,
 } from "../timer/journeys";
 
 describe("journey themes & helpers", () => {
@@ -107,5 +108,14 @@ describe("journey themes & helpers", () => {
     expect(formatJourneyClock(2011)).toBe("33:31");
     expect(formatJourneyClock(3665)).toBe("1:01:05");
     expect(formatJourneyClock(0)).toBe("00:00");
+  });
+
+  it("scales optional non-Pomodoro camp rest duration by session length", () => {
+    expect(computeCampBreakMinutes(25)).toBe(0);
+    expect(computeCampBreakMinutes(44)).toBe(0);
+    expect(computeCampBreakMinutes(45)).toBe(5);
+    expect(computeCampBreakMinutes(60)).toBe(5);
+    expect(computeCampBreakMinutes(90)).toBe(10);
+    expect(computeCampBreakMinutes(180)).toBe(15);
   });
 });

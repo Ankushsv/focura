@@ -76,6 +76,20 @@ export default function DesertScene({
       {/* Warm Dusk Sky */}
       <rect width="1440" height="900" fill="url(#desert-sky)" />
 
+      {/* Faint Early Evening Stars */}
+      {[
+        { cx: 180, cy: 110, r: 1.1 },
+        { cx: 340, cy: 165, r: 0.9 },
+        { cx: 520, cy: 95, r: 1.2 },
+        { cx: 920, cy: 118, r: 1.0 },
+        { cx: 1140, cy: 175, r: 1.1 },
+        { cx: 1290, cy: 105, r: 0.9 },
+        { cx: 640, cy: 145, r: 0.8 },
+        { cx: 1040, cy: 82, r: 1.3 },
+      ].map((s, i) => (
+        <circle key={`dstar-${i}`} cx={s.cx} cy={s.cy} r={s.r} fill="#F8E7CF" opacity="0.45" />
+      ))}
+
       {/* Low Dusk Sun resting on the horizon */}
       <circle cx="720" cy="545" r="240" fill="url(#dusk-sun-glow)" />
       <circle cx="720" cy="545" r="76" fill="#F2CAA0" fillOpacity="0.88" />

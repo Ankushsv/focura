@@ -8,6 +8,7 @@ import {
   JOURNEY_THEMES,
   buildPartialPolylinePath,
   buildPolylinePath,
+  computeCampBreakMinutes,
   computeJourneyTelemetry,
   formatJourneyClock,
   samplePolyline,
@@ -15,6 +16,7 @@ import {
   type JourneyThemeId,
   type VisualThemeId,
 } from "@/lib/timer/journeys";
+import { sound } from "@/lib/timer/sound";
 import DeepSeaScene from "@/components/timer/scenes/DeepSeaScene";
 import OrbitalScene from "@/components/timer/scenes/OrbitalScene";
 import DesertScene from "@/components/timer/scenes/DesertScene";
@@ -34,6 +36,7 @@ export interface JourneyCanvasProps {
   onChangeTheme: (theme: VisualThemeId) => void;
   progressPct: number;
   remainingSeconds: number;
+  plannedMinutes?: number;
   running: boolean;
   isBreakMode: boolean;
   isMultiCycle: boolean;
@@ -135,6 +138,7 @@ export default function JourneyCanvas({
   onChangeTheme,
   progressPct,
   remainingSeconds,
+  plannedMinutes = 25,
   running,
   isBreakMode,
   isMultiCycle,
@@ -151,6 +155,15 @@ export default function JourneyCanvas({
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [mounted, setMounted] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Optional non-Pomodoro camp rest state (only prompts on single blocks >= 45m)
+  const suggestedBreakMins = useMemo(
+    () => (isMultiCycle ? 0 : computeCampBreakMinutes(plannedMinutes)),
+    [isMultiCycle, plannedMinutes]
+  );
+  const triggeredCampsRef = useRef<Set<string>>(new Set());
+  const [campPrompt, setCampPrompt] = useState<{ idx: number; label: string } | null>(null);
+  const [campRest, setCampRest] = useState<{ idx: number; label: string; secondsLeft: number } | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -184,10 +197,68 @@ export default function JourneyCanvas({
         progressPct,
         isMultiCycle,
         completedCycles,
-        isBreakMode,
+        isBreakMode: isBreakMode || Boolean(campRest),
       }),
-    [theme, progressPct, isMultiCycle, completedCycles, isBreakMode]
+    [theme, progressPct, isMultiCycle, completedCycles, isBreakMode, campRest]
   );
+
+  // Detect crossing Camp 1 or Camp 2 on non-Pomodoro single blocks >= 45m
+  useEffect(() => {
+    if (isMultiCycle || isBreakMode || campRest || !running || suggestedBreakMins <= 0) return;
+    for (let i = 0; i < 2; i++) {
+      const ms = theme.milestones[i];
+      if (!ms || triggeredCampsRef.current.has(ms.id)) continue;
+      if (telemetry.progressT >= ms.t && telemetry.progressT < 0.99) {
+        triggeredCampsRef.current.add(ms.id);
+        setCampPrompt({ idx: i, label: ms.label });
+        if (!muted) sound.chime();
+        break;
+      }
+    }
+  }, [isMultiCycle, isBreakMode, campRest, running, suggestedBreakMins, theme.milestones, telemetry.progressT, muted]);
+
+  // Auto-dismiss non-blocking camp arrival prompt after 20s (protects hyperfocus)
+  useEffect(() => {
+    if (!campPrompt) return;
+    const t = setTimeout(() => setCampPrompt(null), 20_000);
+    return () => clearTimeout(t);
+  }, [campPrompt]);
+
+  // Self-contained camp rest countdown
+  useEffect(() => {
+    if (!campRest) return;
+    const interval = setInterval(() => {
+      setCampRest((prev) => {
+        if (!prev) return null;
+        if (prev.secondsLeft <= 1) {
+          if (!muted) sound.chime();
+          if (!running) onTogglePlay();
+          return null;
+        }
+        return { ...prev, secondsLeft: prev.secondsLeft - 1 };
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [campRest, muted, running, onTogglePlay]);
+
+  const effectiveIsBreak = isBreakMode || Boolean(campRest);
+  const displayedSeconds = campRest ? campRest.secondsLeft : remainingSeconds;
+
+  const handleAcceptCampRest = () => {
+    if (!campPrompt) return;
+    setCampRest({
+      idx: campPrompt.idx,
+      label: campPrompt.label,
+      secondsLeft: suggestedBreakMins * 60,
+    });
+    setCampPrompt(null);
+    if (running) onTogglePlay();
+  };
+
+  const handleResumeFromCampRest = () => {
+    setCampRest(null);
+    if (!running) onTogglePlay();
+  };
 
   const fullTrailPath = useMemo(
     () => buildPolylinePath(theme.trailPoints),
@@ -207,13 +278,13 @@ export default function JourneyCanvas({
       ? theme.challengeColor
       : theme.accentColor;
 
-  const statusLabel = isBreakMode
+  const statusLabel = effectiveIsBreak
     ? "REST AT CAMP"
     : !running
     ? "PAUSED"
     : "FOCUS";
 
-  const statusColor = isBreakMode
+  const statusColor = effectiveIsBreak
     ? "#98A869"
     : !running && isChallengeMode
     ? theme.challengeColor
@@ -548,7 +619,7 @@ export default function JourneyCanvas({
         </span>
 
         <div className="font-sans font-extralight text-[#ECEFE8] text-6xl sm:text-8xl tracking-[-0.03em] leading-none mt-2 tabular-nums">
-          {formatJourneyClock(remainingSeconds)}
+          {formatJourneyClock(displayedSeconds)}
         </div>
 
         <div className="font-mono text-lg sm:text-2xl text-[#D2D8CD]/90 tracking-[0.12em] mt-4 tabular-nums">
@@ -560,6 +631,64 @@ export default function JourneyCanvas({
           {telemetry.nextMilestoneLabel}
         </div>
       </div>
+
+      {/* Non-Blocking Camp Arrival Prompt (for single blocks >= 45m) */}
+      <AnimatePresence>
+        {campPrompt && !campRest && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full border border-white/15 bg-[#0E1318]/88 backdrop-blur-md px-5 py-2.5 shadow-2xl"
+          >
+            <span className="font-mono text-xs tracking-[0.14em] text-[#ECEFE8]">
+              {campPrompt.label} REACHED
+            </span>
+            <button
+              type="button"
+              onClick={handleAcceptCampRest}
+              className="rounded-full px-3.5 py-1 text-xs font-semibold text-[#0E1318] transition"
+              style={{ backgroundColor: "#98A869" }}
+            >
+              Rest {suggestedBreakMins}m
+            </button>
+            <button
+              type="button"
+              onClick={() => setCampPrompt(null)}
+              className="text-xs text-[#95A190] hover:text-[#ECEFE8] transition px-1"
+            >
+              Keep going
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Active Camp Rest Bar (when resting at a camp on a non-Pomodoro block) */}
+      <AnimatePresence>
+        {campRest && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.22 }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full border border-[#98A869]/40 bg-[#0E1318]/88 backdrop-blur-md px-5 py-2.5 shadow-2xl"
+          >
+            <span className="font-mono text-xs tracking-[0.14em] text-[#98A869]">
+              {campRest.label} · {formatJourneyClock(campRest.secondsLeft)}
+            </span>
+            <button
+              type="button"
+              onClick={handleResumeFromCampRest}
+              className="rounded-full px-3.5 py-1 text-xs font-semibold bg-[#ECEFE8] text-[#0E1318] hover:opacity-90 transition"
+            >
+              Resume early
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Hover-Revealed Minimal Controls */}
       <AnimatePresence>

@@ -75,6 +75,20 @@ export default function NightExpressScene({
       {/* Night Sky */}
       <rect width="1440" height="670" fill="url(#rail-sky)" />
 
+      {/* Subtle Coastal Night Stars */}
+      {[
+        { cx: 140, cy: 95, r: 1.1 },
+        { cx: 290, cy: 165, r: 0.9 },
+        { cx: 470, cy: 88, r: 1.2 },
+        { cx: 620, cy: 140, r: 0.85 },
+        { cx: 880, cy: 112, r: 1.15 },
+        { cx: 1080, cy: 155, r: 1.0 },
+        { cx: 1280, cy: 92, r: 1.25 },
+        { cx: 1360, cy: 195, r: 0.9 },
+      ].map((s, i) => (
+        <circle key={`nstar-${i}`} cx={s.cx} cy={s.cy} r={s.r} fill="#DCECE4" opacity="0.5" />
+      ))}
+
       {/* Coastal Sea below viaduct */}
       <rect x="0" y="670" width="1440" height="230" fill="url(#sea-mirror)" />
 
@@ -203,6 +217,27 @@ export default function NightExpressScene({
 
       {/* Miniature Multi-Car Glowing Night Train */}
       <g transform={`translate(${beacon.x}, ${beacon.y - 8})`}>
+        {/* Gentle locomotive steam wisps when running */}
+        {running && !prefersReduced && (
+          <>
+            <motion.circle
+              cx="8"
+              cy="-14"
+              r="5"
+              fill="rgba(220, 236, 228, 0.24)"
+              animate={{ cx: [-14, -36], cy: [-14, -30], r: [4, 11], opacity: [0.35, 0] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
+            />
+            <motion.circle
+              cx="4"
+              cy="-14"
+              r="4"
+              fill="rgba(220, 236, 228, 0.20)"
+              animate={{ cx: [-10, -32], cy: [-12, -26], r: [3, 9], opacity: [0.28, 0] }}
+              transition={{ duration: 2.2, repeat: Infinity, delay: 1.1, ease: "easeOut" }}
+            />
+          </>
+        )}
         <circle cx="0" cy="0" r="32" fill="url(#train-glow)" opacity={running ? 0.55 : 0.25} />
         {/* Trailing Car */}
         <rect x="-46" y="-5" width="20" height="10" rx="2" fill="#1E2C28" stroke={activeStroke} strokeWidth="0.9" />
